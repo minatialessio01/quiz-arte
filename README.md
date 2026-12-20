@@ -1,0 +1,44 @@
+# Quiz Arte
+
+PWA personale per imparare ad associare i dipinti ai loro autori. Stile grafico: `DESIGN.md`.
+HTML, CSS e JavaScript puri (moduli ES), senza framework e senza build.
+
+## Provare sul PC
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\serve.ps1
+```
+
+Poi apri http://localhost:8080/ (meglio con la vista «telefono» degli strumenti per sviluppatori del browser).
+
+## Catalogo
+
+- `tools/curated.json` è l'elenco curato a mano: movimenti, artisti (nome italiano, varianti, frase «come riconoscerlo», artisti con cui si confonde) e opere (QID Wikidata; facoltativi `title`, `year`, `technique`, `museum`, `commons` per correggere i dati).
+- `tools/build-catalog.ps1` legge l'elenco, prende i metadati da Wikidata e le immagini da Wikimedia Commons (solo pubblico dominio o CC0), le riduce a 1280 px e scrive `data/catalog.json` e `img/works/`.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\build-catalog.ps1
+```
+
+Gli avvisi finiscono in `tools/build-report.txt`. Con `-Force` riscarica tutte le immagini.
+I font si scaricano con `tools/get-fonts.ps1` (già fatto: sono in `fonts/`).
+
+## Pubblicare su GitHub Pages
+
+```powershell
+git init; git add .; git commit -m "Quiz Arte"
+gh repo create quiz-arte --public --source . --push
+gh api repos/<utente>/quiz-arte/pages -X POST -f "source[branch]=main" -f "source[path]=/"
+```
+
+L'app sarà su `https://<utente>.github.io/quiz-arte/`. Su Android: Chrome → menu → «Installa app». Su iPhone: Safari → Condividi → «Aggiungi alla schermata Home».
+
+## Struttura
+
+```
+index.html, css/, js/        app
+data/catalog.json            catalogo generato
+img/works/                   dipinti
+fonts/                       font in locale (SIL Open Font License)
+tools/                       script per catalogo, font e server di prova
+```

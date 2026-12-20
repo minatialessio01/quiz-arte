@@ -1,0 +1,107 @@
+{
+  "movements": [
+    { "id": "rinascimento-italiano", "name": "Rinascimento italiano", "period": "1400–1530", "order": 2 },
+    { "id": "barocco", "name": "Barocco", "period": "1600–1680", "order": 5 },
+    { "id": "impressionismo", "name": "Impressionismo", "period": "1860–1890", "order": 11 }
+  ],
+  "artists": [
+    {
+      "id": "leonardo", "name": "Leonardo da Vinci", "surname": "Leonardo",
+      "aliases": ["da vinci", "vinci"], "movement": "rinascimento-italiano", "wikidata": "Q762",
+      "recognize": "Sfumato: contorni che si dissolvono in un velo di fumo, sorrisi appena accennati, paesaggi azzurrini in lontananza, mani molto espressive.",
+      "confusedWith": ["raffaello", "botticelli"]
+    },
+    {
+      "id": "raffaello", "name": "Raffaello Sanzio", "surname": "Raffaello",
+      "aliases": ["sanzio", "raphael", "rafael"], "movement": "rinascimento-italiano", "wikidata": "Q5597",
+      "recognize": "Armonia e calma: composizioni a piramide, Madonne dal volto ovale e sereno, colori limpidi, equilibrio senza tensioni.",
+      "confusedWith": ["leonardo", "tiziano"]
+    },
+    {
+      "id": "botticelli", "name": "Sandro Botticelli", "surname": "Botticelli",
+      "aliases": [], "movement": "rinascimento-italiano", "wikidata": "Q5669",
+      "recognize": "Linea di contorno nitida ed elegante, figure allungate e quasi sospese, capelli mossi dal vento, toni chiari e decorativi.",
+      "confusedWith": ["raffaello", "leonardo"]
+    },
+    {
+      "id": "tiziano", "name": "Tiziano Vecellio", "surname": "Tiziano",
+      "aliases": ["vecellio", "titian", "tizian"], "movement": "rinascimento-italiano", "wikidata": "Q47551",
+      "recognize": "Il colore prima del disegno: rossi caldi, carni dorate e morbide, pennellata ricca che con gli anni si fa sempre più libera.",
+      "confusedWith": ["raffaello", "rubens"]
+    },
+    {
+      "id": "caravaggio", "name": "Caravaggio", "surname": "Caravaggio",
+      "aliases": ["merisi", "michelangelo merisi"], "movement": "barocco", "wikidata": "Q42207",
+      "recognize": "Luce di taglio che esce dal buio come un riflettore, figure popolari e realistiche, piedi sporchi, nessun paesaggio sullo sfondo.",
+      "confusedWith": ["gentileschi", "velazquez"]
+    },
+    {
+      "id": "rubens", "name": "Pieter Paul Rubens", "surname": "Rubens",
+      "aliases": [], "movement": "barocco", "wikidata": "Q5599",
+      "recognize": "Movimento in diagonale, corpi pieni e carnosi dalla pelle rosata, composizioni affollate e vorticose, colore caldo e brillante.",
+      "confusedWith": ["tiziano", "velazquez"]
+    },
+    {
+      "id": "velazquez", "name": "Diego Velázquez", "surname": "Velázquez",
+      "aliases": ["velasquez"], "movement": "barocco", "wikidata": "Q297",
+      "recognize": "Pennellata rapida che da vicino sembra un abbozzo, grigi e neri raffinati, ritratti di corte naturali, aria e spazio tra le figure.",
+      "confusedWith": ["rubens", "caravaggio"]
+    },
+    {
+      "id": "gentileschi", "name": "Artemisia Gentileschi", "surname": "Gentileschi",
+      "aliases": ["artemisia"], "movement": "barocco", "wikidata": "Q212657",
+      "recognize": "Eroine bibliche forti e protagoniste, chiaroscuro alla Caravaggio, gesti energici, stoffe preziose in giallo e blu.",
+      "confusedWith": ["caravaggio"]
+    },
+    {
+      "id": "monet", "name": "Claude Monet", "surname": "Monet",
+      "aliases": [], "movement": "impressionismo", "wikidata": "Q296",
+      "recognize": "Pennellate brevi e separate, luce che vibra sull'acqua e nell'aria, contorni assenti, lo stesso soggetto ripreso a ore diverse.",
+      "confusedWith": ["renoir", "pissarro"]
+    },
+    {
+      "id": "renoir", "name": "Pierre-Auguste Renoir", "surname": "Renoir",
+      "aliases": [], "movement": "impressionismo", "wikidata": "Q39931",
+      "recognize": "Figure allegre nella luce filtrata dagli alberi, macchie di sole sui vestiti, volti tondi e rosati, pennellata morbida e calda.",
+      "confusedWith": ["monet", "degas"]
+    },
+    {
+      "id": "degas", "name": "Edgar Degas", "surname": "Degas",
+      "aliases": [], "movement": "impressionismo", "wikidata": "Q46373",
+      "recognize": "Ballerine, caffè e corse: tagli fotografici con figure tagliate dal bordo, punti di vista dall'alto, disegno sicuro.",
+      "confusedWith": ["renoir"]
+    },
+    {
+      "id": "pissarro", "name": "Camille Pissarro", "surname": "Pissarro",
+      "aliases": [], "movement": "impressionismo", "wikidata": "Q134741",
+      "recognize": "Campagne, orti e boulevard visti dall'alto, pennellata fitta a piccoli tocchi, toni terrosi e verdi, vita quotidiana senza drammi.",
+      "confusedWith": ["monet"]
+    }
+  ],
+  "works": [
+    { "id": "leonardo-gioconda", "artist": "leonardo", "wikidata": "Q12418", "museum": "Museo del Louvre" },
+    { "id": "leonardo-dama-ermellino", "artist": "leonardo", "wikidata": "Q474338", "technique": "Olio su tavola di noce" },
+    { "id": "raffaello-madonna-sistina", "artist": "raffaello", "wikidata": "Q328079", "museum": "Gemäldegalerie Alte Meister, Dresda" },
+    { "id": "raffaello-madonna-cardellino", "artist": "raffaello", "wikidata": "Q2344505" },
+    { "id": "botticelli-nascita-venere", "artist": "botticelli", "wikidata": "Q151047" },
+    { "id": "botticelli-primavera", "artist": "botticelli", "wikidata": "Q549847" },
+    { "id": "tiziano-venere-urbino", "artist": "tiziano", "wikidata": "Q727875" },
+    { "id": "tiziano-bacco-arianna", "artist": "tiziano", "wikidata": "Q1206860" },
+    { "id": "caravaggio-vocazione-san-matteo", "artist": "caravaggio", "wikidata": "Q969377" },
+    { "id": "caravaggio-medusa", "artist": "caravaggio", "wikidata": "Q2293905" },
+    { "id": "rubens-ratto-leucippidi", "artist": "rubens", "wikidata": "Q644936", "museum": "Alte Pinakothek, Monaco di Baviera" },
+    { "id": "rubens-tre-grazie", "artist": "rubens", "wikidata": "Q2268524" },
+    { "id": "velazquez-meninas", "artist": "velazquez", "wikidata": "Q208758" },
+    { "id": "velazquez-innocenzo-x", "artist": "velazquez", "wikidata": "Q1240092" },
+    { "id": "gentileschi-giuditta-oloferne", "artist": "gentileschi", "wikidata": "Q2247406" },
+    { "id": "gentileschi-susanna-vecchioni", "artist": "gentileschi", "wikidata": "Q3978274" },
+    { "id": "monet-impressione", "artist": "monet", "wikidata": "Q328523", "title": "Impressione, levar del sole" },
+    { "id": "monet-donna-parasole", "artist": "monet", "wikidata": "Q2395218", "title": "Donna con parasole" },
+    { "id": "renoir-moulin-galette", "artist": "renoir", "wikidata": "Q683274", "title": "Ballo al Moulin de la Galette" },
+    { "id": "renoir-colazione-canottieri", "artist": "renoir", "wikidata": "Q1167907" },
+    { "id": "degas-assenzio", "artist": "degas", "wikidata": "Q1239950" },
+    { "id": "degas-classe-danza", "artist": "degas", "wikidata": "Q3821820" },
+    { "id": "pissarro-tetti-rossi", "artist": "pissarro", "wikidata": "Q2843906" },
+    { "id": "pissarro-boulevard-montmartre", "artist": "pissarro", "wikidata": "Q4949655", "title": "Boulevard Montmartre, martedì grasso" }
+  ]
+}

@@ -1,0 +1,667 @@
+{
+    "version":  1,
+    "generated":  "2026-12-21",
+    "movements":  [
+                      {
+                          "id":  "rinascimento-italiano",
+                          "name":  "Rinascimento italiano",
+                          "period":  "1400–1530",
+                          "order":  2
+                      },
+                      {
+                          "id":  "barocco",
+                          "name":  "Barocco",
+                          "period":  "1600–1680",
+                          "order":  5
+                      },
+                      {
+                          "id":  "impressionismo",
+                          "name":  "Impressionismo",
+                          "period":  "1860–1890",
+                          "order":  11
+                      }
+                  ],
+    "artists":  [
+                    {
+                        "id":  "leonardo",
+                        "name":  "Leonardo da Vinci",
+                        "surname":  "Leonardo",
+                        "aliases":  [
+                                        "da vinci",
+                                        "vinci"
+                                    ],
+                        "movement":  "rinascimento-italiano",
+                        "born":  1452,
+                        "died":  1519,
+                        "wikidata":  "Q762",
+                        "recognize":  "Sfumato: contorni che si dissolvono in un velo di fumo, sorrisi appena accennati, paesaggi azzurrini in lontananza, mani molto espressive.",
+                        "confusedWith":  [
+                                             "raffaello",
+                                             "botticelli"
+                                         ]
+                    },
+                    {
+                        "id":  "raffaello",
+                        "name":  "Raffaello Sanzio",
+                        "surname":  "Raffaello",
+                        "aliases":  [
+                                        "sanzio",
+                                        "raphael",
+                                        "rafael"
+                                    ],
+                        "movement":  "rinascimento-italiano",
+                        "born":  1483,
+                        "died":  1520,
+                        "wikidata":  "Q5597",
+                        "recognize":  "Armonia e calma: composizioni a piramide, Madonne dal volto ovale e sereno, colori limpidi, equilibrio senza tensioni.",
+                        "confusedWith":  [
+                                             "leonardo",
+                                             "tiziano"
+                                         ]
+                    },
+                    {
+                        "id":  "botticelli",
+                        "name":  "Sandro Botticelli",
+                        "surname":  "Botticelli",
+                        "aliases":  [
+
+                                    ],
+                        "movement":  "rinascimento-italiano",
+                        "born":  1445,
+                        "died":  1510,
+                        "wikidata":  "Q5669",
+                        "recognize":  "Linea di contorno nitida ed elegante, figure allungate e quasi sospese, capelli mossi dal vento, toni chiari e decorativi.",
+                        "confusedWith":  [
+                                             "raffaello",
+                                             "leonardo"
+                                         ]
+                    },
+                    {
+                        "id":  "tiziano",
+                        "name":  "Tiziano Vecellio",
+                        "surname":  "Tiziano",
+                        "aliases":  [
+                                        "vecellio",
+                                        "titian",
+                                        "tizian"
+                                    ],
+                        "movement":  "rinascimento-italiano",
+                        "born":  1490,
+                        "died":  1576,
+                        "wikidata":  "Q47551",
+                        "recognize":  "Il colore prima del disegno: rossi caldi, carni dorate e morbide, pennellata ricca che con gli anni si fa sempre più libera.",
+                        "confusedWith":  [
+                                             "raffaello",
+                                             "rubens"
+                                         ]
+                    },
+                    {
+                        "id":  "caravaggio",
+                        "name":  "Caravaggio",
+                        "surname":  "Caravaggio",
+                        "aliases":  [
+                                        "merisi",
+                                        "michelangelo merisi"
+                                    ],
+                        "movement":  "barocco",
+                        "born":  1571,
+                        "died":  1610,
+                        "wikidata":  "Q42207",
+                        "recognize":  "Luce di taglio che esce dal buio come un riflettore, figure popolari e realistiche, piedi sporchi, nessun paesaggio sullo sfondo.",
+                        "confusedWith":  [
+                                             "gentileschi",
+                                             "velazquez"
+                                         ]
+                    },
+                    {
+                        "id":  "rubens",
+                        "name":  "Pieter Paul Rubens",
+                        "surname":  "Rubens",
+                        "aliases":  [
+
+                                    ],
+                        "movement":  "barocco",
+                        "born":  1577,
+                        "died":  1640,
+                        "wikidata":  "Q5599",
+                        "recognize":  "Movimento in diagonale, corpi pieni e carnosi dalla pelle rosata, composizioni affollate e vorticose, colore caldo e brillante.",
+                        "confusedWith":  [
+                                             "tiziano",
+                                             "velazquez"
+                                         ]
+                    },
+                    {
+                        "id":  "velazquez",
+                        "name":  "Diego Velázquez",
+                        "surname":  "Velázquez",
+                        "aliases":  [
+                                        "velasquez"
+                                    ],
+                        "movement":  "barocco",
+                        "born":  1599,
+                        "died":  1660,
+                        "wikidata":  "Q297",
+                        "recognize":  "Pennellata rapida che da vicino sembra un abbozzo, grigi e neri raffinati, ritratti di corte naturali, aria e spazio tra le figure.",
+                        "confusedWith":  [
+                                             "rubens",
+                                             "caravaggio"
+                                         ]
+                    },
+                    {
+                        "id":  "gentileschi",
+                        "name":  "Artemisia Gentileschi",
+                        "surname":  "Gentileschi",
+                        "aliases":  [
+                                        "artemisia"
+                                    ],
+                        "movement":  "barocco",
+                        "born":  1593,
+                        "died":  1653,
+                        "wikidata":  "Q212657",
+                        "recognize":  "Eroine bibliche forti e protagoniste, chiaroscuro alla Caravaggio, gesti energici, stoffe preziose in giallo e blu.",
+                        "confusedWith":  [
+                                             "caravaggio"
+                                         ]
+                    },
+                    {
+                        "id":  "monet",
+                        "name":  "Claude Monet",
+                        "surname":  "Monet",
+                        "aliases":  [
+
+                                    ],
+                        "movement":  "impressionismo",
+                        "born":  1840,
+                        "died":  1926,
+                        "wikidata":  "Q296",
+                        "recognize":  "Pennellate brevi e separate, luce che vibra sull\u0027acqua e nell\u0027aria, contorni assenti, lo stesso soggetto ripreso a ore diverse.",
+                        "confusedWith":  [
+                                             "renoir",
+                                             "pissarro"
+                                         ]
+                    },
+                    {
+                        "id":  "renoir",
+                        "name":  "Pierre-Auguste Renoir",
+                        "surname":  "Renoir",
+                        "aliases":  [
+
+                                    ],
+                        "movement":  "impressionismo",
+                        "born":  1841,
+                        "died":  1919,
+                        "wikidata":  "Q39931",
+                        "recognize":  "Figure allegre nella luce filtrata dagli alberi, macchie di sole sui vestiti, volti tondi e rosati, pennellata morbida e calda.",
+                        "confusedWith":  [
+                                             "monet",
+                                             "degas"
+                                         ]
+                    },
+                    {
+                        "id":  "degas",
+                        "name":  "Edgar Degas",
+                        "surname":  "Degas",
+                        "aliases":  [
+
+                                    ],
+                        "movement":  "impressionismo",
+                        "born":  1834,
+                        "died":  1917,
+                        "wikidata":  "Q46373",
+                        "recognize":  "Ballerine, caffè e corse: tagli fotografici con figure tagliate dal bordo, punti di vista dall\u0027alto, disegno sicuro.",
+                        "confusedWith":  [
+                                             "renoir"
+                                         ]
+                    },
+                    {
+                        "id":  "pissarro",
+                        "name":  "Camille Pissarro",
+                        "surname":  "Pissarro",
+                        "aliases":  [
+
+                                    ],
+                        "movement":  "impressionismo",
+                        "born":  1830,
+                        "died":  1903,
+                        "wikidata":  "Q134741",
+                        "recognize":  "Campagne, orti e boulevard visti dall\u0027alto, pennellata fitta a piccoli tocchi, toni terrosi e verdi, vita quotidiana senza drammi.",
+                        "confusedWith":  [
+                                             "monet"
+                                         ]
+                    }
+                ],
+    "works":  [
+                  {
+                      "id":  "leonardo-gioconda",
+                      "artist":  "leonardo",
+                      "movement":  "rinascimento-italiano",
+                      "title":  "La Gioconda",
+                      "year":  "1503–1506",
+                      "technique":  "Olio su tavola di pioppo",
+                      "museum":  "Museo del Louvre",
+                      "wikidata":  "Q12418",
+                      "image":  {
+                                    "src":  "img/works/leonardo-gioconda.jpg",
+                                    "w":  859,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Mona_Lisa,_by_Leonardo_da_Vinci,_from_C2RMF_retouched.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "leonardo-dama-ermellino",
+                      "artist":  "leonardo",
+                      "movement":  "rinascimento-italiano",
+                      "title":  "Dama con l\u0027ermellino",
+                      "year":  "c. 1490",
+                      "technique":  "Olio su tavola di noce",
+                      "museum":  "Museo Czartoryski",
+                      "wikidata":  "Q474338",
+                      "image":  {
+                                    "src":  "img/works/leonardo-dama-ermellino.jpg",
+                                    "w":  952,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Lady_with_an_Ermine_-_Leonardo_da_Vinci_-_Google_Art_Project.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "raffaello-madonna-sistina",
+                      "artist":  "raffaello",
+                      "movement":  "rinascimento-italiano",
+                      "title":  "Madonna Sistina",
+                      "year":  "1512–1513",
+                      "technique":  "Olio su tela",
+                      "museum":  "Gemäldegalerie Alte Meister, Dresda",
+                      "wikidata":  "Q328079",
+                      "image":  {
+                                    "src":  "img/works/raffaello-madonna-sistina.jpg",
+                                    "w":  943,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Raphael_-_The_Sistine_Madonna_-_Google_Arts_%26_Culture.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "raffaello-madonna-cardellino",
+                      "artist":  "raffaello",
+                      "movement":  "rinascimento-italiano",
+                      "title":  "Madonna del Cardellino",
+                      "year":  "1505–1506",
+                      "technique":  "Olio su tavola",
+                      "museum":  "Galleria degli Uffizi",
+                      "wikidata":  "Q2344505",
+                      "image":  {
+                                    "src":  "img/works/raffaello-madonna-cardellino.jpg",
+                                    "w":  916,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Madonna_of_the_Goldfinch_(by_Raffaello_Sanzio)_%E2%80%93_Galleria_degli_Uffizi,_Florence.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "botticelli-nascita-venere",
+                      "artist":  "botticelli",
+                      "movement":  "rinascimento-italiano",
+                      "title":  "Nascita di Venere",
+                      "year":  "c. 1485",
+                      "technique":  "Tempera su tela",
+                      "museum":  "Galleria degli Uffizi",
+                      "wikidata":  "Q151047",
+                      "image":  {
+                                    "src":  "img/works/botticelli-nascita-venere.jpg",
+                                    "w":  1280,
+                                    "h":  804,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "botticelli-primavera",
+                      "artist":  "botticelli",
+                      "movement":  "rinascimento-italiano",
+                      "title":  "Primavera",
+                      "year":  "1480–1485",
+                      "technique":  "Tempera su tavola",
+                      "museum":  "Galleria degli Uffizi",
+                      "wikidata":  "Q549847",
+                      "image":  {
+                                    "src":  "img/works/botticelli-primavera.jpg",
+                                    "w":  1280,
+                                    "h":  850,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Sandro_Botticelli_-_La_Primavera_-_Google_Art_Project.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "tiziano-venere-urbino",
+                      "artist":  "tiziano",
+                      "movement":  "rinascimento-italiano",
+                      "title":  "Venere di Urbino",
+                      "year":  "1538",
+                      "technique":  "Olio su tela",
+                      "museum":  "Galleria degli Uffizi",
+                      "wikidata":  "Q727875",
+                      "image":  {
+                                    "src":  "img/works/tiziano-venere-urbino.jpg",
+                                    "w":  1280,
+                                    "h":  907,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Tiziano%27s_Venere_di_Urbino_(from_The_History_BLog).jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "tiziano-bacco-arianna",
+                      "artist":  "tiziano",
+                      "movement":  "rinascimento-italiano",
+                      "title":  "Bacco e Arianna",
+                      "year":  "1520–1523",
+                      "technique":  "Olio su tela",
+                      "museum":  "National Gallery",
+                      "wikidata":  "Q1206860",
+                      "image":  {
+                                    "src":  "img/works/tiziano-bacco-arianna.jpg",
+                                    "w":  1280,
+                                    "h":  1158,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Titian_Bacchus_and_Ariadne.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "caravaggio-vocazione-san-matteo",
+                      "artist":  "caravaggio",
+                      "movement":  "barocco",
+                      "title":  "Vocazione di san Matteo",
+                      "year":  "1600",
+                      "technique":  "Olio su tela",
+                      "museum":  "Chiesa di San Luigi dei Francesi",
+                      "wikidata":  "Q969377",
+                      "image":  {
+                                    "src":  "img/works/caravaggio-vocazione-san-matteo.jpg",
+                                    "w":  1280,
+                                    "h":  1209,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Caravaggio_%E2%80%94_The_Calling_of_Saint_Matthew.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "caravaggio-medusa",
+                      "artist":  "caravaggio",
+                      "movement":  "barocco",
+                      "title":  "Medusa",
+                      "year":  "1598–1599",
+                      "technique":  "Olio su tela",
+                      "museum":  "Galleria degli Uffizi",
+                      "wikidata":  "Q2293905",
+                      "image":  {
+                                    "src":  "img/works/caravaggio-medusa.jpg",
+                                    "w":  1249,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Caravaggio_-_Medusa_-_Google_Art_Project.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "rubens-ratto-leucippidi",
+                      "artist":  "rubens",
+                      "movement":  "barocco",
+                      "title":  "Ratto delle Leucippidi",
+                      "year":  "c. 1618",
+                      "technique":  "Olio su tela",
+                      "museum":  "Alte Pinakothek, Monaco di Baviera",
+                      "wikidata":  "Q644936",
+                      "image":  {
+                                    "src":  "img/works/rubens-ratto-leucippidi.jpg",
+                                    "w":  1206,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Peter_Paul_Rubens_-_The_Rape_of_the_Daughters_of_Leucippus.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "rubens-tre-grazie",
+                      "artist":  "rubens",
+                      "movement":  "barocco",
+                      "title":  "Tre Grazie",
+                      "year":  "1630–1635",
+                      "technique":  "Olio su tavola",
+                      "museum":  "Museo del Prado",
+                      "wikidata":  "Q2268524",
+                      "image":  {
+                                    "src":  "img/works/rubens-tre-grazie.jpg",
+                                    "w":  1050,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:The_Three_Graces,_by_Peter_Paul_Rubens,_from_Prado_in_Google_Earth.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "velazquez-meninas",
+                      "artist":  "velazquez",
+                      "movement":  "barocco",
+                      "title":  "Las Meninas",
+                      "year":  "1656",
+                      "technique":  "Olio su tela",
+                      "museum":  "Museo del Prado",
+                      "wikidata":  "Q208758",
+                      "image":  {
+                                    "src":  "img/works/velazquez-meninas.jpg",
+                                    "w":  1112,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Las_Meninas,_by_Diego_Vel%C3%A1zquez,_from_Prado_in_Google_Earth.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "velazquez-innocenzo-x",
+                      "artist":  "velazquez",
+                      "movement":  "barocco",
+                      "title":  "Ritratto di Innocenzo X",
+                      "year":  "1649–1650",
+                      "technique":  "Olio su tela",
+                      "museum":  "Galleria Doria Pamphilj",
+                      "wikidata":  "Q1240092",
+                      "image":  {
+                                    "src":  "img/works/velazquez-innocenzo-x.jpg",
+                                    "w":  1067,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Diego_Vel%C3%A1zquez,_Portrait_du_pape_Innocent_X,_1650,_huile_sur_toile,_140_%C3%97_120_cm,_Rome,_Galleria_Doria_Pamphilj_(inv._237).jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "gentileschi-giuditta-oloferne",
+                      "artist":  "gentileschi",
+                      "movement":  "barocco",
+                      "title":  "Giuditta che decapita Oloferne",
+                      "year":  "1612–1614",
+                      "technique":  "Olio su tela",
+                      "museum":  "Museo nazionale di Capodimonte",
+                      "wikidata":  "Q2247406",
+                      "image":  {
+                                    "src":  "img/works/gentileschi-giuditta-oloferne.jpg",
+                                    "w":  1005,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Artemisia_Gentileschi_-_Judith_Beheading_Holofernes_-_WGA8563.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "gentileschi-susanna-vecchioni",
+                      "artist":  "gentileschi",
+                      "movement":  "barocco",
+                      "title":  "Susanna e i vecchioni",
+                      "year":  "1610",
+                      "technique":  "Olio su tela",
+                      "museum":  "Castello di Weißenstein",
+                      "wikidata":  "Q3978274",
+                      "image":  {
+                                    "src":  "img/works/gentileschi-susanna-vecchioni.jpg",
+                                    "w":  901,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Susanna_and_the_Elders_(1610),_Artemisia_GentileschiFXD.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "monet-impressione",
+                      "artist":  "monet",
+                      "movement":  "impressionismo",
+                      "title":  "Impressione, levar del sole",
+                      "year":  "1872",
+                      "technique":  "Olio su tela",
+                      "museum":  "Musée Marmottan Monet",
+                      "wikidata":  "Q328523",
+                      "image":  {
+                                    "src":  "img/works/monet-impressione.jpg",
+                                    "w":  1280,
+                                    "h":  993,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Monet_-_Impression,_Sunrise.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "monet-donna-parasole",
+                      "artist":  "monet",
+                      "movement":  "impressionismo",
+                      "title":  "Donna con parasole",
+                      "year":  "1875",
+                      "technique":  "Olio su tela",
+                      "museum":  "National Gallery of Art",
+                      "wikidata":  "Q2395218",
+                      "image":  {
+                                    "src":  "img/works/monet-donna-parasole.jpg",
+                                    "w":  1030,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son_-_Google_Art_Project.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "renoir-moulin-galette",
+                      "artist":  "renoir",
+                      "movement":  "impressionismo",
+                      "title":  "Ballo al Moulin de la Galette",
+                      "year":  "1876",
+                      "technique":  "Olio su tela",
+                      "museum":  "Museo d\u0027Orsay",
+                      "wikidata":  "Q683274",
+                      "image":  {
+                                    "src":  "img/works/renoir-moulin-galette.jpg",
+                                    "w":  1280,
+                                    "h":  951,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Renoir,_Pierre-Auguste_-_Dance_at_Le_Moulin_de_la_Galette,_1876.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "renoir-colazione-canottieri",
+                      "artist":  "renoir",
+                      "movement":  "impressionismo",
+                      "title":  "La colazione dei canottieri",
+                      "year":  "1880–1881",
+                      "technique":  "Olio su tela",
+                      "museum":  "Phillips Collection",
+                      "wikidata":  "Q1167907",
+                      "image":  {
+                                    "src":  "img/works/renoir-colazione-canottieri.jpg",
+                                    "w":  1280,
+                                    "h":  948,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Pierre-Auguste_Renoir_-_Luncheon_of_the_Boating_Party_-_Google_Art_Project.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "degas-assenzio",
+                      "artist":  "degas",
+                      "movement":  "impressionismo",
+                      "title":  "L\u0027assenzio",
+                      "year":  "1875",
+                      "technique":  "Olio su tela",
+                      "museum":  "Museo d\u0027Orsay",
+                      "wikidata":  "Q1239950",
+                      "image":  {
+                                    "src":  "img/works/degas-assenzio.jpg",
+                                    "w":  933,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Edgar_Degas_-_In_a_Caf%C3%A9_-_Google_Art_Project_2.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "degas-classe-danza",
+                      "artist":  "degas",
+                      "movement":  "impressionismo",
+                      "title":  "La classe di danza",
+                      "year":  "1871",
+                      "technique":  "Olio su tela",
+                      "museum":  "Museo d\u0027Orsay",
+                      "wikidata":  "Q3821820",
+                      "image":  {
+                                    "src":  "img/works/degas-classe-danza.jpg",
+                                    "w":  1115,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Edgar_Degas_-_The_Ballet_Class_-_Google_Art_Project.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "pissarro-tetti-rossi",
+                      "artist":  "pissarro",
+                      "movement":  "impressionismo",
+                      "title":  "Tetti rossi",
+                      "year":  "1877",
+                      "technique":  "Olio su tela",
+                      "museum":  "Museo d\u0027Orsay",
+                      "wikidata":  "Q2843906",
+                      "image":  {
+                                    "src":  "img/works/pissarro-tetti-rossi.jpg",
+                                    "w":  850,
+                                    "h":  708,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:C%C3%B4te_Saint-Denis_%C3%A0_Pontoise,_par_Camille_Pissarro.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "pissarro-boulevard-montmartre",
+                      "artist":  "pissarro",
+                      "movement":  "impressionismo",
+                      "title":  "Boulevard Montmartre, martedì grasso",
+                      "year":  "1897",
+                      "technique":  "Olio su tela",
+                      "museum":  "Hammer Museum",
+                      "wikidata":  "Q4949655",
+                      "image":  {
+                                    "src":  "img/works/pissarro-boulevard-montmartre.jpg",
+                                    "w":  1280,
+                                    "h":  1011,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Camille_Pissarro_-_Boulevard_Montmartre,_Mardi_Gras_(1897).jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  }
+              ]
+}

@@ -1,0 +1,445 @@
+/* Quiz Arte – stile da DESIGN.md: parete di museo di notte, un solo accento ambra. */
+
+:root {
+  --navy: #060E1F;          /* sfondo (parete) */
+  --ivory: #E9E6DD;         /* passe-partout, risposta giusta */
+  --steel: #9AA3AE;         /* filo del passe-partout */
+  --text: #ECEEF3;          /* testo principale */
+  --text-2: #AEB8CC;        /* testo secondario (scheda) */
+  --muted: #6F7E9C;         /* testo spento / etichette (contrasto 4,7:1 sul navy) */
+  --dim: #4A5B7F;           /* risposte non scelte dopo la risposta */
+  --dim-border: #22335A;
+  --rule: #1C2A47;          /* filetti e bordi risposte */
+  --rule-strong: #2B3F68;   /* filetti in evidenza */
+  --track: #16233F;         /* tracce delle barre */
+  --amber: #F2A93B;         /* accento: streak, errore, segnali */
+  --input-line: #3A4C74;
+
+  --side: 32px;
+  --f-display: 'Cinzel', 'Times New Roman', serif;
+  --f-mono: 'DM Mono', ui-monospace, monospace;
+  --f-num: 'Doto', ui-monospace, monospace;
+  --f-text: 'Inter', system-ui, -apple-system, sans-serif;
+
+  --ease-out: cubic-bezier(0.22, 0.7, 0.2, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--navy);
+  color: var(--text);
+}
+
+body {
+  font-family: var(--f-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+a { color: inherit; }
+
+:focus-visible { outline: 1px solid var(--amber); outline-offset: 2px; }
+
+/* ---------------------------------------------------------------- struttura */
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.topbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding: 0 var(--side);
+}
+
+.mode-label {
+  min-height: 48px;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.streak {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  min-width: 48px;
+  justify-content: flex-end;
+}
+
+.streak-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--amber);
+}
+
+.streak-num {
+  font-family: var(--f-num);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--text);
+  transition: opacity 200ms ease;
+}
+
+.streak-num.flicker { animation: dot-flicker 150ms steps(1, end); }
+.streak-num.off { opacity: 0.12; }
+
+@keyframes dot-flicker {
+  0%   { opacity: 0.25; }
+  25%  { opacity: 1; }
+  50%  { opacity: 0.4; }
+  75%  { opacity: 1; }
+}
+
+.screen {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--side) 24px;
+}
+
+.boot-error {
+  margin: auto;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+/* ---------------------------------------------------------------- quiz */
+
+.screen-quiz { overflow: hidden; }
+.screen-quiz.is-card {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  transition: height 400ms var(--ease-out);
+}
+
+/* Dipinto con cornice: passe-partout avorio che segue le proporzioni dell'opera. */
+.frame {
+  --pad: 9px;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: var(--pad);
+  background: var(--ivory);
+  opacity: 0;
+  transition:
+    opacity 500ms ease,
+    width 400ms var(--ease-out),
+    height 400ms var(--ease-out),
+    top 400ms var(--ease-out),
+    padding 400ms var(--ease-out);
+}
+.frame.shown { opacity: 1; }
+.frame.small { --pad: 7px; }
+.frame.no-anim { transition: opacity 500ms ease; }
+
+.frame-line {
+  position: absolute;
+  inset: calc(var(--pad) * 0.55);
+  border: 0.5px solid var(--steel);
+  pointer-events: none;
+}
+
+.frame-window {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.frame-window img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1);
+  transition: opacity 300ms ease;
+}
+.frame.loaded .frame-window img {
+  opacity: 1;
+  animation: slow-zoom 12s linear forwards;
+}
+
+@keyframes slow-zoom {
+  from { transform: scale(1); }
+  to   { transform: scale(1.03); }
+}
+
+.loading-dots {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: opacity 200ms ease;
+}
+.loading-dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--steel);
+  animation: dot-pulse 1.4s ease-in-out infinite;
+}
+.loading-dots i:nth-child(2) { animation-delay: 0.2s; }
+.loading-dots i:nth-child(3) { animation-delay: 0.4s; }
+.frame.loaded .loading-dots { opacity: 0; }
+
+@keyframes dot-pulse {
+  0%, 100% { opacity: 0.2; }
+  50%      { opacity: 1; }
+}
+
+/* ---------------------------------------------------------------- risposte */
+
+.answers {
+  flex: none;
+  margin-top: 24px;
+  transition: opacity 200ms ease;
+}
+
+.answer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  max-height: 80px;
+  margin-bottom: 9px;
+  padding: 10px 40px;
+  border: 0.5px solid var(--rule);
+  border-radius: 1px;
+  font-family: var(--f-display);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--text);
+  overflow: hidden;
+  transition:
+    background-color 250ms ease,
+    color 250ms ease,
+    border-color 200ms ease,
+    opacity 250ms ease,
+    max-height 350ms var(--ease-out),
+    min-height 350ms var(--ease-out),
+    margin 350ms var(--ease-out),
+    padding 350ms var(--ease-out);
+}
+.answer:last-child { margin-bottom: 0; }
+
+.answer:active:not(:disabled) { border-color: var(--rule-strong); }
+.answer:disabled { cursor: default; }
+
+.answer .mark {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+.answer .mark svg { display: block; width: 14px; height: 14px; }
+
+.answer.correct {
+  background: var(--ivory);
+  border-color: var(--ivory);
+  color: var(--navy);
+}
+.answer.correct .mark-ok { opacity: 1; }
+
+.answer.wrong {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+.answer.wrong .mark-ko { opacity: 1; }
+
+.answer.dim {
+  color: var(--dim);
+  border-color: var(--dim-border);
+}
+
+.answer.collapse {
+  max-height: 0;
+  min-height: 0;
+  margin-bottom: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-width: 0;
+  opacity: 0;
+  transition:
+    opacity 140ms ease,
+    max-height 350ms var(--ease-out) 60ms,
+    min-height 350ms var(--ease-out) 60ms,
+    margin 350ms var(--ease-out) 60ms,
+    padding 350ms var(--ease-out) 60ms;
+}
+
+.answers.fade-in { animation: fade-in 300ms ease; }
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.leaving { opacity: 0 !important; transition: opacity 200ms ease !important; }
+
+/* ---------------------------------------------------------------- scheda */
+
+.card {
+  flex: none;
+  margin-top: 22px;
+  padding-top: 22px;
+  border-top: 0.5px solid var(--rule);
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 350ms ease, transform 350ms var(--ease-out);
+}
+.card.in { opacity: 1; transform: none; }
+
+.card-artist {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.card-title {
+  margin: 8px 0 0;
+  font-family: var(--f-text);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.card-meta {
+  margin: 10px 0 0;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  line-height: 1.6;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.card-meta + .card-meta { margin-top: 2px; }
+
+.card-block { margin-top: 22px; }
+
+.label {
+  margin: 0 0 6px;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.prose {
+  margin: 0;
+  font-family: var(--f-text);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.why-not {
+  margin-top: 22px;
+  padding-left: 14px;
+  border-left: 1.5px solid var(--amber);
+}
+.why-not .label { color: var(--amber); }
+.why-not .prose { font-style: italic; }
+
+.card-source {
+  margin: 22px 0 0;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  line-height: 1.6;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.card-source a {
+  text-decoration: none;
+  border-bottom: 0.5px solid var(--rule-strong);
+}
+
+.btn {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 28px;
+  border: 0.5px solid var(--ivory);
+  border-radius: 1px;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ivory);
+}
+.btn:active { background: rgba(233, 230, 221, 0.06); }
+
+/* ---------------------------------------------------------------- movimento ridotto */
+
+@media (prefers-reduced-motion: reduce) {
+  .frame,
+  .frame.no-anim { transition: opacity 200ms ease; }
+  .frame.loaded .frame-window img { animation: none; }
+  .streak-num.flicker { animation: none; }
+  .stage { transition: none; }
+  .card { transform: none; transition: opacity 200ms ease; }
+  .answer { transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, opacity 150ms ease; }
+  .loading-dots i { animation-duration: 2.4s; }
+}

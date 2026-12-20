@@ -1,0 +1,82 @@
+// Progressi e statistiche salvati solo sul telefono (localStorage).
+const KEY = 'quizArte.v1';
+const VERSION = 1;
+
+function defaults() {
+  return {
+    version: VERSION,
+    settings: { mode: 'options', movement: 'all' },
+    streak: 0,
+    record: 0,
+    tick: 0,               // contatore globale delle domande
+    works: {},             // { workId: { box, due, seen, ok, ko, last } }
+    artists: {},           // { artistId: { box, due, seen, ok, ko } }
+    confusions: {},        // { "giusto>scelto": conteggio }
+    history: [],           // ultime 100 risposte { w, ok }
+    byMovement: {},        // { movementId: [1, 0, ...] } ultime 50
+    recentWorks: [],       // ultime opere mostrate
+    lastArtist: null,
+  };
+}
+
+export function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      if (saved && saved.version === VERSION) {
+        const base = defaults();
+        return { ...base, ...saved, settings: { ...base.settings, ...saved.settings } };
+      }
+    }
+  } catch (e) { /* dati illeggibili: si riparte da zero */ }
+  return defaults();
+}
+
+export function save(state) {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* spazio esaurito o modalità privata */ }
+}
+
+function pushCapped(arr, value, max) {
+  arr.push(value);
+  if (arr.length > max) arr.splice(0, arr.length - max);
+}
+
+export function markShown(state, work) {
+  pushCapped(state.recentWorks, work.id, 10);
+  state.lastArtist = work.artist;
+  save(state);
+}
+
+export function recordAnswer(state, work, chosenArtistId, ok) {
+  state.tick += 1;
+  state.streak = ok ? state.streak + 1 : 0;
+  if (state.streak > state.record) state.record = state.streak;
+
+  const w = state.works[work.id] || (state.works[work.id] = { box: 0, due: 0, seen: 0, ok: 0, ko: 0, last: 0 });
+  w.seen += 1;
+  if (ok) w.ok += 1; else w.ko += 1;
+  w.last = state.tick;
+
+  const a = state.artists[work.artist] || (state.artists[work.artist] = { box: 0, due: 0, seen: 0, ok: 0, ko: 0 });
+  a.seen += 1;
+  if (ok) a.ok += 1; else a.ko += 1;
+
+  if (!ok && chosenArtistId) {
+    const k = `${work.artist}>${chosenArtistId}`;
+    state.confusions[k] = (state.confusions[k] || 0) + 1;
+  }
+
+  pushCapped(state.history, { w: work.id, ok }, 100);
+  if (!state.byMovement[work.movement]) state.byMovement[work.movement] = [];
+  pushCapped(state.byMovement[work.movement], ok ? 1 : 0, 50);
+
+  save(state);
+}
+
+// Chiede al browser di non cancellare i dati (utile soprattutto su iPhone).
+export function requestPersistence() {
+  if (navigator.storage && navigator.storage.persist) {
+    navigator.storage.persist().catch(() => {});
+  }
+}
