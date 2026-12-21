@@ -24,7 +24,13 @@ export function createTabbar(root, { reducedMotion, onSelect }) {
       if (r === route) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
     }
   }
-  const box = (route) => { const t = tabs[route]; return { l: t.offsetLeft + INSET, w: t.offsetWidth - 2 * INSET }; };
+  // misure esatte (offsetLeft arrotonda al pixel e sposterebbe la pod di mezzo pixel da un lato)
+  const box = (route) => {
+    const t = tabs[route].getBoundingClientRect();
+    const r = root.getBoundingClientRect();
+    const border = parseFloat(getComputedStyle(root).borderLeftWidth) || 0;
+    return { l: t.left - r.left - border + INSET, w: t.width - 2 * INSET };
+  };
   function place(route) {
     const b = box(route);
     pod.style.left = `${b.l}px`;

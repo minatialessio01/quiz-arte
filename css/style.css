@@ -2,6 +2,11 @@
 
 :root {
   --navy: #060E1F;          /* sfondo (parete) */
+  /* Bordo del telefono. Il web non può leggere la curvatura dello schermo (Android la dà solo alle
+     app native): si usa quella tipica dei telefoni recenti, 48 px, e la pod le è concentrica. */
+  --screen-r: 48px;
+  --edge: 16px;             /* distanza della pod dai bordi sinistro, destro e inferiore */
+  --pod-gap: 8px;           /* spazio tra la pod ambra e il bordo della barra, uguale su tutti i lati */
   --ivory: #E9E6DD;         /* passe-partout, risposta giusta */
   --steel: #9AA3AE;         /* filo del passe-partout */
   --text: #ECEEF3;          /* testo principale */
@@ -75,7 +80,7 @@ a { color: inherit; }
   height: 100dvh;
   height: var(--app-h, 100dvh);
   padding-top: env(safe-area-inset-top);
-  padding-bottom: env(safe-area-inset-bottom);
+  /* in fondo nessun margine di sicurezza: la pod sta già a --edge dal bordo, sopra la linea del gesto */
 }
 
 .topbar {
@@ -837,9 +842,11 @@ a { color: inherit; }
   position: relative;
   display: flex;
   height: 64px;
-  margin: 4px 16px 14px;
-  padding: 0 8px;
-  border-radius: 32px;
+  margin: 4px var(--edge) var(--edge);
+  /* la pod ambra sta a --pod-gap da ogni lato della barra: sopra, sotto e alle estremità
+     (bordo 0,5 + questo + i 3 px di INSET in tabbar.js), così le due curve sono concentriche */
+  padding: 0 calc(var(--pod-gap) - 3.5px);
+  border-radius: min(32px, calc(var(--screen-r) - var(--edge)));
   background: #0C1830;
   border: 0.5px solid var(--rule-strong);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
@@ -850,7 +857,7 @@ a { color: inherit; }
 .tab-pod,
 .tab-water {
   position: absolute;
-  top: 7px;
+  top: calc(var(--pod-gap) - 0.5px);   /* meno il bordo della barra */
   height: 48px;
   border-radius: 24px;
   pointer-events: none;
@@ -977,3 +984,9 @@ a { color: inherit; }
 .credits p { margin: 10px 0 0; }
 .set-danger .set-name { color: var(--amber); }
 .set-danger.confirm .set-name { font-weight: 600; }
+
+/* Le sezioni scorrono senza mostrare la barra verticale di scorrimento. */
+.page-scroll,
+.screen-quiz.is-card { scrollbar-width: none; }
+.page-scroll::-webkit-scrollbar,
+.screen-quiz.is-card::-webkit-scrollbar { display: none; }
