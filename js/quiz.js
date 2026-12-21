@@ -1,42 +1,60 @@
-// Ciclo del quiz: domanda → risposta → scheda → continua.
+// Ciclo del quiz: domanda → risposta → scheda → continua. Due modalità: a opzioni e scritta.
 import { pickNext } from './scheduler.js';
 import { pickDistractors, shuffle } from './distractors.js';
-import { createFrame, sizeFrame, fitFrame, smallFrame, preload, PAD_LARGE } from './frame.js';
+import { createFrame, sizeFrame, fitFrame, smallFrame, writtenFrame, preload, PAD_LARGE } from './frame.js';
 import { recordAnswer, markShown } from './store.js';
+import { judge } from './match.js';
 
 const ICON_OK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="square"><path d="M3 8.6l3.2 3.1L13 4.6"/></svg>';
 const ICON_KO = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="square"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
 const WHY_NOT_PLACEHOLDER = 'Il confronto tra i due artisti arriverà in una prossima versione.';
+
+// Spazio verticale che serve sotto il dipinto nella modalità scritta (campo, nota, INVIA, margini).
+const WRITTEN_FORM_SPACE = 210;
+const WRITTEN_MAX_HEIGHT = 210;
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
 export function createQuiz({ catalog, state, els }) {
-  let current = null;   // { work, artist, options, chosen, ok }
+  let current = null;   // { work, artist, options, chosen, ok, written }
   let upcoming = null;  // opera già scelta (e precaricata) per la domanda successiva
   let frameEl = null;
   let answered = false;
   let busy = false;
 
   const movement = () => state.settings.movement;
+  const isWritten = () => state.settings.mode === 'written';
 
   // ------------------------------------------------------------ cornice
 
   function quizLayout(work) {
+    if (current && current.written) {
+      const avail = els.screen.clientHeight;
+      const maxH = Math.max(90, Math.min(WRITTEN_MAX_HEIGHT, avail - WRITTEN_FORM_SPACE));
+      const size = writtenFrame(work.image.w, work.image.h, maxH);
+      return { size, top: 8, stageH: size.height + 16 };
+    }
     const rect = els.stage.getBoundingClientRect();
     const maxH = Math.min(rect.height, window.innerHeight * 0.62);
     const size = fitFrame(work.image.w, work.image.h, rect.width, maxH, PAD_LARGE);
-    return { size, top: Math.max(0, Math.round((rect.height - size.height) / 2)) };
+    return { size, top: Math.max(0, Math.round((rect.height - size.height) / 2)), stageH: null };
+  }
+
+  function applyLayout(el, work) {
+    const { size, top, stageH } = quizLayout(work);
+    if (stageH !== null) els.stage.style.height = `${stageH}px`;
+    sizeFrame(el, size, top);
   }
 
   async function swapFrame(work) {
     const old = frameEl;
     frameEl = createFrame(work, onImageError);
     frameEl.classList.add('no-anim');
+    if (current.written) frameEl.classList.add('medium');
     els.stage.appendChild(frameEl);
-    const { size, top } = quizLayout(work);
-    sizeFrame(frameEl, size, top);
+    applyLayout(frameEl, work);
 
     if (old) {
       old.classList.remove('shown');
@@ -55,9 +73,9 @@ export function createQuiz({ catalog, state, els }) {
 
   function relayout() {
     if (!frameEl || !current || els.screen.classList.contains('is-card')) return;
-    frameEl.classList.add('no-anim');
-    const { size, top } = quizLayout(current.work);
-    sizeFrame(frameEl, size, top);
+    // Nella modalità scritta il dipinto si adatta con un'animazione quando si apre la tastiera.
+    if (!current.written) frameEl.classList.add('no-anim');
+    applyLayout(frameEl, current.work);
     const el = frameEl;
     requestAnimationFrame(() => el.classList.remove('no-anim'));
   }
@@ -68,42 +86,69 @@ export function createQuiz({ catalog, state, els }) {
     const work = upcoming || pickNext(catalog, state, movement());
     upcoming = null;
     const artist = catalog.artistById[work.artist];
-    const ids = shuffle([artist.id, ...pickDistractors(catalog, artist, state, movement())]);
-    current = { work, artist, options: ids.map((id) => catalog.artistById[id]), chosen: null, ok: null };
+    const written = isWritten();
+    const options = written
+      ? []
+      : shuffle([artist.id, ...pickDistractors(catalog, artist, state, movement())]).map((id) => catalog.artistById[id]);
+    current = { work, artist, options, chosen: null, ok: null, written };
     answered = false;
     markShown(state, work);
 
     // Ritorno alla disposizione del quiz.
     els.screen.classList.remove('is-card');
+    els.screen.classList.toggle('mode-written', written);
     els.screen.scrollTop = 0;
     els.card.hidden = true;
     els.card.className = 'card';
     els.card.innerHTML = '';
     els.stage.style.height = '';
     els.stage.style.flex = '';
+    els.answers.innerHTML = '';
+    els.answers.className = 'answers';
 
-    renderAnswers();
+    if (written) {
+      els.written.hidden = false;
+      els.written.classList.remove('collapsed');
+      els.input.value = '';
+      updateSendState();
+    } else {
+      els.written.hidden = true;
+      renderAnswers();
+    }
     swapFrame(work);
   }
 
+  function makeBox(text, tag = 'div') {
+    const b = document.createElement(tag);
+    b.className = 'answer';
+    b.innerHTML = `<span class="answer-name"></span><span class="mark mark-ok" aria-hidden="true">${ICON_OK}</span><span class="mark mark-ko" aria-hidden="true">${ICON_KO}</span>`;
+    b.querySelector('.answer-name').textContent = text;
+    return b;
+  }
+
   function renderAnswers() {
-    els.answers.innerHTML = '';
-    els.answers.className = 'answers fade-in';
+    els.answers.classList.add('fade-in');
     for (const a of current.options) {
-      const b = document.createElement('button');
+      const b = makeBox(a.name, 'button');
       b.type = 'button';
-      b.className = 'answer';
       b.dataset.artist = a.id;
-      b.innerHTML = `<span class="answer-name"></span><span class="mark mark-ok" aria-hidden="true">${ICON_OK}</span><span class="mark mark-ko" aria-hidden="true">${ICON_KO}</span>`;
-      b.querySelector('.answer-name').textContent = a.name;
-      b.addEventListener('click', () => onAnswer(b, a.id));
+      b.addEventListener('click', () => onChoice(b, a.id));
       els.answers.appendChild(b);
     }
   }
 
   // ------------------------------------------------------------ risposta
 
-  async function onAnswer(btn, chosenId) {
+  /** Registra la risposta e sceglie subito la prossima opera, così l'immagine si scarica mentre si legge la scheda. */
+  function commit(ok, chosenId) {
+    current.ok = ok;
+    current.chosen = chosenId ? catalog.artistById[chosenId] : null;
+    recordAnswer(state, current.work, chosenId, ok);
+    upcoming = pickNext(catalog, state, movement());
+    preload(upcoming);
+  }
+
+  async function onChoice(btn, chosenId) {
     if (answered) return;
     answered = true;
 
@@ -111,14 +156,9 @@ export function createQuiz({ catalog, state, els }) {
     const buttons = [...els.answers.querySelectorAll('.answer')];
     const right = buttons.find((b) => b.dataset.artist === current.artist.id);
     buttons.forEach((b) => { b.disabled = true; });
-
-    current.chosen = catalog.artistById[chosenId];
-    current.ok = ok;
-    recordAnswer(state, current.work, chosenId, ok);
-
-    // Si sceglie subito la prossima opera, così l'immagine si scarica mentre si legge la scheda.
-    upcoming = pickNext(catalog, state, movement());
-    preload(upcoming);
+    btn.dataset.keep = '1';
+    right.dataset.keep = '1';
+    commit(ok, chosenId);
 
     if (ok) {
       btn.classList.add('correct');
@@ -133,7 +173,47 @@ export function createQuiz({ catalog, state, els }) {
       right.classList.add('correct');
       await wait(reducedMotion.matches ? 900 : 1300);
     }
-    showCard(buttons, btn, right);
+    showCard();
+  }
+
+  function updateSendState() {
+    els.sendBtn.disabled = els.input.value.trim() === '';
+  }
+
+  async function onWrittenSubmit(e) {
+    e.preventDefault();
+    if (answered || !current || !current.written) return;
+    const text = els.input.value.trim();
+    if (!text) { els.input.focus(); return; }
+    answered = true;
+
+    const { ok, matched } = judge(text, current.artist, catalog);
+    els.input.blur();
+    commit(ok, ok ? current.artist.id : (matched ? matched.id : null));
+
+    els.written.classList.add('collapsed');
+    // Con una svista accettata si mostra il nome giusto; con un errore si mostra quello che è stato scritto.
+    const typed = makeBox(ok ? current.artist.name : text);
+    typed.dataset.keep = '1';
+    els.answers.appendChild(typed);
+    await nextFrame();
+
+    if (ok) {
+      typed.classList.add('correct');
+      updateStreak(true);
+      await wait(reducedMotion.matches ? 500 : 900);
+    } else {
+      typed.classList.add('wrong');
+      updateStreak(false);
+      await wait(300);
+      const right = makeBox(current.artist.name);
+      right.dataset.keep = '1';
+      els.answers.appendChild(right);
+      await nextFrame();
+      right.classList.add('correct');
+      await wait(reducedMotion.matches ? 900 : 1300);
+    }
+    showCard();
   }
 
   function updateStreak(ok) {
@@ -154,8 +234,10 @@ export function createQuiz({ catalog, state, els }) {
 
   // ------------------------------------------------------------ scheda
 
-  async function showCard(buttons, chosenBtn, rightBtn) {
-    buttons.forEach((b) => { if (b !== chosenBtn && b !== rightBtn) b.classList.add('collapse'); });
+  async function showCard() {
+    els.answers.querySelectorAll('.answer').forEach((b) => {
+      if (!b.dataset.keep) b.classList.add('collapse');
+    });
 
     // Il dipinto si rimpicciolisce in alto.
     const small = smallFrame(current.work.image.w, current.work.image.h);
@@ -165,6 +247,7 @@ export function createQuiz({ catalog, state, els }) {
     void els.stage.offsetHeight;
     els.screen.classList.add('is-card');
     els.stage.style.height = `${small.height + 16}px`;
+    frameEl.classList.remove('medium');
     frameEl.classList.add('small');
     sizeFrame(frameEl, small, 8);
 
@@ -179,6 +262,7 @@ export function createQuiz({ catalog, state, els }) {
     const { work, artist, chosen, ok } = current;
     const mov = catalog.movementById[work.movement];
     const meta = [work.year, mov && mov.name, work.technique].filter(Boolean).join(' · ');
+    const showWhyNot = !ok && chosen;
 
     els.card.innerHTML = `
       <h2 class="card-artist" data-f="artist"></h2>
@@ -189,11 +273,11 @@ export function createQuiz({ catalog, state, els }) {
         <p class="label">Come riconoscerlo</p>
         <p class="prose" data-f="recognize"></p>
       </div>
-      ${ok ? '' : `
+      ${showWhyNot ? `
       <div class="why-not">
         <p class="label" data-f="whyLabel"></p>
         <p class="prose" data-f="whyText"></p>
-      </div>`}
+      </div>` : ''}
       <p class="card-source"><a data-f="source" target="_blank" rel="noopener"></a></p>
       <button class="btn" type="button" data-f="continue">Continua</button>`;
 
@@ -203,7 +287,7 @@ export function createQuiz({ catalog, state, els }) {
     f('meta').textContent = meta;
     f('museum').textContent = work.museum || '';
     f('recognize').textContent = artist.recognize;
-    if (!ok) {
+    if (showWhyNot) {
       f('whyLabel').textContent = `Perché non ${chosen.name}`;
       f('whyText').textContent = WHY_NOT_PLACEHOLDER;
     }
@@ -216,6 +300,13 @@ export function createQuiz({ catalog, state, els }) {
   async function onContinue() {
     if (busy) return;
     busy = true;
+    // Su iPhone la tastiera si apre solo se il focus arriva durante il tocco: per questo il campo
+    // resta nel documento anche mentre si legge la scheda.
+    if (isWritten()) {
+      els.written.hidden = false;
+      els.input.value = '';
+      els.input.focus({ preventScroll: true });
+    }
     els.answers.classList.add('leaving');
     els.card.classList.add('leaving');
     await wait(200);
@@ -223,13 +314,18 @@ export function createQuiz({ catalog, state, els }) {
     busy = false;
   }
 
-  // ------------------------------------------------------------ avvio
+  // ------------------------------------------------------------ eventi
+
+  els.written.addEventListener('submit', onWrittenSubmit);
+  els.input.addEventListener('input', updateSendState);
 
   let resizeTimer = 0;
-  window.addEventListener('resize', () => {
+  const onResize = () => {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(relayout, 120);
-  });
+    resizeTimer = setTimeout(relayout, 80);
+  };
+  window.addEventListener('resize', onResize);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
 
   return { start: showQuestion };
 }

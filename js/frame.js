@@ -1,7 +1,9 @@
 // Cornice con passe-partout: lo spessore resta uguale, il riquadro segue le proporzioni dell'opera.
 
 export const PAD_LARGE = 9;
+export const PAD_MEDIUM = 8;
 export const PAD_SMALL = 7;
+export const WRITTEN_WIDTH = 132;
 export const SMALL_WIDTH = 108;
 const SMALL_MAX_HEIGHT = 150;
 
@@ -21,6 +23,11 @@ export function fitFrame(imgW, imgH, maxW, maxH, pad) {
 /** Cornice piccola della scheda: larghezza fissa ~108 px, altezza limitata per i quadri molto verticali. */
 export function smallFrame(imgW, imgH) {
   return fitFrame(imgW, imgH, SMALL_WIDTH, SMALL_MAX_HEIGHT, PAD_SMALL);
+}
+
+/** Cornice della modalità scritta: larghezza ~132 px, altezza limitata dallo spazio sopra la tastiera. */
+export function writtenFrame(imgW, imgH, maxH) {
+  return fitFrame(imgW, imgH, WRITTEN_WIDTH, maxH, PAD_MEDIUM);
 }
 
 const DOTS = '<div class="loading-dots" aria-hidden="true"><i></i><i></i><i></i></div>';

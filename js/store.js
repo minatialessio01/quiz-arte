@@ -1,6 +1,13 @@
 // Progressi e statistiche salvati solo sul telefono (localStorage).
+import { review } from './scheduler.js';
+
 const KEY = 'quizArte.v1';
 const VERSION = 1;
+let persist = true;
+
+/** Gli autotest lavorano su uno stato finto e non devono toccare i progressi veri. */
+export function setPersistence(enabled) { persist = enabled; }
+export function freshState() { return defaults(); }
 
 function defaults() {
   return {
@@ -34,6 +41,7 @@ export function load() {
 }
 
 export function save(state) {
+  if (!persist) return;
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* spazio esaurito o modalità privata */ }
 }
 
@@ -62,7 +70,9 @@ export function recordAnswer(state, work, chosenArtistId, ok) {
   a.seen += 1;
   if (ok) a.ok += 1; else a.ko += 1;
 
-  if (!ok && chosenArtistId) {
+  review(state, work, ok);
+
+  if (!ok && chosenArtistId && chosenArtistId !== work.artist) {
     const k = `${work.artist}>${chosenArtistId}`;
     state.confusions[k] = (state.confusions[k] || 0) + 1;
   }

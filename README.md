@@ -11,6 +11,12 @@ powershell -ExecutionPolicy Bypass -File tools\serve.ps1
 
 Poi apri http://localhost:8080/ (meglio con la vista «telefono» degli strumenti per sviluppatori del browser).
 
+Finché non c'è la schermata ALLENATI, modalità e stile si scelgono dall'indirizzo (la scelta resta salvata):
+`?modo=scritta`, `?modo=opzioni`, `?stile=impressionismo`, `?stile=tutti`.
+
+Autotest di confronto scritto, distrattori e ripetizione spaziata: http://localhost:8080/tools/selftest.html
+(lavora su dati finti, i progressi salvati non vengono toccati).
+
 ## Catalogo
 
 - `tools/curated.json` è l'elenco curato a mano: movimenti, artisti (nome italiano, varianti, frase «come riconoscerlo», artisti con cui si confonde) e opere (QID Wikidata; facoltativi `title`, `year`, `technique`, `museum`, `commons` per correggere i dati).

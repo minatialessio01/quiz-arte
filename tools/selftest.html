@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quiz Arte – autotest</title>
+  <style>
+    body { background: #060E1F; color: #ECEEF3; font: 13px/1.5 ui-monospace, monospace; padding: 24px; }
+    .ok { color: #9fd49f; } .ko { color: #F2A93B; } h2 { font-size: 13px; color: #AEB8CC; margin-top: 24px; }
+    #summary { font-size: 15px; margin-bottom: 16px; }
+  </style>
+</head>
+<body>
+  <div id="summary">In corso…</div>
+  <div id="log"></div>
+  <script type="module">
+    import { judge, distance } from '../js/match.js';
+    import { pickDistractors } from '../js/distractors.js';
+    import { pickNext, INTERVALS } from '../js/scheduler.js';
+    import { setPersistence, freshState, recordAnswer, markShown } from '../js/store.js';
+
+    setPersistence(false); // lo stato vero sul telefono non viene toccato
+
+    const log = document.getElementById('log');
+    let pass = 0, fail = 0;
+    const section = (t) => { const h = document.createElement('h2'); h.textContent = t; log.appendChild(h); };
+    const check = (cond, label) => {
+      const p = document.createElement('div');
+      p.className = cond ? 'ok' : 'ko';
+      p.textContent = `${cond ? 'OK ' : 'NO '} ${label}`;
+      log.appendChild(p);
+      if (cond) pass++; else fail++;
+    };
+
+    const catalog = await (await fetch('../data/catalog.json')).json();
+    catalog.artistById = Object.fromEntries(catalog.artists.map((a) => [a.id, a]));
+    catalog.movementById = Object.fromEntries(catalog.movements.map((m) => [m.id, m]));
+    const A = catalog.artistById;
+
+    // ---------------------------------------------------------------- confronto scritto
+    section('Modalità scritta (match.js)');
+    check(distance('pisaro', 'pissarro') === 2, 'distanza pisaro/pissarro = 2');
+    check(distance('ab', 'ba') === 1, 'scambio di due lettere = 1');
+    const yes = [
+      ['Pisaro', 'pissarro'], ['Pissarro', 'pissarro'], ['monet', 'monet'], ['MONET ', 'monet'],
+      ['Claude Monet', 'monet'], ['Tiziano', 'tiziano'], ['Titian', 'tiziano'], ['Vecellio', 'tiziano'],
+      ['Tizano', 'tiziano'], ['Rafaello', 'raffaello'], ['Raphael', 'raffaello'], ['Leonardo', 'leonardo'],
+      ['da Vinci', 'leonardo'], ['Leonardo da Vinci', 'leonardo'], ['Velázquez', 'velazquez'],
+      ['Velasquez', 'velazquez'], ['Velazques', 'velazquez'], ['Caravagio', 'caravaggio'], ['Merisi', 'caravaggio'],
+      ['Artemisia', 'gentileschi'], ['Gentileschi', 'gentileschi'], ['Pierre-Auguste Renoir', 'renoir'],
+      ['Renior', 'renoir'], ['Botticceli', 'botticelli'], ['Degas', 'degas'], ['Rubens', 'rubens'],
+    ];
+    for (const [text, id] of yes) check(judge(text, A[id], catalog).ok, `«${text}» accettato per ${A[id].name}`);
+    const no = [
+      ['Manet', 'monet'], ['Renoir', 'monet'], ['Degas', 'renoir'], ['Monet', 'pissarro'], ['xyz', 'monet'],
+      ['', 'monet'], ['Mo', 'monet'], ['Tintoretto', 'tiziano'], ['Rembrandt', 'rubens'], ['Claude', 'monet'],
+    ];
+    for (const [text, id] of no) check(!judge(text, A[id], catalog).ok, `«${text}» rifiutato per ${A[id].name}`);
+    const m = judge('Renoir', A.monet, catalog);
+    check(m.matched && m.matched.id === 'renoir', '«Renoir» per Monet riconosce Renoir (per «Perché non…»)');
+    check(judge('Manet', A.monet, catalog).matched === null, '«Manet» per Monet non indica artisti del catalogo');
+
+    // ---------------------------------------------------------------- distrattori
+    section('Distrattori (distractors.js)');
+    const st = freshState();
+    let dupOrRight = 0, wrongLen = 0, outOfMovement = 0, sameMovementTotal = 0, totalPicks = 0;
+    for (const artist of catalog.artists) {
+      for (let i = 0; i < 200; i++) {
+        const d = pickDistractors(catalog, artist, st, 'all');
+        if (d.length !== 3) wrongLen++;
+        if (new Set(d).size !== d.length || d.includes(artist.id)) dupOrRight++;
+        d.forEach((id) => { totalPicks++; if (A[id].movement === artist.movement) sameMovementTotal++; });
+        const dm = pickDistractors(catalog, artist, st, artist.movement);
+        if (dm.some((id) => A[id].movement !== artist.movement)) outOfMovement++;
+      }
+    }
+    check(wrongLen === 0, 'sempre 3 distrattori');
+    check(dupOrRight === 0, 'mai doppioni, mai l\'artista giusto');
+    check(outOfMovement === 0, 'allenamento per stile: distrattori sempre dello stesso movimento');
+    check(sameMovementTotal / totalPicks > 0.9, `tutti gli stili: distrattori quasi sempre plausibili (${Math.round(100 * sameMovementTotal / totalPicks)} % stesso movimento)`);
+    const st2 = freshState();
+    st2.confusions['monet>degas'] = 3;
+    let degas = 0;
+    for (let i = 0; i < 500; i++) if (pickDistractors(catalog, A.monet, st2, 'all').includes('degas')) degas++;
+    check(degas > 450, `una confusione personale torna spesso tra le opzioni (${degas}/500)`);
+
+    // ---------------------------------------------------------------- ripetizione spaziata
+    section('Ripetizione spaziata (scheduler.js)');
+    const WORK = Object.fromEntries(catalog.works.map((w) => [w.id, w]));
+    function simulate(n, answer, movement = 'all') {
+      const s = freshState();
+      const shown = [];
+      for (let i = 0; i < n; i++) {
+        const w = pickNext(catalog, s, movement);
+        markShown(s, w);
+        const ok = answer(w, i, shown);
+        recordAnswer(s, w, ok ? w.artist : null, ok);
+        shown.push(w.id);
+      }
+      return { s, shown };
+    }
+
+    // Un'opera sbagliata torna presto.
+    const gaps = [];
+    for (let run = 0; run < 40; run++) {
+      let target = null;
+      const { shown } = simulate(60, (w, i) => {
+        if (i === 10) { target = w.id; return false; }
+        return true;
+      });
+      const next = shown.indexOf(target, 11);
+      gaps.push(next - 10);
+    }
+    const maxGap = Math.max(...gaps);
+    check(maxGap <= 10, `un'opera sbagliata ricompare entro poche domande (media ${(gaps.reduce((a, b) => a + b) / gaps.length).toFixed(1)}, massimo ${maxGap})`);
+
+    // Le opere sapute si allontanano.
+    const { s: sAll, shown: shownAll } = simulate(400, () => true);
+    const boxes = Object.values(sAll.works).map((r) => r.box);
+    check(new Set(shownAll).size === catalog.works.length, 'rispondendo sempre bene si vedono tutte le opere');
+    check(boxes.reduce((a, b) => a + b) / boxes.length >= 4, `rispondendo sempre bene le opere salgono di scatola (media ${(boxes.reduce((a, b) => a + b) / boxes.length).toFixed(1)})`);
+    // Con poche opere gli intervalli lunghi non si possono rispettare (si ripassa a rotazione):
+    // si confrontano le mediane dei primi intervalli.
+    const appearances = {};
+    shownAll.forEach((id, i) => { (appearances[id] ||= []).push(i); });
+    const median = (arr) => { const a = arr.slice().sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; };
+    const gap = (k) => median(Object.values(appearances).filter((a) => a.length > k + 1).map((a) => a[k + 1] - a[k]));
+    check(gap(2) > gap(1) && gap(1) > gap(0), `gli intervalli tra un ripasso e l'altro crescono (mediane ${gap(0)} → ${gap(1)} → ${gap(2)} domande)`);
+
+    // Gli artisti nuovi entrano poco alla volta.
+    const { shown: shownWrong } = simulate(30, () => false);
+    const artistsSeen = new Set(shownWrong.map((id) => WORK[id].artist));
+    check(artistsSeen.size <= 3, `sbagliando tutto non entrano artisti nuovi oltre i primi 3 (visti: ${artistsSeen.size})`);
+
+    // Allenamento per stile.
+    const { shown: shownMov } = simulate(80, () => Math.random() < 0.7, 'barocco');
+    check(shownMov.every((id) => WORK[id].movement === 'barocco'), 'allenamento per stile: solo opere del movimento scelto');
+
+    // Mai la stessa opera due volte di fila.
+    const { shown: shownMix } = simulate(300, () => Math.random() < 0.6);
+    check(shownMix.every((id, i) => i === 0 || id !== shownMix[i - 1]), 'mai la stessa opera due volte di fila');
+    check(shownMix.every((id, i) => i === 0 || WORK[id].artist !== WORK[shownMix[i - 1]].artist), 'mai lo stesso artista due volte di fila');
+
+    document.getElementById('summary').innerHTML =
+      `<span class="${fail ? 'ko' : 'ok'}">${pass} superati, ${fail} falliti</span>`;
+    window.__selftest = { pass, fail };
+  </script>
+</body>
+</html>

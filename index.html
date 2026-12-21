@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#060E1F">
   <meta name="color-scheme" content="dark">
   <meta name="mobile-web-app-capable" content="yes">
@@ -29,6 +29,13 @@
 
     <main class="screen screen-quiz" id="screenQuiz">
       <div class="stage" id="stage"></div>
+      <form class="written" id="written" hidden autocomplete="off" novalidate>
+        <input class="written-input" id="answerInput" type="text" name="cognome"
+               autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+               enterkeyhint="send" aria-label="Cognome dell'artista">
+        <p class="written-note">Basta il cognome</p>
+        <button class="btn btn-send" id="sendBtn" type="submit" disabled>Invia</button>
+      </form>
       <div class="answers" id="answers"></div>
       <section class="card" id="card" hidden></section>
     </main>

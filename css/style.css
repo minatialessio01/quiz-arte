@@ -40,6 +40,7 @@ body {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
   overscroll-behavior: none;
+  overflow: hidden;
 }
 
 button {
@@ -65,6 +66,7 @@ a { color: inherit; }
   flex-direction: column;
   height: 100vh;
   height: 100dvh;
+  height: var(--app-h, 100dvh);
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
 }
@@ -172,6 +174,7 @@ a { color: inherit; }
     padding 400ms var(--ease-out);
 }
 .frame.shown { opacity: 1; }
+.frame.medium { --pad: 8px; }
 .frame.small { --pad: 7px; }
 .frame.no-anim { transition: opacity 500ms ease; }
 
@@ -331,6 +334,77 @@ a { color: inherit; }
 }
 
 .leaving { opacity: 0 !important; transition: opacity 200ms ease !important; }
+
+/* ---------------------------------------------------------------- modalità scritta */
+
+.screen-quiz.mode-written .stage { flex: none; }
+
+.written {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: 20px;
+  overflow: hidden;
+  transition: opacity 200ms ease;
+}
+.written[hidden] { display: none; }
+
+/* Resta nel documento (e quindi può ricevere il focus) ma non occupa spazio. */
+.written.collapsed {
+  flex: 0 0 auto;
+  height: 0;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.written-input {
+  flex: none;
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 0.5px solid var(--input-line);
+  border-radius: 0;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+  color: var(--text);
+  caret-color: var(--amber);
+  font-family: var(--f-display);
+  font-size: 16px;            /* 16 px: sotto questa misura iPhone ingrandisce la pagina al focus */
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-align: center;
+  transition: border-color 200ms ease;
+}
+.written-input:focus { border-bottom-color: var(--muted); }
+
+.written-note {
+  flex: none;
+  margin: 12px 0 24px;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--muted);
+}
+
+.written .btn-send {
+  flex: none;
+  margin-top: auto;
+}
+
+.btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.btn:disabled:active { background: none; }
 
 /* ---------------------------------------------------------------- scheda */
 
