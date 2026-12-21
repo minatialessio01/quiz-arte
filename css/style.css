@@ -33,6 +33,10 @@ html, body {
   color: var(--text);
 }
 
+/* Niente zoom della pagina (pizzico o doppio tocco): lo zoom a due dita è nella vista a tutto schermo. */
+html { touch-action: pan-x pan-y; }
+button, a, input { touch-action: manipulation; }
+
 body {
   font-family: var(--f-text);
   -webkit-font-smoothing: antialiased;
@@ -683,6 +687,47 @@ a { color: inherit; }
 }
 .mov-row.is-weak .row-name { color: var(--amber); }
 
+/* ---------------------------------------------------------------- vista a tutto schermo */
+
+.frame { cursor: zoom-in; }
+
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--navy);
+  overflow: hidden;
+  touch-action: none;          /* i gesti li gestisce viewer.js */
+  opacity: 0;
+  transition: opacity 250ms ease;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.viewer.is-open { opacity: 1; }
+
+.viewer-img {
+  position: absolute;
+  display: block;
+  max-width: none;
+  transform-origin: 0 0;
+  will-change: transform;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+.viewer-img.is-animating { transition: transform 250ms var(--ease-out); }
+
+.viewer-close {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 4px);
+  right: 16px;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-2);
+}
+
 /* ---------------------------------------------------------------- movimento ridotto */
 
 @media (prefers-reduced-motion: reduce) {
@@ -695,5 +740,6 @@ a { color: inherit; }
   .answer { transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, opacity 150ms ease; }
   .loading-dots i { animation-duration: 2.4s; }
   .bar-fill { transition: none; }
+  .viewer-img.is-animating { transition: none; }
   .screen-page { animation-duration: 150ms; }
 }

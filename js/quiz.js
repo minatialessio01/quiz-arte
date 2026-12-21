@@ -17,12 +17,35 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-export function createQuiz({ catalog, state, els }) {
+export function createQuiz({ catalog, state, els, viewer }) {
   let current = null;   // { work, artist, options, chosen, ok, written }
   let upcoming = null;  // opera già scelta (e precaricata) per la domanda successiva
   let frameEl = null;
   let answered = false;
   let busy = false;
+
+  // ------------------------------------------------------------ offline
+  // Senza rete si scelgono solo i dipinti con l'immagine già salvata dal service worker.
+  const IMG_CACHE = 'quiz-arte-img-v1';
+  const unavailable = new Set();   // opere la cui immagine non si è caricata in questa sessione
+  let cachedPaths = null;          // percorsi delle immagini salvate (null = sconosciuto)
+
+  async function refreshCached() {
+    try {
+      if (!('caches' in window)) return;
+      const keys = await (await caches.open(IMG_CACHE)).keys();
+      cachedPaths = new Set(keys.map((r) => new URL(r.url).pathname));
+    } catch (e) { cachedPaths = null; }
+  }
+
+  function canShow(work) {
+    if (unavailable.has(work.id)) return false;
+    if (navigator.onLine || !cachedPaths) return true;
+    return cachedPaths.has(new URL(work.image.src, location.href).pathname);
+  }
+
+  const ready = refreshCached();
+  window.addEventListener('offline', refreshCached);
 
   const movement = () => state.settings.movement;
   const isWritten = () => state.settings.mode === 'written';
@@ -51,6 +74,7 @@ export function createQuiz({ catalog, state, els }) {
   async function swapFrame(work) {
     const old = frameEl;
     frameEl = createFrame(work, onImageError);
+    if (viewer) frameEl.addEventListener('click', () => viewer.show(work.image.src));
     frameEl.classList.add('no-anim');
     if (current.written) frameEl.classList.add('medium');
     els.stage.appendChild(frameEl);
@@ -68,7 +92,11 @@ export function createQuiz({ catalog, state, els }) {
 
   function onImageError(work) {
     console.warn('Immagine non caricata:', work.image.src);
-    if (current && current.work === work && !answered) setTimeout(() => showQuestion(), 1200);
+    unavailable.add(work.id);
+    if (upcoming === work) upcoming = null;
+    if (current && current.work === work && !answered) {
+      setTimeout(() => { if (current && current.work === work && !answered) { upcoming = null; showQuestion(); } }, 1200);
+    }
   }
 
   function relayout() {
@@ -83,7 +111,7 @@ export function createQuiz({ catalog, state, els }) {
   // ------------------------------------------------------------ domanda
 
   function showQuestion() {
-    const work = upcoming || pickNext(catalog, state, movement());
+    const work = upcoming || pickNext(catalog, state, movement(), canShow);
     upcoming = null;
     const artist = catalog.artistById[work.artist];
     const written = isWritten();
@@ -144,8 +172,9 @@ export function createQuiz({ catalog, state, els }) {
     current.ok = ok;
     current.chosen = chosenId ? catalog.artistById[chosenId] : null;
     recordAnswer(state, current.work, chosenId, ok);
-    upcoming = pickNext(catalog, state, movement());
+    upcoming = pickNext(catalog, state, movement(), canShow);
     preload(upcoming);
+    refreshCached();
   }
 
   async function onChoice(btn, chosenId) {
@@ -324,6 +353,8 @@ export function createQuiz({ catalog, state, els }) {
   let resizeTimer = 0;
   const onResize = () => {
     clearTimeout(resizeTimer);
+    // Uno zoom della pagina non deve ridisegnare il quiz: conta solo la tastiera.
+    if (window.visualViewport && Math.abs(window.visualViewport.scale - 1) > 0.01) return;
     resizeTimer = setTimeout(relayout, 80);
   };
   window.addEventListener('resize', onResize);
@@ -332,6 +363,7 @@ export function createQuiz({ catalog, state, els }) {
   let started = false;
 
   return {
+    ready,
     /** Mostra la prima domanda (solo quando la schermata del quiz è visibile, per misurarla). */
     start() {
       if (started) return;

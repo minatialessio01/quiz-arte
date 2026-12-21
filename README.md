@@ -30,6 +30,21 @@ powershell -ExecutionPolicy Bypass -File tools\build-catalog.ps1
 Gli avvisi finiscono in `tools/build-report.txt`. Con `-Force` riscarica tutte le immagini.
 I font si scaricano con `tools/get-fonts.ps1` (già fatto: sono in `fonts/`).
 
+## Offline (service worker)
+
+`sw.js` salva l'app intera in una cache con la versione nel nome, e ogni dipinto visto o precaricato
+in una cache delle immagini. Senza rete il quiz sceglie solo dipinti già salvati.
+
+**Prima di ogni pubblicazione** va aggiornata la versione (e l'elenco dei file dell'app):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\bump-sw.ps1
+```
+
+Sul server locale il service worker è spento (altrimenti la cache nasconderebbe le modifiche);
+per provarlo: `localStorage.setItem('quizArte.sw', '1')` nella console del browser.
+Le icone si rigenerano con `tools\make-icons.ps1`.
+
 ## Pubblicare su GitHub Pages
 
 ```powershell

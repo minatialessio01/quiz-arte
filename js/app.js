@@ -2,6 +2,7 @@
 import { load, save, requestPersistence } from './store.js';
 import { createQuiz } from './quiz.js';
 import { renderTrain, renderStats } from './screens.js';
+import { createViewer } from './viewer.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -22,6 +23,9 @@ function syncViewport() {
   const vv = window.visualViewport;
   if (!vv) return;
   const update = () => {
+    // Solo la tastiera deve cambiare l'altezza dell'app: con uno zoom (scala diversa da 1)
+    // la parte visibile si riduce, ma la pagina non va ridisegnata.
+    if (Math.abs(vv.scale - 1) > 0.01) return;
     document.documentElement.style.setProperty('--app-h', `${Math.round(vv.height)}px`);
     // iPhone a volte fa scorrere la pagina per mostrare il campo: la si riporta in cima.
     if (vv.offsetTop > 0 || window.scrollY > 0) window.scrollTo(0, 0);
@@ -56,8 +60,25 @@ export function modeLabelText(state, catalog) {
   return parts.join(' · ');
 }
 
+/**
+ * Service worker per l'uso offline. Sul server locale di sviluppo si attiva solo con
+ * localStorage['quizArte.sw'] = '1', altrimenti la cache nasconderebbe le modifiche.
+ */
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
+  if (isLocal && localStorage.getItem('quizArte.sw') !== '1') return;
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch((e) => console.warn('Service worker non registrato:', e));
+  });
+}
+
 async function main() {
+  registerServiceWorker();
   syncViewport();
+  // iPhone ignora user-scalable=no: si blocca qui il pizzico sulla pagina
+  // (la vista a tutto schermo gestisce i suoi gesti con i pointer event).
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
 
   const els = {
     screen: $('#screenQuiz'),
@@ -96,7 +117,9 @@ async function main() {
     await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]);
   }
 
-  const quiz = createQuiz({ catalog, state, els });
+  const viewer = createViewer();
+  const quiz = createQuiz({ catalog, state, els, viewer });
+  await quiz.ready;
   setupRouter({ catalog, state, els, quiz });
 }
 

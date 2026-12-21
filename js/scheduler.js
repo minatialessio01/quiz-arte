@@ -51,9 +51,17 @@ function weightedPick(entries) {
 
 const seenOf = (rec) => Boolean(rec && rec.seen);
 
-/** Sceglie il prossimo dipinto tra le opere del movimento (o tutte). */
-export function pickNext(catalog, state, movement = 'all') {
-  const pool = poolFor(catalog, movement);
+/**
+ * Sceglie il prossimo dipinto tra le opere del movimento (o tutte).
+ * canShow (facoltativo) esclude le opere che ora non si possono mostrare, per esempio
+ * quelle con l'immagine non ancora salvata quando si è offline.
+ */
+export function pickNext(catalog, state, movement = 'all', canShow = null) {
+  let pool = poolFor(catalog, movement);
+  if (canShow) {
+    const available = pool.filter(canShow);
+    if (available.length > 0) pool = available;
+  }
   if (pool.length === 0) return null;
   const t = state.tick;
 
