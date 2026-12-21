@@ -105,10 +105,10 @@ a { color: inherit; }
   justify-content: flex-end;
 }
 
-/* Casa del pallino: un posto vuoto da 6 px accanto al numero (il pallino vero è in .pallino-layer). */
+/* Casa di Giallo (il pallino): un posto vuoto da 8 px accanto al numero (il pallino vero è in .pallino-layer). */
 .streak-home {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
   visibility: hidden;
 }
 
@@ -124,8 +124,8 @@ a { color: inherit; }
   position: absolute;
   left: -99px;
   top: -99px;
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
   --rs: 1;
 }
 .p-body {
@@ -139,8 +139,8 @@ a { color: inherit; }
 /* il segno ✓ / ✗ in cui si trasforma (disegnato con stroke-dashoffset) */
 .p-mark {
   position: absolute;
-  left: -4px;
-  top: -4px;
+  left: -3px;
+  top: -3px;
   width: 14px;
   height: 14px;
   overflow: visible;
@@ -236,6 +236,24 @@ a { color: inherit; }
 .frame.medium { --pad: 8px; }
 .frame.small { --pad: 7px; }
 .frame.no-anim { transition: opacity 500ms ease; }
+/* Giallo scopre il quadro nuovo correndo lungo il bordo (js/pallino.js, unveil): niente dissolvenza. */
+.frame.unveil { opacity: 1; transition: none; }
+/* il riflesso che passa sul dipinto quando Giallo lucida la cornice */
+.frame-shine {
+  position: absolute;
+  inset: var(--pad);
+  overflow: hidden;
+  pointer-events: none;
+}
+.frame-shine i {
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: 0;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  transform: translateX(-120%);
+}
 
 .frame-line {
   position: absolute;
@@ -486,7 +504,7 @@ a { color: inherit; }
   border-top: 0.5px solid var(--rule);
   opacity: 0;
   transform: translateY(28px);
-  transition: opacity 350ms ease, transform 350ms var(--ease-out);
+  transition: opacity 350ms ease, transform var(--card-dur, 350ms) var(--card-ease, var(--ease-out));
 }
 .card.in { opacity: 1; transform: none; }
 

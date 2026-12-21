@@ -85,6 +85,8 @@ export function createQuiz({ catalog, state, els, viewer, pallino }) {
     }
     const el = frameEl;
     await nextFrame();
+    // Al cambio di domanda è Giallo a scoprire il quadro nuovo, se non sta facendo altro.
+    if (old && el === frameEl) pallino.unveil(el);
     el.classList.add('shown');
     el.classList.remove('no-anim');
   }
@@ -202,12 +204,14 @@ export function createQuiz({ catalog, state, els, viewer, pallino }) {
    * le righe della cifra girano su sé stesse («Lamelle»), oppure lo schiaccia (scenette a rotazione).
    * Si risolve quando atterra sul riquadro: true se il segno lo disegna lui.
    */
-  function react(box, ok, prevRecord, quasi = false) {
+  function react(box, ok, prevRecord, quasi = false, onLeave = null, onMarked = null) {
     const n = state.streak;
     if (!ok) { hadError = true; recordCelebrated = false; }
     return pallino.answer(box, ok, {
       quasi,
       after: ok ? reactionFor(n, prevRecord) : null,
+      onLeave,
+      onMarked,
       onHome: (animate) => els.streak.set(ok ? n : 0, { animate }),
     });
   }
@@ -224,23 +228,29 @@ export function createQuiz({ catalog, state, els, viewer, pallino }) {
     btn.dataset.keep = '1';
     right.dataset.keep = '1';
     const prevRecord = commit(ok, chosenId);
-    buttons.forEach((b) => { if (b !== btn && (ok || b !== right)) b.classList.add('dim'); });
+    // Si spengono tutte tranne quella scelta: la giusta si accende solo dopo la X (niente spoiler).
+    buttons.forEach((b) => { if (b !== btn) b.classList.add('dim'); });
 
-    const byPallino = await react(btn, ok, prevRecord);
+    const leave = leaveSignal();
+    const marked = signal();
+    const byPallino = await react(btn, ok, prevRecord, false, leave.fire, marked.fire);
     btn.classList.toggle('chosen', byPallino);
     if (ok) {
       playCorrect();
       btn.classList.add('correct');
-      await wait(reducedMotion.matches ? 500 : 900);
+      if (!byPallino) await wait(reducedMotion.matches ? 500 : 900);
     } else {
       playWrong();
       vibrateWrong();
       btn.classList.add('wrong');
-      await wait(300);
+      await (byPallino ? marked.wait() : wait(300));
+      await wait(120);
+      right.classList.remove('dim');
       right.classList.add('correct');
-      await wait(reducedMotion.matches ? 900 : 1300);
+      if (!byPallino) await wait(reducedMotion.matches ? 900 : 1300);
     }
-    if (current === q) showCard();
+    const dur = byPallino ? await leave.wait() : null;
+    if (current === q) showCard(dur);
   }
 
   function updateSendState() {
@@ -266,30 +276,52 @@ export function createQuiz({ catalog, state, els, viewer, pallino }) {
     els.answers.appendChild(typed);
     await nextFrame();
 
-    const byPallino = await react(typed, ok, prevRecord, ok && !exact);
+    const leave = leaveSignal();
+    const marked = signal();
+    const byPallino = await react(typed, ok, prevRecord, ok && !exact, leave.fire, marked.fire);
     typed.classList.toggle('chosen', byPallino);
     if (ok) {
       playCorrect();
       typed.classList.add('correct');
-      await wait(reducedMotion.matches ? 500 : 900);
+      if (!byPallino) await wait(reducedMotion.matches ? 500 : 900);
     } else {
       playWrong();
       vibrateWrong();
       typed.classList.add('wrong');
-      await wait(300);
+      await (byPallino ? marked.wait() : wait(300));
+      await wait(120);
       const right = makeBox(current.artist.name);
       right.dataset.keep = '1';
       els.answers.appendChild(right);
       await nextFrame();
       right.classList.add('correct');
-      await wait(reducedMotion.matches ? 900 : 1300);
+      if (!byPallino) await wait(reducedMotion.matches ? 900 : 1300);
     }
-    if (current === q) showCard();
+    const dur = byPallino ? await leave.wait() : null;
+    if (current === q) showCard(dur);
+  }
+
+  /**
+   * Il momento in cui Giallo lascia la risposta per tornare a casa: lì parte la scheda.
+   * wait() dà la durata del suo viaggio (null se è stato interrotto o se tarda troppo).
+   */
+  function leaveSignal() {
+    let fire;
+    const p = new Promise((r) => { fire = r; });
+    return { fire, wait: () => Promise.race([p, wait(4000).then(() => null)]) };
+  }
+
+  /** Giallo ha finito di disegnare il segno sulla risposta. */
+  function signal() {
+    let fire;
+    const p = new Promise((r) => { fire = r; });
+    return { fire: () => fire(), wait: () => Promise.race([p, wait(3000)]) };
   }
 
   // ------------------------------------------------------------ scheda
 
-  async function showCard() {
+  /** dur: se c'è, la scheda sale insieme a Giallo, con la sua durata e la sua andatura. */
+  async function showCard(dur = null) {
     els.answers.querySelectorAll('.answer').forEach((b) => {
       if (!b.dataset.keep) b.classList.add('collapse');
     });
@@ -310,8 +342,15 @@ export function createQuiz({ catalog, state, els, viewer, pallino }) {
     els.card.hidden = false;
     els.footer.classList.remove('in', 'leaving');
     els.footer.hidden = false;
+    if (dur) {
+      els.card.style.setProperty('--card-dur', `${dur}ms`);
+      els.card.style.setProperty('--card-ease', 'cubic-bezier(.45, 0, .55, 1)');
+    } else {
+      els.card.style.removeProperty('--card-dur');
+      els.card.style.removeProperty('--card-ease');
+    }
     await nextFrame();
-    if (!reducedMotion.matches) await wait(120);
+    if (!reducedMotion.matches && !dur) await wait(120);
     els.card.classList.add('in');
     els.footer.classList.add('in');
   }

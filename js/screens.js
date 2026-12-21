@@ -189,7 +189,7 @@ export function renderStats(root, catalog, state, pallino) {
     if (beaten) { state.recordSeen = state.record; save(state); }
     pallino.perch(streakNum, {
       clip: scroll,
-      rs: 2,
+      rs: 1.5,
       word: beaten ? 'RECORD!' : null,
       pt: (_, r) => ({ x: r.left - 14, y: r.top + r.height * 0.46 }),
     });

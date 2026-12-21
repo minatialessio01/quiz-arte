@@ -121,7 +121,23 @@
     const { shown: firstRound } = simulate(Math.ceil(catalog.works.length * 1.3), () => true);
     const { s: sAll, shown: shownAll } = simulate(catalog.works.length * 10, () => true);
     const boxes = Object.values(sAll.works).map((r) => r.box);
-    check(new Set(firstRound).size === catalog.works.length, 'rispondendo sempre bene si vedono tutte le opere in un primo giro (domande ≤ 1,3 × opere)');
+    check(new Set(firstRound.slice(0, catalog.works.length)).size === catalog.works.length, 'rispondendo sempre bene il primo giro mostra tutte le opere, nessuna due volte (domande = opere)');
+    {
+      // Varietà in «tutti gli stili»: stili diversi ogni 20 domande e raramente lo stesso a distanza ravvicinata.
+      const seq = firstRound.slice(0, catalog.works.length).map((id) => WORK[id].movement);
+      const win = [];
+      for (let i = 0; i + 20 <= seq.length; i += 20) win.push(new Set(seq.slice(i, i + 20)).size);
+      const avgWin = win.reduce((a, b) => a + b) / win.length;
+      let close = 0, pairs = 0; const lastAt = {};
+      seq.forEach((m, i) => { if (lastAt[m] !== undefined) { pairs++; if (i - lastAt[m] <= 3) close++; } lastAt[m] = i; });
+      check(avgWin >= 12, `tutti gli stili: in media ${avgWin.toFixed(1)} stili diversi ogni 20 domande (almeno 12)`);
+      check(close / pairs <= 0.1, `tutti gli stili: lo stesso stile torna entro 3 domande solo il ${Math.round(100 * close / pairs)} % delle volte (al massimo 10 %)`);
+      // Con qualche errore, un'opera indovinata non torna finché ci sono opere mai viste.
+      const { s: sErr, shown: shownErr } = simulate(catalog.works.length, (w, i) => i % 7 !== 3);
+      const cnt = {}; shownErr.forEach((id) => { cnt[id] = (cnt[id] || 0) + 1; });
+      const backAgain = Object.keys(cnt).filter((id) => cnt[id] > 1 && sErr.works[id].ko === 0).length;
+      check(backAgain === 0, `nel primo giro un'opera indovinata non ritorna (${backAgain} ritorni)`);
+    }
     check(boxes.reduce((a, b) => a + b) / boxes.length >= 4, `rispondendo sempre bene le opere salgono di scatola (media ${(boxes.reduce((a, b) => a + b) / boxes.length).toFixed(1)})`);
     // Con poche opere gli intervalli lunghi non si possono rispettare (si ripassa a rotazione):
     // si confrontano le mediane dei primi intervalli.
