@@ -1,7 +1,12 @@
 ﻿<#
   Genera data/catalog.json e img/works/*.jpg a partire da tools/curated.json.
   Fonti: Wikidata (metadati), Wikimedia Commons (immagini e licenze), Met Open Access
-  (opere con "met": <objectID>, solo se il Met le dichiara di pubblico dominio).
+  (opere con "met": <objectID>, solo se il Met le dichiara di pubblico dominio), WikiArt
+  (opere con "wikiart": {url, w, h, page}: pittori ancora protetti; l'immagine NON viene
+  scaricata nel progetto, il catalogo ne tiene solo l'indirizzo e la scarica il telefono),
+  copie libere da WikiArt (opere con "pd": {url, page}) e immagini scaricate a mano da Commons
+  (opere con "manual": <nome del file su Commons>; il file va in tools/manuali/<id>.jpg,
+  l'elenco con i link è in tools/scarica-a-mano.html).
   Uso (dalla cartella del progetto):
     powershell -ExecutionPolicy Bypass -File tools\build-catalog.ps1          # scarica solo le immagini mancanti
     powershell -ExecutionPolicy Bypass -File tools\build-catalog.ps1 -Force   # riscarica tutte le immagini
@@ -19,8 +24,10 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 
 $root    = Split-Path -Parent $PSScriptRoot
-$ua      = 'QuizArtePersonale/0.1 (progetto personale, uso non commerciale)'
+$ua      = 'QuizArtePersonale/0.2 (progetto personale, uso non commerciale)'
 $imgDir  = Join-Path $root 'img\works'
+# Immagini scaricate a mano da Alessio (opere con "manual": nome del file su Commons), vedi tools/scarica-a-mano.html.
+$manualDir = Join-Path $PSScriptRoot 'manuali'
 $dataDir = Join-Path $root 'data'
 $tmpDir  = Join-Path ([IO.Path]::GetTempPath()) 'quiz-arte-build'
 foreach ($d in @($imgDir, $dataDir, $tmpDir)) { if (-not (Test-Path $d)) { New-Item -ItemType Directory -Path $d | Out-Null } }
@@ -29,10 +36,15 @@ $warnings = New-Object System.Collections.Generic.List[string]
 function Warn([string]$msg) { $warnings.Add($msg); Write-Host "  ! $msg" -ForegroundColor Yellow }
 
 function Get-Json([string]$url) {
-  for ($i = 0; $i -lt 5; $i++) {
+  for ($i = 0; $i -lt 8; $i++) {
     try { return Invoke-RestMethod -Uri $url -UserAgent $ua -TimeoutSec 60 }
     catch {
-      $wait = 5 * [Math]::Pow(2, $i)
+      # Con 429 il server dice quanto aspettare (Retry-After): si aspetta almeno quello.
+      $retry = 0; $resp = $_.Exception.Response
+      if ($resp) { $ra = $resp.Headers['Retry-After']; if (-not ($ra -and [int]::TryParse($ra, [ref]$retry))) { $retry = 0 } }
+      # 404 e 410: la risorsa non esiste, riprovare non serve.
+      if ($resp -and ([int]$resp.StatusCode -eq 404 -or [int]$resp.StatusCode -eq 410)) { throw "Risorsa non trovata ($([int]$resp.StatusCode)): $url" }
+      $wait = [Math]::Max($retry + 2, [int](5 * [Math]::Pow(2, [Math]::Min($i, 5))))
       Write-Host "  (tentativo $($i + 1) fallito: $($_.Exception.Message) - attendo $wait s)" -ForegroundColor DarkGray
       Start-Sleep -Seconds $wait
     }
@@ -40,17 +52,65 @@ function Get-Json([string]$url) {
   throw "Richiesta fallita: $url"
 }
 
-# Scarica un file; se Wikimedia risponde «troppe richieste» (429) aspetta e riprova.
-function Save-Download([string]$url, [string]$out) {
-  for ($i = 0; $i -lt 6; $i++) {
-    try { Invoke-WebRequest -Uri $url -UserAgent $ua -OutFile $out -UseBasicParsing -TimeoutSec 120; return }
-    catch {
-      $wait = 15 * [Math]::Pow(2, $i)
-      Write-Host "  (download fallito: $($_.Exception.Message.Split([char]10)[0]) - attendo $wait s)" -ForegroundColor DarkGray
+# Pausa fra un download e l'altro: parte bassa e raddoppia ogni volta che Wikimedia
+# risponde «troppe richieste» (429), così il ritmo si adatta da solo al limite del server.
+$script:pause = 1.0
+# Scarica un file; con 429 o 503 aspetta quanto chiede il server (Retry-After) e riprova.
+# $fallback: indirizzo alternativo da usare dopo il primo 429 (l'originale di Commons: le miniature
+# non ancora in cache vanno generate e per i client anonimi quella generazione è molto limitata).
+# $maxTries: nel primo giro pochi tentativi (l'opera bloccata si salta e si riprova alla fine).
+function Save-Download([string]$url, [string]$out, [string]$fallback = $null, [int]$maxTries = 8) {
+  for ($i = 0; $i -lt $maxTries; $i++) {
+    try {
+      Invoke-WebRequest -Uri $url -UserAgent $ua -OutFile $out -UseBasicParsing -TimeoutSec 300
+      Start-Sleep -Milliseconds ([int]($script:pause * 1000))
+      return
+    } catch {
+      $resp = $_.Exception.Response
+      $code = 0; $retry = 0
+      if ($resp) {
+        $code = [int]$resp.StatusCode
+        $ra = $resp.Headers['Retry-After']
+        if ($ra -and [int]::TryParse($ra, [ref]$retry)) { } else { $retry = 0 }
+      }
+      if ($code -eq 404) { throw "File non trovato (404): $url" }
+      # 401 e 403: il server rifiuta questo client; riprovare subito non cambia nulla.
+      if ($code -eq 401 -or $code -eq 403) { throw "Accesso rifiutato ($code): $url" }
+      if (($code -eq 429 -or $code -eq 503) -and $fallback) {
+        Write-Host "  (miniatura non disponibile, scarico l'originale)" -ForegroundColor DarkGray
+        $url = $fallback; $fallback = $null
+        Start-Sleep -Seconds 2
+        continue
+      }
+      if ($code -eq 429 -or $code -eq 503) { $script:pause = [Math]::Min(30, $script:pause * 2) }
+      $wait = [Math]::Max($retry, [int](10 * [Math]::Pow(2, [Math]::Min($i, 4))))
+      Write-Host "  (download fallito: codice $code - attendo $wait s, poi una pausa di $($script:pause) s fra i file)" -ForegroundColor DarkGray
       Start-Sleep -Seconds $wait
     }
   }
   throw "Download fallito: $url"
+}
+
+# Informazioni sui file di Commons (indirizzo, misure, licenza) a blocchi di 50 file per richiesta.
+function Get-CommonsInfo([string[]]$files) {
+  $out = @{}
+  $files = @($files | Where-Object { $_ } | Select-Object -Unique)
+  for ($i = 0; $i -lt $files.Count; $i += 50) {
+    $chunk = $files[$i..([Math]::Min($i + 49, $files.Count - 1))]
+    $titles = ($chunk | ForEach-Object { 'File:' + $_ }) -join '|'
+    $url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&prop=imageinfo&iiprop=url|size|mime|extmetadata' +
+           "&iiextmetadatafilter=LicenseShortName|License&iiurlwidth=$MaxSide&titles=" + [Uri]::EscapeDataString($titles)
+    $r = Get-Json $url
+    # Commons normalizza i nomi (per esempio "_" diventa spazio): riporto ogni risultato al nome chiesto.
+    $back = @{}
+    foreach ($n in @($r.query.normalized)) { if ($n) { $back[$n.to] = $n.from } }
+    foreach ($p in @($r.query.pages)) {
+      $name = $p.title; if ($back.ContainsKey($name)) { $name = $back[$name] }
+      if ($p.imageinfo) { $out[$name -replace '^File:', ''] = $p.imageinfo[0] }
+    }
+    Start-Sleep -Milliseconds 500
+  }
+  return $out
 }
 
 # Scarica entità Wikidata a blocchi di 50.
@@ -59,7 +119,7 @@ function Get-Entities([string[]]$ids, [string]$props = 'labels|claims') {
   $ids = @($ids | Where-Object { $_ } | Select-Object -Unique)
   for ($i = 0; $i -lt $ids.Count; $i += 50) {
     $chunk = $ids[$i..([Math]::Min($i + 49, $ids.Count - 1))] -join '|'
-    $url = "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&languages=it|en&props=$props&ids=$chunk"
+    $url = "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&languages=it|en|mul&props=$props&ids=$chunk"
     $r = Get-Json $url
     foreach ($p in $r.entities.PSObject.Properties) { $out[$p.Name] = $p.Value }
     Start-Sleep -Milliseconds 300
@@ -71,6 +131,7 @@ function Get-Label($entity) {
   if (-not $entity) { return $null }
   if ($entity.labels.it) { return $entity.labels.it.value }
   if ($entity.labels.en) { return $entity.labels.en.value }
+  if ($entity.labels.mul) { return $entity.labels.mul.value }
   return $null
 }
 
@@ -216,8 +277,37 @@ foreach ($a in $curated.artists) {
 }
 
 # ---------------------------------------------------------------- opere
-$worksOut = @()
+# Catalogo della build precedente: per le immagini già salvate non serve richiedere nulla.
+$oldWorks = @{}
+$oldPath = Join-Path $dataDir 'catalog.json'
+if (Test-Path $oldPath) {
+  $old = [IO.File]::ReadAllText($oldPath, [Text.Encoding]::UTF8) | ConvertFrom-Json
+  foreach ($ow in $old.works) { $oldWorks[$ow.id] = $ow }
+}
+# File di Commons da chiedere: solo per le opere che vanno davvero scaricate, tutti insieme a blocchi di 50.
+$commonsFile = @{}
 foreach ($w in $curated.works) {
+  if ($w.wikiart -or $w.met -or $w.aic -or $w.pd -or $w.manual) { continue }
+  $dest = Join-Path $imgDir "$($w.id).jpg"
+  $prev = $oldWorks[$w.id]
+  if (-not $Force -and (Test-Path $dest) -and $prev -and $prev.image -and $prev.image.sourceUrl) { continue }
+  if ($NoDownload -and -not (Test-Path $dest)) { continue }
+  $file = $w.commons
+  if (-not $file -and $w.wikidata) { $ic = @(Get-Claims $workEnt[$w.wikidata] 'P18'); if ($ic.Count) { $file = $ic[0].mainsnak.datavalue.value } }
+  if ($file) { $commonsFile[$w.id] = $file }
+}
+Write-Host "Commons: informazioni su $($commonsFile.Count) immagini..."
+$commonsInfo = Get-CommonsInfo @($commonsFile.Values)
+
+$worksOut = @()
+# Due giri: nel primo un download che resta bloccato per più di un minuto circa fa saltare l'opera,
+# che si riprova alla fine con più pazienza. Molti fallimenti di fila indicano un problema
+# sistematico (per esempio un sito che rifiuta tutto): in quel caso la build si ferma.
+$todo = @($curated.works); $pass = 1; $failStreak = 0
+while ($true) {
+$later = New-Object System.Collections.Generic.List[object]
+$tries = if ($pass -eq 1) { 3 } else { 8 }
+foreach ($w in $todo) {
   Write-Host "Opera $($w.id)"
   $artist = $artistById[$w.artist]
   if (-not $artist) { Warn "Opera $($w.id): artista '$($w.artist)' non esiste"; continue }
@@ -243,7 +333,8 @@ foreach ($w in $curated.works) {
   $met = $null
   if ($w.met) {
     Start-Sleep -Milliseconds 300
-    $met = Get-Json "https://collectionapi.metmuseum.org/public/collection/v1/objects/$($w.met)"
+    try { $met = Get-Json "https://collectionapi.metmuseum.org/public/collection/v1/objects/$($w.met)" }
+    catch { Warn "Opera $($w.id): scheda del Met non disponibile ($($_.Exception.Message)), esclusa"; continue }
     if (-not $met.isPublicDomain -or -not $met.primaryImage) { Warn "Opera $($w.id): il Met non la dà come pubblico dominio con immagine, esclusa"; continue }
     if (-not $title) { $title = $met.title }
     if (-not $year) { $year = $met.objectDate }
@@ -256,36 +347,89 @@ foreach ($w in $curated.works) {
     if (-not $pair[1]) { Warn "Opera $($w.id): manca $($pair[0])" }
   }
 
-  if ($NoDownload -and -not (Test-Path (Join-Path $imgDir "$($w.id).jpg"))) { Warn "Opera $($w.id): immagine non ancora scaricata, esclusa"; continue }
-  # Immagine: dal Met se indicato, altrimenti da Commons.
-  if ($met) {
+  # Opere ancora protette: l'immagine non entra nel progetto (che è pubblico), la scarica
+  # il telefono da WikiArt la prima volta che serve e la tiene in memoria per l'offline.
+  if ($w.wikiart) {
+    $worksOut += [ordered]@{
+      id = $w.id; artist = $w.artist; movement = $movement
+      title = $title; year = $year; technique = $technique; museum = $museum
+      wikidata = $w.wikidata
+      image = [ordered]@{
+        src = $w.wikiart.url; w = [int]$w.wikiart.w; h = [int]$w.wikiart.h; remote = $true
+        source = 'WikiArt'; sourceUrl = $w.wikiart.page; license = 'Protetta da diritto d''autore, solo uso personale'
+      }
+    }
+    continue
+  }
+
+  $dest = Join-Path $imgDir "$($w.id).jpg"
+  if ($NoDownload -and -not (Test-Path $dest)) { Warn "Opera $($w.id): immagine non ancora scaricata, esclusa"; continue }
+  # Immagine già scaricata in una build precedente: riuso fonte e licenza senza chiedere nulla a Commons.
+  $prev = $oldWorks[$w.id]
+  if (-not $Force -and (Test-Path $dest) -and $prev -and $prev.image -and $prev.image.sourceUrl) {
+    $size = Get-JpegSize $dest
+    $worksOut += [ordered]@{
+      id = $w.id; artist = $w.artist; movement = $movement
+      title = $title; year = $year; technique = $technique; museum = $museum
+      wikidata = $w.wikidata
+      image = [ordered]@{
+        src = "img/works/$($w.id).jpg"; w = $size.w; h = $size.h
+        source = $prev.image.source; sourceUrl = $prev.image.sourceUrl; license = $prev.image.license
+      }
+    }
+    continue
+  }
+  # Immagine: copia di pubblico dominio da WikiArt, Art Institute of Chicago, Met, altrimenti Commons.
+  if ($w.pd) {
+    $ii = [pscustomobject]@{ url = $w.pd.url; thumburl = $null; descriptionurl = $w.pd.page }
+    $source = 'WikiArt'; $licenseOut = 'Pubblico dominio'
+  } elseif ($w.manual) {
+    # Nessun download: si usa il file messo a mano in tools/manuali/<id>.jpg (o .jpeg/.png).
+    $local = Get-ChildItem -Path $manualDir -Filter "$($w.id).*" -ErrorAction SilentlyContinue |
+      Where-Object { $_.Extension -match '^\.(jpe?g|png)$' } | Select-Object -First 1
+    if (-not $local) { Warn "Opera $($w.id): immagine da scaricare a mano (tools/scarica-a-mano.html), esclusa"; continue }
+    $ii = [pscustomobject]@{ url = $null; thumburl = $null; local = $local.FullName
+      descriptionurl = 'https://commons.wikimedia.org/wiki/File:' + [Uri]::EscapeDataString(($w.manual -replace ' ', '_')) }
+    $source = 'Wikimedia Commons'; $licenseOut = 'Pubblico dominio'
+  } elseif ($w.aic) {
+    try { $aic = Get-Json "https://api.artic.edu/api/v1/artworks/$($w.aic)?fields=image_id,is_public_domain" }
+    catch { Warn "Opera $($w.id): scheda dell'Art Institute non disponibile ($($_.Exception.Message)), esclusa"; continue }
+    if (-not $aic.data.is_public_domain -or -not $aic.data.image_id) { Warn "Opera $($w.id): l'Art Institute non la dà come pubblico dominio, esclusa"; continue }
+    $ii = [pscustomobject]@{ url = "https://www.artic.edu/iiif/2/$($aic.data.image_id)/full/1686,/0/default.jpg"; thumburl = $null; descriptionurl = "https://www.artic.edu/artworks/$($w.aic)" }
+    $source = 'Art Institute of Chicago'; $licenseOut = 'CC0'
+  } elseif ($met) {
     $ii = [pscustomobject]@{ url = $met.primaryImage; thumburl = $null; descriptionurl = $met.objectURL }
     $source = 'The Met Open Access'; $licenseOut = 'CC0'
   } else {
     $source = 'Wikimedia Commons'; $licenseOut = 'Pubblico dominio'
-    $file = $w.commons
-    if (-not $file) { $ic = @(Get-Claims $e 'P18'); if ($ic.Count) { $file = $ic[0].mainsnak.datavalue.value } }
+    $file = $commonsFile[$w.id]
     if (-not $file) { Warn "Opera $($w.id): nessuna immagine"; continue }
-    $url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata' +
-           "&iiextmetadatafilter=LicenseShortName|License&iiurlwidth=$MaxSide&titles=" + [Uri]::EscapeDataString("File:$file")
-    Start-Sleep -Milliseconds 600
-    $info = Get-Json $url
-    $page = @($info.query.pages.PSObject.Properties | ForEach-Object { $_.Value })[0]
-    if (-not $page.imageinfo) { Warn "Opera $($w.id): file Commons '$file' non trovato"; continue }
-    $ii = $page.imageinfo[0]
+    $ii = $commonsInfo[$file]
+    if (-not $ii) { Warn "Opera $($w.id): file Commons '$file' non trovato"; continue }
     $license = $ii.extmetadata.LicenseShortName.value
     if ($license -notmatch '(?i)public domain|^PD|CC0') { Warn "Opera $($w.id): licenza non chiara ('$license'), esclusa"; continue }
     if ([Math]::Max([int]$ii.width, [int]$ii.height) -lt 800) { Warn "Opera $($w.id): immagine piccola ($($ii.width)x$($ii.height))" }
   }
 
-  $dest = Join-Path $imgDir "$($w.id).jpg"
-  if ($Force -or -not (Test-Path $dest)) {
+  if ($ii.local) {
+    $size = Save-ResizedJpeg $ii.local $dest
+  } elseif ($Force -or -not (Test-Path $dest)) {
     $dl = $ii.thumburl; if (-not $dl) { $dl = $ii.url }
+    # L'originale come riserva solo se è un JPEG o PNG non enorme (va poi ridotto in memoria).
+    $alt = $null
+    if ($ii.thumburl -and $ii.mime -match 'jpeg|png' -and [long]$ii.size -le 15MB -and ([long]$ii.width * [long]$ii.height) -le 80000000) { $alt = $ii.url }
     $tmp = Join-Path $tmpDir "$($w.id).src"
-    Save-Download $dl $tmp
+    # Un file che non arriva non ferma la build: l'opera resta fuori e la prossima volta si riprova.
+    try { Save-Download $dl $tmp $alt $tries; $failStreak = 0 }
+    catch {
+      $failStreak++
+      if ($failStreak -ge 8) { throw "Problema sistematico: 8 download falliti di fila (ultimo: $($_.Exception.Message))" }
+      if ($pass -eq 1) { Write-Host "  (saltata, la riprovo alla fine: $($_.Exception.Message))" -ForegroundColor DarkGray; $later.Add($w) }
+      else { Warn "Opera $($w.id): $($_.Exception.Message), esclusa" }
+      continue
+    }
     $size = Save-ResizedJpeg $tmp $dest
     Remove-Item $tmp
-    Start-Sleep -Milliseconds 2000
   } else { $size = Get-JpegSize $dest }
 
   $worksOut += [ordered]@{
@@ -297,6 +441,10 @@ foreach ($w in $curated.works) {
       source = $source; sourceUrl = $ii.descriptionurl; license = $licenseOut
     }
   }
+}
+if ($later.Count -eq 0 -or $pass -eq 2) { break }
+Write-Host "Riprovo $($later.Count) opere saltate: $(@($later | ForEach-Object { $_.id }) -join ', ')"
+$todo = @($later); $pass = 2; $failStreak = 0
 }
 
 # Restano fuori gli artisti senza opere e i movimenti vuoti (per esempio con -NoDownload).

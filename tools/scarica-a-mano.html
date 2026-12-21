@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz Arte – immagini da scaricare a mano</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 860px; margin: 24px auto; padding: 0 16px; color: #1d1d1f; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  ol.steps { background: #f4f1ea; border-radius: 8px; padding: 12px 12px 12px 36px; }
+  table { border-collapse: collapse; width: 100%; margin-top: 16px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #ddd; vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #666; }
+  code { background: #eee; padding: 1px 5px; border-radius: 4px; user-select: all; }
+  a { color: #0b57d0; }
+  .small { color: #666; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>Immagini da scaricare a mano</h1>
+<p class="small">Wikimedia blocca i download automatici dello script, non quelli fatti da una persona con il browser.
+Queste 9 opere non hanno un'immagine affidabile altrove.</p>
+
+<ol class="steps">
+  <li>Clicca <b>Apri l'immagine</b>: si apre l'immagine (larga 2000 pixel) in una nuova scheda.</li>
+  <li>Tasto destro sull'immagine → <b>Salva immagine con nome…</b></li>
+  <li>Salvala nella cartella <code>tools\manuali</code> del progetto, con il nome della colonna «Salva come».
+      Va bene anche se il browser propone .png invece di .jpg: conta solo il nome prima del punto.</li>
+  <li>Quando hai finito (anche solo una parte), dimmelo: rigenero il catalogo e le opere rientrano.</li>
+</ol>
+
+<table>
+  <thead><tr><th>Opera</th><th>Immagine</th><th>Salva come</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+
+<p class="small">I file in <code>tools\manuali</code> non vanno nel repository (sono in .gitignore): nel sito finisce solo la copia ridotta in img/works.</p>
+
+<script>
+  const works = [
+    ['monet-bridge-over-pond', 'Claude Monet', 'Il ponte sullo stagno delle ninfee (1899)', 'Bridge Over a Pond of Water Lilies, Claude Monet 1899.jpg'],
+    ['gris-violino-carte', 'Juan Gris', 'Violino e carte da gioco su un tavolo (1913)', 'Juan Gris - Violin and Playing Cards on a Table.jpg'],
+    ['fattori-libecciata', 'Giovanni Fattori', 'La libecciata (1880 circa)', 'Fattori - La Libecciata, 12-519582.jpg'],
+    ['cimabue-maesta-servi', 'Cimabue', 'Maestà di Santa Maria dei Servi', 'Cimabue, maestà di santa maria dei servi.jpg'],
+    ['beato-angelico-pala-san-marco', 'Beato Angelico', 'Pala di San Marco', 'Fra Angelico — San Marco Altarpiece.jpg'],
+    ['hayez-congiura-lampugnani', 'Francesco Hayez', 'La congiura dei Lampugnani (1826)', 'Congiura dei Lampugnani, Hayez.jpg'],
+    ['leger-citta', 'Fernand Léger', 'La città (1919)', 'Fernand Léger, 1919, The City (La Ville), oil on canvas, 231.1 x 298.4 cm, Philadelphia Museum of Art.jpg'],
+    ['klee-angelus-novus', 'Paul Klee', 'Angelus Novus (1920)', 'Angelus Novus, 1920 - Paul Klee.jpg'],
+    ['toulouse-lautrec-moulin-rouge', 'Henri de Toulouse-Lautrec', 'Al Moulin Rouge (1892-1895)', 'Henri de Toulouse-Lautrec - At the Moulin Rouge - 1928.610 - Art Institute of Chicago.jpg'],
+  ];
+  const tbody = document.getElementById('rows');
+  for (const [id, artist, title, file] of works) {
+    const name = encodeURIComponent(file.replace(/ /g, '_'));
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+      `<td><b>${title}</b><br><span class="small">${artist}</span></td>` +
+      `<td><a href="https://commons.wikimedia.org/wiki/Special:FilePath/${name}?width=2000" target="_blank" rel="noopener">Apri l'immagine</a><br>` +
+      `<a class="small" href="https://commons.wikimedia.org/wiki/File:${name}" target="_blank" rel="noopener">pagina su Commons</a></td>` +
+      `<td><code>${id}.jpg</code></td>`;
+    tbody.appendChild(tr);
+  }
+</script>
+</body>
+</html>

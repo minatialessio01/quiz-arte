@@ -3,12 +3,13 @@
 // - L'app (html, css, js, font, icone, catalogo) è salvata tutta insieme in una cache con la versione
 //   nel nome: una nuova pubblicazione installa la versione nuova per intero, senza mescolare file vecchi e nuovi.
 // - Le immagini dei dipinti restano in una cache a parte: ogni dipinto visto (o precaricato) è disponibile offline.
+//   Vale anche per quelle dei pittori protetti, che il telefono scarica da WikiArt.
 //
 // Prima di ogni pubblicazione: powershell -ExecutionPolicy Bypass -File tools\bump-sw.ps1
 // (aggiorna VERSION e l'elenco SHELL qui sotto).
 
 // @@VERSION
-const VERSION = '20261221-100123';
+const VERSION = '20261221-182623';
 const SHELL_CACHE = `quiz-arte-shell-${VERSION}`;
 const IMG_CACHE = 'quiz-arte-img-v1';
 
@@ -70,6 +71,11 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  // Dipinti ancora protetti: non stanno nel sito ma su WikiArt; vanno nella stessa cache degli altri.
+  if (/(^|\.)wikiart\.org$/.test(url.hostname)) {
+    event.respondWith(imageFirst(req));
+    return;
+  }
   if (url.origin !== self.location.origin) return;
 
   const scopePath = new URL(self.registration.scope).pathname;

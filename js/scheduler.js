@@ -11,6 +11,7 @@ const WRONG_WORK_DELAY = 3;      // l'opera sbagliata ricompare dopo 3 domande
 const WRONG_ARTIST_DELAY = 4;    // un'altra opera dell'artista sbagliato entro 2-4 domande
 const RECENT_EXCLUDE = 3;        // le ultime 3 opere mostrate non si ripetono
 const MAX_LEARNING_ARTISTS = 3;  // un artista nuovo entra solo se meno di 3 sono in scatola 0-1
+const REVIEW_EVERY = 6;          // nel primo giro, un ripasso di opere indovinate ogni ~6 domande
 
 function jitter(n) {
   return Math.max(1, Math.round(n * (0.8 + Math.random() * 0.4)));
@@ -75,6 +76,14 @@ export function pickNext(catalog, state, movement = 'all', canShow = null) {
   const aRec = (w) => state.artists[w.artist];
 
   // 2. Elementi scaduti: opere scadute oppure opere di un artista scaduto.
+  //    Finché restano opere mai viste, si ripassano subito solo gli errori; le opere indovinate
+  //    tornano solo una domanda ogni REVIEW_EVERY (così il primo giro dura circa quante sono le opere).
+  const unseenLeft = eligible.some((w) => !seenOf(wRec(w)));
+  const isError = (w) => {
+    const s = wRec(w);
+    const a = aRec(w);
+    return (seenOf(s) && s.box === 0 && s.ko > 0) || (seenOf(a) && a.box <= 1 && a.ko > 0 && !seenOf(s));
+  };
   const due = [];
   for (const w of eligible) {
     const s = wRec(w);
@@ -93,7 +102,11 @@ export function pickNext(catalog, state, movement = 'all', canShow = null) {
     }
     if (weight > 0) due.push([w, weight]);
   }
-  if (due.length > 0) return weightedPick(due);
+  if (unseenLeft) {
+    const errors = due.filter(([w]) => isError(w));
+    if (errors.length > 0) return weightedPick(errors);
+    if (due.length > 0 && Math.random() < 1 / REVIEW_EVERY) return weightedPick(due);
+  } else if (due.length > 0) return weightedPick(due);
 
   // 3. Niente di scaduto: un'opera mai vista, con artisti nuovi introdotti poco alla volta.
   const unseen = eligible.filter((w) => !seenOf(wRec(w)));
@@ -107,7 +120,7 @@ export function pickNext(catalog, state, movement = 'all', canShow = null) {
     const known = unseen.filter((w) => seenOf(aRec(w)));
     const fresh = unseen.filter((w) => !seenOf(aRec(w)));
     const candidates = known.map((w) => [w, 1]);
-    if (learning < MAX_LEARNING_ARTISTS) fresh.forEach((w) => candidates.push([w, 2]));
+    if (learning < MAX_LEARNING_ARTISTS || known.length === 0) fresh.forEach((w) => candidates.push([w, 2]));
     if (candidates.length > 0) return weightedPick(candidates);
   }
 

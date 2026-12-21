@@ -45,9 +45,19 @@ export function createFrame(work, onError) {
   img.height = work.image.h;
   img.addEventListener('load', () => el.classList.add('loaded'), { once: true });
   img.addEventListener('error', () => onError && onError(work), { once: true });
-  img.src = work.image.src;
+  setSource(img, work.image.src);
   el.querySelector('.frame-window').prepend(img);
   return el;
+}
+
+/**
+ * Le immagini dei pittori protetti arrivano da WikiArt, non dal sito: chiederle in modalità CORS
+ * permette al service worker di salvarle davvero (una risposta «opaca» peserebbe molto di più in memoria).
+ */
+export function setSource(img, src) {
+  if (/^https?:/.test(src) && new URL(src).origin !== location.origin) img.crossOrigin = 'anonymous';
+  else img.removeAttribute('crossorigin');
+  img.src = src;
 }
 
 export function sizeFrame(el, size, top) {
@@ -61,5 +71,5 @@ export function preload(work) {
   if (!work) return;
   const img = new Image();
   img.decoding = 'async';
-  img.src = work.image.src;
+  setSource(img, work.image.src);
 }

@@ -1,6 +1,8 @@
 // Vista a tutto schermo del dipinto: zoom a due dita, doppio tocco, trascinamento.
 // Un tocco singolo, la X o il gesto «indietro» chiudono.
 
+import { setSource } from './frame.js';
+
 const MAX_SCALE = 5;
 const DOUBLE_TAP_SCALE = 2.5;
 const TAP_SLOP = 10;        // px di movimento ammessi per un tocco
@@ -192,7 +194,7 @@ export function createViewer() {
     s = 1; tx = 0; ty = 0;
     frame.style.transform = '';
     frame.style.visibility = 'hidden';
-    img.src = src;
+    setSource(img, src);
     root.hidden = false;
     const ready = () => { fitBase(); apply(false); frame.style.visibility = ''; };
     if (img.complete && img.naturalWidth) ready(); else img.addEventListener('load', ready, { once: true });

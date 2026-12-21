@@ -58,18 +58,22 @@
     for (const [text, id] of no) check(!judge(text, A[id], catalog).ok, `«${text}» rifiutato per ${A[id].name}`);
     const m = judge('Renoir', A.monet, catalog);
     check(m.matched && m.matched.id === 'renoir', '«Renoir» per Monet riconosce Renoir (per «Perché non…»)');
-    check(judge('Manet', A.monet, catalog).matched === null, '«Manet» per Monet non indica artisti del catalogo');
+    { const m = judge('Manet', A.monet, catalog).matched; if (A.manet) check(m && m.id === 'manet', '«Manet» per Monet indica Édouard Manet (che è nel catalogo)'); else check(m === null, '«Manet» per Monet non indica artisti del catalogo'); }
 
     // ---------------------------------------------------------------- distrattori
     section('Distrattori (distractors.js)');
     const st = freshState();
-    let dupOrRight = 0, wrongLen = 0, outOfMovement = 0, sameMovementTotal = 0, totalPicks = 0;
+    let dupOrRight = 0, wrongLen = 0, outOfMovement = 0, sameMovementTotal = 0, plausibleTotal = 0, totalPicks = 0;
+    // Plausibile: stesso movimento, movimento accanto, oppure una confusione scelta apposta (in un verso o nell'altro).
+    const ord = (m) => catalog.movementById[m].order;
+    const plausible = (a, id) => A[id].movement === a.movement || Math.abs(ord(A[id].movement) - ord(a.movement)) <= 1 ||
+      (a.confusedWith || []).includes(id) || (A[id].confusedWith || []).includes(a.id);
     for (const artist of catalog.artists) {
       for (let i = 0; i < 200; i++) {
         const d = pickDistractors(catalog, artist, st, 'all');
         if (d.length !== 3) wrongLen++;
         if (new Set(d).size !== d.length || d.includes(artist.id)) dupOrRight++;
-        d.forEach((id) => { totalPicks++; if (A[id].movement === artist.movement) sameMovementTotal++; });
+        d.forEach((id) => { totalPicks++; if (A[id].movement === artist.movement) sameMovementTotal++; if (plausible(artist, id)) plausibleTotal++; });
         const dm = pickDistractors(catalog, artist, st, artist.movement);
         if (dm.some((id) => A[id].movement !== artist.movement)) outOfMovement++;
       }
@@ -77,7 +81,7 @@
     check(wrongLen === 0, 'sempre 3 distrattori');
     check(dupOrRight === 0, 'mai doppioni, mai l\'artista giusto');
     check(outOfMovement === 0, 'allenamento per stile: distrattori sempre dello stesso movimento');
-    check(sameMovementTotal / totalPicks > 0.9, `tutti gli stili: distrattori quasi sempre plausibili (${Math.round(100 * sameMovementTotal / totalPicks)} % stesso movimento)`);
+    check(plausibleTotal / totalPicks > 0.9, `tutti gli stili: distrattori quasi sempre plausibili (${Math.round(100 * plausibleTotal / totalPicks)} %, di cui ${Math.round(100 * sameMovementTotal / totalPicks)} % stesso movimento)`);
     const st2 = freshState();
     st2.confusions['monet>degas'] = 3;
     let degas = 0;
@@ -114,10 +118,10 @@
     const maxGap = Math.max(...gaps);
     check(maxGap <= 10, `un'opera sbagliata ricompare entro poche domande (media ${(gaps.reduce((a, b) => a + b) / gaps.length).toFixed(1)}, massimo ${maxGap})`);
 
-    // Le opere sapute si allontanano.
-    const { s: sAll, shown: shownAll } = simulate(400, () => true);
+    const { shown: firstRound } = simulate(Math.ceil(catalog.works.length * 1.3), () => true);
+    const { s: sAll, shown: shownAll } = simulate(catalog.works.length * 10, () => true);
     const boxes = Object.values(sAll.works).map((r) => r.box);
-    check(new Set(shownAll).size === catalog.works.length, 'rispondendo sempre bene si vedono tutte le opere');
+    check(new Set(firstRound).size === catalog.works.length, 'rispondendo sempre bene si vedono tutte le opere in un primo giro (domande ≤ 1,3 × opere)');
     check(boxes.reduce((a, b) => a + b) / boxes.length >= 4, `rispondendo sempre bene le opere salgono di scatola (media ${(boxes.reduce((a, b) => a + b) / boxes.length).toFixed(1)})`);
     // Con poche opere gli intervalli lunghi non si possono rispettare (si ripassa a rotazione):
     // si confrontano le mediane dei primi intervalli.
@@ -125,7 +129,8 @@
     shownAll.forEach((id, i) => { (appearances[id] ||= []).push(i); });
     const median = (arr) => { const a = arr.slice().sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; };
     const gap = (k) => median(Object.values(appearances).filter((a) => a.length > k + 1).map((a) => a[k + 1] - a[k]));
-    check(gap(2) > gap(1) && gap(1) > gap(0), `gli intervalli tra un ripasso e l'altro crescono (mediane ${gap(0)} → ${gap(1)} → ${gap(2)} domande)`);
+    const minGap = Math.min(...Object.values(appearances).flatMap((a) => a.slice(1).map((x, i) => x - a[i])));
+    check(gap(0) >= catalog.works.length * 0.5 && minGap >= 5, `un'opera indovinata non torna presto (primo ritorno dopo ~${gap(0)} domande, minimo ${minGap})`);
 
     // Gli artisti nuovi entrano poco alla volta.
     const { shown: shownWrong } = simulate(30, () => false);

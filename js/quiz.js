@@ -24,20 +24,21 @@ export function createQuiz({ catalog, state, els, viewer, pallino }) {
   // Senza rete si scelgono solo i dipinti con l'immagine già salvata dal service worker.
   const IMG_CACHE = 'quiz-arte-img-v1';
   const unavailable = new Set();   // opere la cui immagine non si è caricata in questa sessione
-  let cachedPaths = null;          // percorsi delle immagini salvate (null = sconosciuto)
+  let cachedUrls = null;           // indirizzi delle immagini salvate (null = sconosciuto)
 
   async function refreshCached() {
     try {
       if (!('caches' in window)) return;
       const keys = await (await caches.open(IMG_CACHE)).keys();
-      cachedPaths = new Set(keys.map((r) => new URL(r.url).pathname));
-    } catch (e) { cachedPaths = null; }
+      cachedUrls = new Set(keys.map((r) => r.url.split('?')[0]));
+    } catch (e) { cachedUrls = null; }
   }
 
   function canShow(work) {
     if (unavailable.has(work.id)) return false;
-    if (navigator.onLine || !cachedPaths) return true;
-    return cachedPaths.has(new URL(work.image.src, location.href).pathname);
+    if (navigator.onLine || !cachedUrls) return true;
+    // Indirizzo completo: le immagini di WikiArt non stanno sul sito dell'app.
+    return cachedUrls.has(new URL(work.image.src, location.href).href.split('?')[0]);
   }
 
   const ready = refreshCached();
