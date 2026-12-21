@@ -2,6 +2,7 @@
 import { load, save, requestPersistence, migrateToCatalog } from './store.js';
 import { createQuiz } from './quiz.js';
 import { createDotNumber } from './dotnum.js';
+import { createPallino } from './pallino.js';
 import { renderTrain, renderStats } from './screens.js';
 import { createViewer } from './viewer.js';
 
@@ -96,7 +97,11 @@ async function main() {
   };
 
   const state = load();
-  els.streak = createDotNumber(els.streakNum, { reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)') });
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // Il pallino ambra: un solo personaggio, che ha casa accanto allo streak.
+  const pallino = createPallino({ home: $('.streak-home'), number: els.streakNum, reducedMotion });
+  els.streak = createDotNumber(els.streakNum, { reducedMotion, character: pallino.el });
+  pallino.onSettle(() => els.streak.finish());
   els.streak.set(state.streak, { animate: false });
   requestPersistence();
 
@@ -123,15 +128,36 @@ async function main() {
   }
 
   const viewer = createViewer();
-  const quiz = createQuiz({ catalog, state, els, viewer });
+  const quiz = createQuiz({ catalog, state, els, viewer, pallino });
   await quiz.ready;
-  setupRouter({ catalog, state, els, quiz });
+  const router = setupRouter({ catalog, state, els, quiz, pallino });
+
+  // Gesti a riposo solo nel quiz, con la vista a tutto schermo chiusa.
+  pallino.startIdle(() => router.route() === 'quiz' && !viewer.isOpen());
+  greet(state, pallino);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { state.lastVisit = Date.now(); save(state); } else greet(state, pallino);
+  });
+
+  if (new URLSearchParams(location.search).has('prova')) {
+    import('../tools/prova.js').then((m) => m.mountProva({ state, els, quiz, pallino }));
+  }
+}
+
+/** Primo avvio della giornata, o ritorno dopo più di 12 ore: il pallino saluta. */
+function greet(state, pallino) {
+  const now = Date.now();
+  const last = state.lastVisit || 0;
+  const newDay = new Date(last).toDateString() !== new Date(now).toDateString();
+  state.lastVisit = now;
+  save(state);
+  if (!last || newDay || now - last > 12 * 3600 * 1000) setTimeout(() => pallino.hello(), 700);
 }
 
 // ---------------------------------------------------------------- navigazione
 // #allenati e #statistiche sono voci della cronologia: il gesto «indietro» torna al quiz.
 
-function setupRouter({ catalog, state, els, quiz }) {
+function setupRouter({ catalog, state, els, quiz, pallino }) {
   const screens = { quiz: els.screen, train: $('#screenTrain'), stats: $('#screenStats') };
   let currentRoute = null;
   let pushedFromQuiz = false;
@@ -175,8 +201,9 @@ function setupRouter({ catalog, state, els, quiz }) {
     els.modeLabel.textContent = onQuiz ? modeLabelText(state, catalog) : '‹ Quiz';
     els.modeLabel.setAttribute('aria-label', onQuiz ? 'Apri Allenati' : 'Torna al quiz');
 
-    if (route === 'train') renderTrain(screens.train, catalog, state, onStart);
-    if (route === 'stats') renderStats(screens.stats, catalog, state);
+    if (route === 'train') renderTrain(screens.train, catalog, state, onStart, pallino);
+    if (route === 'stats') renderStats(screens.stats, catalog, state, pallino);
+    if (onQuiz) pallino.goHome();
     if (onQuiz) {
       if (pendingRestart) { pendingRestart = false; quiz.restart(); } else quiz.onShow();
     }
@@ -200,6 +227,7 @@ function setupRouter({ catalog, state, els, quiz }) {
   window.addEventListener('hashchange', render);
 
   render();
+  return { route: () => currentRoute };
 }
 
 main();

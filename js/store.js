@@ -23,6 +23,8 @@ function defaults() {
     byMovement: {},        // { movementId: [1, 0, ...] } ultime 50
     recentWorks: [],       // ultime opere mostrate
     lastArtist: null,
+    lastVisit: 0,          // ultima volta che l'app è stata aperta (per il «CIAO!» del pallino)
+    recordSeen: 0,         // record mostrato l'ultima volta in STATISTICHE (per il «RECORD!»)
   };
 }
 
@@ -33,7 +35,9 @@ export function load() {
       const saved = JSON.parse(raw);
       if (saved && saved.version === VERSION) {
         const base = defaults();
-        return { ...base, ...saved, settings: { ...base.settings, ...saved.settings } };
+        const merged = { ...base, ...saved, settings: { ...base.settings, ...saved.settings } };
+        if (saved.recordSeen === undefined) merged.recordSeen = merged.record;
+        return merged;
       }
     }
   } catch (e) { /* dati illeggibili: si riparte da zero */ }

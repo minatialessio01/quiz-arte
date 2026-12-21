@@ -1,0 +1,550 @@
+// Il pallino ambra: il personaggio dell'app. Niente faccia: quello che prova si capisce da come si
+// muove e da qualche parola che gli esce. È sempre UN solo elemento: quando va in giro, il suo posto
+// accanto allo streak resta vuoto.
+//
+// Il pallino sta in un livello fisso sopra l'app. «Casa» è il segnaposto invisibile .streak-home
+// nella barra in alto; altrove può posarsi (ALLENATI, STATISTICHE) o fare una visita (una risposta).
+// Ogni movimento è un «atto»: uno alla volta; settle() chiude subito quello in corso.
+
+const SIZE = 6;
+const CANCEL = Symbol('annullato');
+const HOME = { kind: 'home' };
+const MARK_SCALE = 14 / 16;     // il segno è disegnato in 16×16 e mostrato a 14 px
+const IDLE_AFTER = 25000;
+const IDLE_EVERY = 60000;
+const NAV = 5;              // cambiare schermata vince su qualsiasi altro movimento
+
+// Le tappe della «penna» che disegna il segno, in coordinate 16×16 (centro 8,8).
+const STROKES = {
+  ok: [[[3, 8.6], [6.2, 11.7], [13, 4.6]]],
+  ko: [[[4, 4], [12, 12]], [[12, 4], [4, 12]]],
+};
+
+export function createPallino({ home, number, reducedMotion }) {
+  const layer = document.createElement('div');
+  layer.className = 'pallino-layer';
+  layer.setAttribute('aria-hidden', 'true');
+  const el = document.createElement('div');
+  el.className = 'pallino';
+  el.innerHTML = `<span class="p-body"></span><svg class="p-mark" viewBox="0 0 16 16" fill="none">
+    <path class="p-ok" pathLength="1" d="M3 8.6L6.2 11.7L13 4.6"/>
+    <path class="p-ko" pathLength="1" d="M4 4L12 12"/><path class="p-ko" pathLength="1" d="M12 4L4 12"/></svg>`;
+  layer.appendChild(el);
+  document.body.appendChild(layer);
+  const bodyEl = el.querySelector(".p-body");
+  let restScale = 1;
+  const strokes = { ok: [el.querySelector('.p-ok')], ko: [...el.querySelectorAll('.p-ko')] };
+
+  const reduced = () => Boolean(reducedMotion && reducedMotion.matches);
+  let mode = HOME;              // HOME | { kind: 'perch' | 'visit', el, pt, clip, rs }
+  let base = { x: -99, y: -99 };
+  let act = null;
+  const settleHooks = [];
+
+  // ------------------------------------------------------------ posizione
+
+  function targetPoint() {
+    if (mode.kind === 'home') {
+      const r = home.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2, vis: r.width > 0 };
+    }
+    const r = mode.el.getBoundingClientRect();
+    if (!r.width && !r.height) return { x: base.x, y: base.y, vis: false };
+    const p = mode.pt(mode.el, r);
+    let vis = true;
+    if (mode.clip) {
+      const c = mode.clip.getBoundingClientRect();
+      vis = p.y >= c.top - 1 && p.y <= c.bottom + 1;
+    }
+    return { x: p.x, y: p.y, vis };
+  }
+
+  function sync() {
+    const p = targetPoint();
+    if (p.x !== base.x || p.y !== base.y) {
+      base = { x: p.x, y: p.y };
+      el.style.left = `${p.x - SIZE / 2}px`;
+      el.style.top = `${p.y - SIZE / 2}px`;
+    }
+    el.style.visibility = p.vis ? '' : 'hidden';
+  }
+
+  // Mentre un atto è in corso il pallino segue il suo bersaglio a ogni fotogramma (la pagina può
+  // muoversi sotto di lui: tastiera, scheda che entra). Da fermo bastano gli eventi.
+  let looping = false;
+  function loop() {
+    if (!act || document.hidden) { looping = false; return; }
+    sync();
+    requestAnimationFrame(loop);
+  }
+  function kick() {
+    if (looping) return;
+    looping = true;
+    requestAnimationFrame(loop);
+  }
+  const ro = new ResizeObserver(() => sync());
+  ro.observe(home.parentElement);
+  ro.observe(document.documentElement);
+  window.addEventListener('resize', sync);
+  document.addEventListener('scroll', sync, true);
+
+  /** Il centro del pallino così come si vede adesso (anche a metà di un'animazione). */
+  function visualPos() {
+    const r = el.getBoundingClientRect();
+    if (!r.width || el.style.visibility === 'hidden') return { ...base };
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+
+  function setRestScale(rs) {
+    restScale = rs;
+    el.style.setProperty('--rs', String(rs));
+  }
+
+  // ------------------------------------------------------------ atti
+
+  function guard(tok, promise) {
+    return new Promise((resolve, reject) => {
+      if (tok.cancelled) { reject(CANCEL); return; }
+      const abort = () => reject(CANCEL);
+      tok.aborts.add(abort);
+      promise.then(
+        (v) => { tok.aborts.delete(abort); if (tok.cancelled) reject(CANCEL); else resolve(v); },
+        (e) => { tok.aborts.delete(abort); reject(tok.cancelled ? CANCEL : e); },
+      );
+    });
+  }
+  const sleep = (tok, ms) => guard(tok, new Promise((r) => setTimeout(r, ms)));
+  const done = (tok, a) => guard(tok, a.finished.catch(() => {}));
+
+  /**
+   * Avvia un atto. Un atto con priorità più bassa di quello in corso non parte;
+   * altrimenti quello in corso viene chiuso subito.
+   */
+  function run(fn, priority = 1) {
+    if (act) {
+      if (priority < act.priority) return Promise.resolve(false);
+      settle();
+    }
+    const tok = { cancelled: false, aborts: new Set(), finals: [], priority };
+    act = tok;
+    sync();
+    kick();
+    return (async () => {
+      try {
+        await fn(tok);
+        return true;
+      } catch (e) {
+        if (e !== CANCEL) console.error(e);
+        return false;
+      } finally {
+        if (act === tok) act = null;
+        tok.finals.splice(0).forEach((f) => f(false));
+        sync();
+      }
+    })();
+  }
+
+  /** Chiude subito l'atto in corso: il pallino torna fermo (a casa, o dov'è posato). */
+  function settle() {
+    const tok = act;
+    act = null;
+    if (tok) tok.cancelled = true;
+    settleHooks.forEach((f) => f());
+    el.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+    layer.querySelectorAll('.say').forEach((w) => w.remove());
+    if (mode.kind === 'visit') { mode = HOME; setRestScale(1); }
+    if (tok) {
+      tok.aborts.forEach((f) => f());
+      tok.aborts.clear();
+      tok.finals.splice(0).forEach((f) => f(true));
+    }
+    sync();
+  }
+
+  // ------------------------------------------------------------ mattoni del movimento
+
+  const tf = ({ x = 0, y = 0, rot = 0, sx = 1, sy = sx }) =>
+    `translate(${x}px, ${y}px) rotate(${rot}deg) scale(${sx}, ${sy})`;
+
+  /** Coreografia per tappe { t, x, y, rot, sx, sy, easing } (x e y rispetto al punto di riposo). */
+  function body(steps, D, { endRot = 0 } = {}) {
+    const frames = steps.map((s) => {
+      const f = { offset: Math.min(1, s.t / D), transform: tf(s) };
+      if (s.easing) f.easing = s.easing;
+      return f;
+    });
+    if (frames[0].offset > 0) frames.unshift({ offset: 0, transform: tf({}) });
+    if (frames[frames.length - 1].offset < 1) frames.push({ offset: 1, transform: tf({ rot: endRot }) });
+    return el.animate(frames, { duration: D });
+  }
+
+  /**
+   * Va dal punto in cui si trova a un nuovo posto con `hops` balzi alti `h`.
+   * Il posto cambia subito; l'animazione parte dal vecchio punto (tecnica FLIP).
+   */
+  function travel(tok, newMode, { hops = 1, dur = 380, h = 22, land = 0.72, rs = 1 } = {}) {
+    const from = visualPos();
+    el.getAnimations().forEach((a) => a.cancel());
+    mode = newMode;
+    setRestScale(rs);
+    sync();
+    const dx = from.x - base.x;
+    const dy = from.y - base.y;
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return Promise.resolve();
+    const N = 12;
+    const frames = [];
+    for (let k = 0; k < hops; k++) {
+      for (let i = k === 0 ? 0 : 1; i <= N; i++) {
+        const u = i / N;
+        const g = (k + u) / hops;                         // avanzamento complessivo
+        const e = g < 0.5 ? 2 * g * g : 1 - ((-2 * g + 2) ** 2) / 2;   // ease-in-out
+        const lift = h * 4 * u * (1 - u);
+        let sx = 1, sy = 1;
+        if (i === 0 && k === 0) { sx = 1.25; sy = 0.78; }
+        else if (u < 1) { sx = 0.86; sy = 1.18; }
+        else { sx = 1 / land; sy = land; }
+        frames.push({ offset: g, transform: tf({ x: dx * (1 - e), y: dy * (1 - e) - lift, sx, sy }) });
+      }
+    }
+    frames[frames.length - 1].transform = tf({ sx: 1 / land, sy: land });
+    const a = el.animate(frames, { duration: dur * hops, easing: 'linear' });
+    return done(tok, a).then(() => done(tok, body([
+      { t: 0, sx: 1 / land, sy: land }, { t: 90, sx: 0.94, sy: 1.06, easing: 'ease-out' }, { t: 160 },
+    ], 160)));
+  }
+
+  /** Una parola che esce dal pallino, sale e svanisce. Sta sempre dentro lo schermo. */
+  function say(text, { delay = 0, dur = 900, tilt = 0 } = {}) {
+    const w = document.createElement('span');
+    w.className = 'say';
+    w.textContent = text;
+    layer.appendChild(w);
+    const ww = w.offsetWidth;
+    const wh = w.offsetHeight;
+    const pos = visualPos();
+    // Di solito la parola esce sopra il pallino; se sopra non c'è spazio (in casa, in cima allo
+    // schermo) esce alla sua sinistra.
+    const above = pos.y - 12 - wh >= 16;
+    const left = above
+      ? Math.max(4, Math.min(window.innerWidth - ww - 4, pos.x - ww / 2))
+      : Math.max(4, pos.x - 12 - ww);
+    const top = above ? pos.y - 12 - wh : pos.y - wh / 2 - 2;
+    w.style.left = `${left}px`;
+    w.style.top = `${top}px`;
+    const rise = above ? 6 : 4;
+    const frames = reduced()
+      ? [{ opacity: 0 }, { offset: 0.15, opacity: 1 }, { offset: 0.8, opacity: 1 }, { opacity: 0 }]
+      : [
+        { transform: `rotate(${tilt}deg) scale(.4)`, opacity: 0 },
+        { offset: 0.18, transform: `translateY(${-rise * 0.3}px) rotate(${tilt}deg) scale(1.15)`, opacity: 1 },
+        { offset: 0.7, transform: `translateY(${-rise * 0.7}px) rotate(${tilt}deg) scale(1)`, opacity: 1 },
+        { transform: `translateY(${-rise}px) rotate(${tilt}deg) scale(.9)`, opacity: 0 },
+      ];
+    const a = w.animate(frames, { duration: dur, delay, easing: 'ease-out', fill: 'both' });
+    a.onfinish = () => w.remove();
+    a.oncancel = () => w.remove();
+    return a;
+  }
+
+  // ------------------------------------------------------------ il segno ✓ / ✗
+
+  const px = ([x, y]) => [(x - 8) * MARK_SCALE, (y - 8) * MARK_SCALE];
+
+  /** Il pallino si fa penna: corre lungo il tratto mentre il tratto si disegna, poi sparisce nel segno. */
+  async function drawMark(tok, kind) {
+    const paths = strokes[kind];
+    const segs = STROKES[kind];
+    const per = kind === 'ok' ? 240 : 150;
+    for (let s = 0; s < segs.length; s++) {
+      const pts = segs[s].map(px);
+      const frames = pts.map(([x, y], i) => ({
+        offset: i / (pts.length - 1),
+        transform: `translate(${x}px, ${y}px) scale(${i === 0 ? 0.6 : 0.42})`,
+        opacity: 1,
+      }));
+      if (s === segs.length - 1) frames.push({ offset: 1, transform: frames[frames.length - 1].transform.replace(/scale\([^)]*\)/, 'scale(0)'), opacity: 0 });
+      // Il corpo fa da penna; resta nascosto (fill: forwards) finché il segno non si riavvolge.
+      const pen = bodyEl.animate(frames, { duration: per, fill: 'forwards' });
+      paths[s].animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: per, easing: 'ease-out', fill: 'forwards' });
+      await done(tok, pen);
+    }
+    if (kind === 'ok') {
+      // il segno fa un piccolo sobbalzo di contentezza
+      el.querySelector('.p-mark').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 220, easing: 'ease-out' });
+    }
+  }
+
+  /** Il segno si riavvolge e il pallino torna tondo. */
+  async function undrawMark(tok, kind) {
+    const paths = strokes[kind];
+    paths.forEach((p) => p.animate([{ strokeDashoffset: 0 }, { strokeDashoffset: 1 }], { duration: 140, easing: 'ease-in', fill: 'forwards' }));
+    bodyEl.getAnimations().forEach((a) => a.cancel());
+    await done(tok, bodyEl.animate([
+      { transform: 'scale(0)', opacity: 0 }, { offset: 0.6, transform: `scale(${restScale * 1.3})`, opacity: 1 }, { transform: `scale(${restScale})`, opacity: 1 },
+    ], { duration: 200, easing: 'ease-out' }));
+    paths.forEach((p) => p.getAnimations().forEach((a) => a.cancel()));
+  }
+
+  // ------------------------------------------------------------ gesti
+
+  function hopInPlace(n = 2, h = 5, each = 180) {
+    const steps = [{ t: 0 }];
+    for (let i = 0; i < n; i++) {
+      const t0 = i * each;
+      steps.push(
+        { t: t0 + each * 0.18, sx: 1.2, sy: 0.8, easing: 'ease-out' },
+        { t: t0 + each * 0.55, y: -h, sx: 0.88, sy: 1.15, easing: 'ease-in' },
+        { t: t0 + each * 0.9, sx: 1.15, sy: 0.85 },
+        { t: t0 + each, easing: 'ease-out' },
+      );
+    }
+    return body(steps, n * each);
+  }
+
+  function celebrateSteps() {
+    return body([
+      { t: 0 },
+      { t: 120, y: 1, sx: 1.35, sy: 0.68, easing: 'ease-out' },
+      { t: 380, y: -16, rot: 180, sx: 0.8, sy: 1.3, easing: 'ease-in' },
+      { t: 560, rot: 360, sx: 1.32, sy: 0.72, easing: 'ease-out' },
+      { t: 660, rot: 360, sx: 0.92, sy: 1.08 },
+      { t: 740, rot: 360 },
+    ], 740, { endRot: 360 });
+  }
+
+  // Gesti a riposo: piccoli, senza parole.
+  const IDLE = [
+    // si sporge verso il dipinto
+    () => {
+      const stage = document.getElementById('stage');
+      const r = stage ? stage.getBoundingClientRect() : null;
+      const ang = r && r.width ? (Math.atan2(r.top + r.height / 2 - base.y, r.left + r.width / 2 - base.x) * 180) / Math.PI : 135;
+      const dx = Math.cos((ang * Math.PI) / 180) * 3;
+      const dy = Math.sin((ang * Math.PI) / 180) * 3;
+      return body([
+        { t: 0 },
+        { t: 260, x: dx, y: dy, rot: ang, sx: 1.5, sy: 0.72, easing: 'ease-in-out' },
+        { t: 1100, x: dx, y: dy, rot: ang, sx: 1.5, sy: 0.72, easing: 'ease-in-out' },
+        { t: 1300, rot: ang, sx: 0.9, sy: 1.1, easing: 'ease-out' },
+        { t: 1420, rot: ang },
+      ], 1420, { endRot: ang });
+    },
+    // si stiracchia
+    () => body([
+      { t: 0 },
+      { t: 380, y: -3, sx: 0.7, sy: 1.6, easing: 'ease-in-out' },
+      { t: 820, y: -3.5, sx: 0.68, sy: 1.66, easing: 'ease-in-out' },
+      { t: 980, y: 0.5, sx: 1.25, sy: 0.78, easing: 'ease-out' },
+      { t: 1100, sx: 0.95, sy: 1.05 },
+      { t: 1180 },
+    ], 1180),
+    // saltello sul posto
+    () => hopInPlace(2, 6, 200),
+    // guarda a sinistra e a destra
+    () => body([
+      { t: 0 },
+      { t: 180, x: -2.5, rot: -22, sx: 0.86, sy: 1.16, easing: 'ease-in-out' },
+      { t: 600, x: -2.5, rot: -22, sx: 0.86, sy: 1.16, easing: 'ease-in-out' },
+      { t: 820, x: 2.5, rot: 22, sx: 0.86, sy: 1.16, easing: 'ease-in-out' },
+      { t: 1240, x: 2.5, rot: 22, sx: 0.86, sy: 1.16, easing: 'ease-in-out' },
+      { t: 1420 },
+    ], 1420),
+  ];
+
+  // ------------------------------------------------------------ reazioni
+
+  const reactions = {
+    /** Salto con giravolta e una parola (traguardi dello streak). */
+    async word(tok, text) {
+      say(text, { delay: 330, dur: 1000, tilt: -6 });
+      await done(tok, celebrateSteps());
+    },
+    /** Nuovo record: gira tutto intorno al numero, poi salta e lo dice. */
+    async record(tok) {
+      const r = number.getBoundingClientRect();
+      const cx = r.left + r.width / 2 - base.x;
+      const cy = r.top + r.height / 2 - base.y;
+      const rx = cx;
+      const ry = r.height / 2 + 7;
+      const N = 28;
+      const frames = [];
+      for (let i = 0; i <= N; i++) {
+        const u = i / N;
+        const th = Math.PI + 2 * Math.PI * u;
+        const tx = -Math.sin(th) * rx;
+        const ty = Math.cos(th) * ry;
+        const rot = (Math.atan2(ty, tx) * 180) / Math.PI;
+        const stretch = i === 0 || i === N ? 1 : 1.3;
+        frames.push({ offset: u, transform: `translate(${cx + rx * Math.cos(th)}px, ${cy + ry * Math.sin(th)}px) rotate(${i === 0 || i === N ? 0 : rot}deg) scale(${stretch}, ${1 / stretch})` });
+      }
+      await done(tok, el.animate(frames, { duration: 950, easing: 'cubic-bezier(.45,0,.55,1)' }));
+      await reactions.word(tok, 'RECORD!');
+    },
+    /** Tre giuste di fila dopo un errore: saltello di sollievo e un sospiro. */
+    async relief(tok) {
+      await done(tok, body([
+        { t: 0 },
+        { t: 110, sx: 1.25, sy: 0.78, easing: 'ease-out' },
+        { t: 280, y: -7, sx: 0.9, sy: 1.14, easing: 'ease-in' },
+        { t: 420, sx: 1.2, sy: 0.82, easing: 'ease-out' },
+        { t: 520, sx: 0.96, sy: 1.04 },
+        { t: 640, y: 0.6, sx: 1.18, sy: 0.84, easing: 'ease-in-out' },   // sospiro
+        { t: 1100, easing: 'ease-in-out' },
+      ], 1100));
+    },
+  };
+
+  // ------------------------------------------------------------ API
+
+  const api = {
+    el,
+    lively: () => !reduced(),
+    settle,
+    onSettle(fn) { settleHooks.push(fn); },
+
+    /** L'elemento su cui è posato (ALLENATI, STATISTICHE), o null. */
+    perchedOn: () => (mode.kind === 'perch' ? mode.el : null),
+
+    /** Chiude l'atto in corso solo se il pallino è lontano da casa per una visita. */
+    release() { if (mode.kind === 'visit') settle(); },
+
+    /**
+     * Risposta data: il pallino vola sul riquadro e diventa ✓ o ✗, poi torna a casa e lì
+     * aggiorna lo streak (onHome) e, se serve, festeggia (after).
+     * La promessa restituita si risolve quando atterra: vale true se il segno lo fa lui.
+     */
+    answer(box, ok, { quasi = false, onHome, after = null }) {
+      let calledHome = false;
+      const goneHome = (animate) => {
+        if (calledHome) return Promise.resolve();
+        calledHome = true;
+        return Promise.resolve(onHome && onHome(animate));
+      };
+      if (reduced()) {
+        goneHome(true);
+        if (after && after.kind === 'word') say(after.text);
+        if (after && after.kind === 'record') say('RECORD!');
+        return Promise.resolve(false);
+      }
+      let landed;
+      const landedP = new Promise((r) => { landed = r; });
+      run(async (tok) => {
+        tok.finals.push(() => { landed(false); goneHome(false); });
+        const kind = ok ? 'ok' : 'ko';
+        await travel(tok, {
+          kind: 'visit', el: box,
+          pt: (_, r) => ({ x: r.right - 16 - 7, y: r.top + r.height / 2 }),
+        }, { hops: 1, dur: 400, h: 34 });
+        landed(true);
+        await drawMark(tok, kind);
+        if (quasi) {
+          say('QUASI', { dur: 800 });
+          await done(tok, el.querySelector('.p-mark').animate([
+            { transform: 'rotate(0)' }, { transform: 'rotate(-9deg)' }, { transform: 'rotate(8deg)' },
+            { transform: 'rotate(-5deg)' }, { transform: 'rotate(0)' },
+          ], { duration: 420 }));
+        }
+        await sleep(tok, ok ? (quasi ? 120 : 330) : 520);
+        await undrawMark(tok, kind);
+        if (ok) await travel(tok, HOME, { hops: 2, dur: 330, h: 26 });
+        else await travel(tok, HOME, { hops: 1, dur: 520, h: 14, land: 0.55 });   // passo pesante
+        await guard(tok, goneHome(true));
+        if (after && reactions[after.kind]) await reactions[after.kind](tok, after.text);
+      }, 3);
+      return landedP;
+    },
+
+    /** Spunta dal bordo destro, saluta con due saltelli e dice «CIAO!». */
+    hello() {
+      if (reduced()) { say('CIAO!'); return Promise.resolve(); }
+      return run(async (tok) => {
+        const off = window.innerWidth - base.x + 12;
+        await done(tok, body([
+          { t: 0, x: off },
+          { t: 170, x: off * 0.5, y: -12, sx: 0.85, sy: 1.18, easing: 'ease-in' },
+          { t: 340, x: off * 0.3, sx: 1.25, sy: 0.78, easing: 'ease-out' },
+          { t: 500, x: off * 0.1, y: -9, sx: 0.88, sy: 1.15, easing: 'ease-in' },
+          { t: 660, sx: 1.25, sy: 0.78, easing: 'ease-out' },
+          { t: 760 },
+        ], 760));
+        say('CIAO!', { delay: 60, dur: 1000 });
+        await done(tok, hopInPlace(2, 7, 200));
+      }, 1);
+    },
+
+    /** Finché `promise` non si risolve batte il piede (dopo 1,5 s di attesa). */
+    waitFor(promise) {
+      if (reduced()) return;
+      let over = false;
+      promise.then(() => { over = true; }, () => { over = true; });
+      setTimeout(() => {
+        if (over || act) return;
+        run(async (tok) => {
+          while (!over) {
+            await done(tok, hopInPlace(2, 3, 130));
+            if (over) break;
+            await sleep(tok, 320);
+          }
+        }, 0);
+      }, 1500);
+    },
+
+    /**
+     * Si posa accanto a un elemento di un'altra schermata e lo segue mentre la pagina scorre.
+     * pt(el, rect) → punto in cui stare; clip: contenitore che scorre; rs: grandezza a riposo.
+     */
+    perch(target, { pt, clip = null, rs = 1, word = null } = {}) {
+      const m = { kind: 'perch', el: target, pt, clip };
+      if (reduced()) {
+        settle();
+        mode = m; setRestScale(rs); sync();
+        if (word) say(word);
+        return Promise.resolve();
+      }
+      const near = mode.kind === 'perch';
+      return run(async (tok) => {
+        await travel(tok, m, near ? { hops: 1, dur: 300, h: 14, rs } : { hops: 2, dur: 300, h: 26, rs });
+        if (word) await reactions.word(tok, word);
+      }, NAV);
+    },
+
+    /** Torna a casa (con un balzo) da dove si trova. */
+    goHome() {
+      if (mode.kind === 'home') return Promise.resolve();
+      if (reduced()) { settle(); mode = HOME; setRestScale(1); sync(); return Promise.resolve(); }
+      return run((tok) => travel(tok, HOME, { hops: 2, dur: 320, h: 28 }), NAV);
+    },
+
+    /** Un gesto a riposo, se non sta facendo altro. */
+    idle() {
+      if (reduced() || act || mode.kind !== 'home') return Promise.resolve(false);
+      const g = IDLE[Math.floor(Math.random() * IDLE.length)];
+      return run((tok) => done(tok, g()), 0);
+    },
+
+    /** Gesti a riposo dopo un po' che non si tocca nulla; canIdle() dice se è il momento. */
+    startIdle(canIdle) {
+      let lastInput = Date.now();
+      let lastIdle = 0;
+      const touch = () => { lastInput = Date.now(); };
+      document.addEventListener('pointerdown', touch, true);
+      document.addEventListener('keydown', touch, true);
+      setInterval(() => {
+        const now = Date.now();
+        if (now - lastInput < IDLE_AFTER || now - lastIdle < IDLE_EVERY) return;
+        if (document.hidden || !canIdle()) return;
+        if (document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
+        lastIdle = now;
+        api.idle();
+      }, 4000);
+    },
+
+    reactions: Object.keys(reactions),
+    /** Solo per la pagina di prova: fa partire una reazione. */
+    react(kind, text) { return run((tok) => reactions[kind](tok, text), 1); },
+  };
+
+  document.addEventListener('visibilitychange', () => { if (document.hidden) settle(); });
+  sync();
+  return api;
+}

@@ -8,7 +8,7 @@
 // (aggiorna VERSION e l'elenco SHELL qui sotto).
 
 // @@VERSION
-const VERSION = '20261221-023357';
+const VERSION = '20261221-100123';
 const SHELL_CACHE = `quiz-arte-shell-${VERSION}`;
 const IMG_CACHE = 'quiz-arte-img-v1';
 
@@ -26,6 +26,7 @@ const SHELL = [
   'js/feedback.js',
   'js/frame.js',
   'js/match.js',
+  'js/pallino.js',
   'js/quiz.js',
   'js/scheduler.js',
   'js/screens.js',

@@ -13,7 +13,7 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-export function createQuiz({ catalog, state, els, viewer }) {
+export function createQuiz({ catalog, state, els, viewer, pallino }) {
   let current = null;   // { work, artist, options, chosen, ok, written }
   let upcoming = null;  // opera già scelta (e precaricata) per la domanda successiva
   let frameEl = null;
@@ -69,6 +69,14 @@ export function createQuiz({ catalog, state, els, viewer }) {
     frameEl.classList.add('no-anim');
     els.stage.appendChild(frameEl);
     applyLayout(frameEl, work);
+    // Se il dipinto tarda ad arrivare il pallino batte il piede.
+    const img = frameEl.querySelector('img');
+    if (img && !img.complete) {
+      pallino.waitFor(new Promise((resolve) => {
+        img.addEventListener('load', resolve, { once: true });
+        img.addEventListener('error', resolve, { once: true });
+      }));
+    }
 
     if (old) {
       old.classList.remove('shown');
@@ -159,14 +167,48 @@ export function createQuiz({ catalog, state, els, viewer }) {
 
   // ------------------------------------------------------------ risposta
 
+  let recordCelebrated = false;   // il «RECORD!» si dice una volta per serie
+  let hadError = false;
+
   /** Registra la risposta e sceglie subito la prossima opera, così l'immagine si scarica mentre si legge la scheda. */
   function commit(ok, chosenId) {
+    const prevRecord = state.record;
     current.ok = ok;
     current.chosen = chosenId ? catalog.artistById[chosenId] : null;
     recordAnswer(state, current.work, chosenId, ok);
     upcoming = pickNext(catalog, state, movement(), canShow);
     preload(upcoming);
     refreshCached();
+    return prevRecord;
+  }
+
+  const WORDS = { 10: 'WOW!', 25: 'SUPER!', 50: 'MITICO!', 100: 'LEGGENDA!' };
+
+  /** Cosa fa il pallino dopo essere tornato a casa con una risposta giusta. */
+  function reactionFor(n, prevRecord) {
+    if (n > prevRecord && n >= 5 && !recordCelebrated) {
+      recordCelebrated = true;
+      return { kind: 'record' };
+    }
+    if (WORDS[n]) return { kind: 'word', text: WORDS[n] };
+    if (n > 100 && n % 100 === 0) return { kind: 'word', text: 'LEGGENDA!' };
+    if (n === 3 && hadError) return { kind: 'relief' };
+    return null;
+  }
+
+  /**
+   * Il pallino vola sul riquadro e diventa ✓ o ✗; tornato a casa aggiorna lo streak:
+   * le righe della cifra girano su sé stesse («Lamelle»), oppure lo schiaccia (scenette a rotazione).
+   * Si risolve quando atterra sul riquadro: true se il segno lo disegna lui.
+   */
+  function react(box, ok, prevRecord, quasi = false) {
+    const n = state.streak;
+    if (!ok) { hadError = true; recordCelebrated = false; }
+    return pallino.answer(box, ok, {
+      quasi,
+      after: ok ? reactionFor(n, prevRecord) : null,
+      onHome: (animate) => els.streak.set(ok ? n : 0, { animate }),
+    });
   }
 
   async function onChoice(btn, chosenId) {
@@ -180,20 +222,19 @@ export function createQuiz({ catalog, state, els, viewer }) {
     buttons.forEach((b) => { b.disabled = true; });
     btn.dataset.keep = '1';
     right.dataset.keep = '1';
-    commit(ok, chosenId);
+    const prevRecord = commit(ok, chosenId);
+    buttons.forEach((b) => { if (b !== btn && (ok || b !== right)) b.classList.add('dim'); });
 
+    const byPallino = await react(btn, ok, prevRecord);
+    btn.classList.toggle('chosen', byPallino);
     if (ok) {
       playCorrect();
       btn.classList.add('correct');
-      buttons.forEach((b) => { if (b !== btn) b.classList.add('dim'); });
-      updateStreak(true);
       await wait(reducedMotion.matches ? 500 : 900);
     } else {
       playWrong();
       vibrateWrong();
       btn.classList.add('wrong');
-      buttons.forEach((b) => { if (b !== btn && b !== right) b.classList.add('dim'); });
-      updateStreak(false);
       await wait(300);
       right.classList.add('correct');
       await wait(reducedMotion.matches ? 900 : 1300);
@@ -213,9 +254,9 @@ export function createQuiz({ catalog, state, els, viewer }) {
     answered = true;
     const q = current;
 
-    const { ok, matched } = judge(text, current.artist, catalog);
+    const { ok, exact, matched } = judge(text, current.artist, catalog);
     els.input.blur();
-    commit(ok, ok ? current.artist.id : (matched ? matched.id : null));
+    const prevRecord = commit(ok, ok ? current.artist.id : (matched ? matched.id : null));
 
     els.written.classList.add('collapsed');
     // Con una svista accettata si mostra il nome giusto; con un errore si mostra quello che è stato scritto.
@@ -224,16 +265,16 @@ export function createQuiz({ catalog, state, els, viewer }) {
     els.answers.appendChild(typed);
     await nextFrame();
 
+    const byPallino = await react(typed, ok, prevRecord, ok && !exact);
+    typed.classList.toggle('chosen', byPallino);
     if (ok) {
       playCorrect();
       typed.classList.add('correct');
-      updateStreak(true);
       await wait(reducedMotion.matches ? 500 : 900);
     } else {
       playWrong();
       vibrateWrong();
       typed.classList.add('wrong');
-      updateStreak(false);
       await wait(300);
       const right = makeBox(current.artist.name);
       right.dataset.keep = '1';
@@ -243,11 +284,6 @@ export function createQuiz({ catalog, state, els, viewer }) {
       await wait(reducedMotion.matches ? 900 : 1300);
     }
     if (current === q) showCard();
-  }
-
-  /** Lo streak cambia muovendo i pallini: sale di uno con la risposta giusta, torna a zero con l'errore. */
-  function updateStreak(ok) {
-    els.streak.set(ok ? state.streak : 0);
   }
 
   // ------------------------------------------------------------ scheda
@@ -312,6 +348,7 @@ export function createQuiz({ catalog, state, els, viewer }) {
       els.input.value = '';
       els.input.focus({ preventScroll: true });
     }
+    pallino.release();
     els.answers.classList.add('leaving');
     els.card.classList.add('leaving');
     els.footer.classList.add('leaving');
@@ -361,6 +398,20 @@ export function createQuiz({ catalog, state, els, viewer }) {
     onShow() {
       if (!started) { this.start(); return; }
       relayout();
+    },
+    /** Solo per la pagina di prova: risponde da solo, giusto, sbagliato o con una svista. */
+    debugAnswer(kind) {
+      if (answered || !current) return;
+      if (current.written) {
+        const s = current.artist.surname;
+        els.input.value = kind === 'ok' ? s : kind === 'quasi' ? s.slice(0, -2) + s.slice(-1) : 'Zzzz';
+        updateSendState();
+        els.written.requestSubmit();
+        return;
+      }
+      const want = kind !== 'ko';
+      const b = [...els.answers.querySelectorAll('button.answer')].find((x) => (x.dataset.artist === current.artist.id) === want);
+      if (b) b.click();
     },
     /** Si lascia il quiz: si chiude la tastiera. */
     onHide() {

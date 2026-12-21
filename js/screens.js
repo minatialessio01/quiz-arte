@@ -1,5 +1,6 @@
 // Schermate ALLENATI e STATISTICHE.
 import { computeStats } from './stats.js';
+import { save } from './store.js';
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -47,7 +48,7 @@ function animateBars(root) {
 
 // ---------------------------------------------------------------- ALLENATI
 
-export function renderTrain(root, catalog, state, onStart) {
+export function renderTrain(root, catalog, state, onStart, pallino) {
   const stats = computeStats(catalog, state);
   let mode = state.settings.mode;
   let movement = state.settings.movement;
@@ -105,10 +106,22 @@ export function renderTrain(root, catalog, state, onStart) {
 
   function refresh() {
     segButtons.forEach(([value, b]) => b.setAttribute('aria-pressed', String(value === mode)));
+    let selected = null;
     rows.forEach(([id, b]) => {
       b.classList.toggle('is-selected', id === movement);
       b.setAttribute('aria-pressed', String(id === movement));
+      if (id === movement) selected = b;
     });
+    // Il pallino fa da segno sullo stile scelto: si posa a sinistra del nome.
+    if (pallino && selected && pallino.perchedOn() !== selected) {
+      pallino.perch(selected, {
+        clip: scroll,
+        pt: (row, r) => {
+          const name = row.querySelector('.row-name').getBoundingClientRect();
+          return { x: r.left + 0.75, y: name.top + name.height / 2 };
+        },
+      });
+    }
   }
   refresh();
   animateBars(root);
@@ -116,7 +129,7 @@ export function renderTrain(root, catalog, state, onStart) {
 
 // ---------------------------------------------------------------- STATISTICHE
 
-export function renderStats(root, catalog, state) {
+export function renderStats(root, catalog, state, pallino) {
   const s = computeStats(catalog, state);
   root.innerHTML = '';
   const scroll = el('div', 'page-scroll');
@@ -167,4 +180,18 @@ export function renderStats(root, catalog, state) {
 
   root.appendChild(scroll);
   animateBars(root);
+
+  // Il pallino si posa accanto al numero grande dello streak, come il suo pallino in alto;
+  // se dall'ultima visita il record è salito, lo dice.
+  const streakNum = big.querySelector('.num');
+  if (pallino && streakNum) {
+    const beaten = state.record > (state.recordSeen || 0);
+    if (beaten) { state.recordSeen = state.record; save(state); }
+    pallino.perch(streakNum, {
+      clip: scroll,
+      rs: 2,
+      word: beaten ? 'RECORD!' : null,
+      pt: (_, r) => ({ x: r.left - 14, y: r.top + r.height * 0.46 }),
+    });
+  }
 }

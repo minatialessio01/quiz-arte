@@ -107,7 +107,7 @@ function bestDistance(typed, forms) {
  */
 export function judge(text, artist, catalog) {
   const typed = typedForms(text);
-  if (typed.length === 0) return { ok: false, matched: null };
+  if (typed.length === 0) return { ok: false, exact: false, matched: null };
 
   const rightForms = artistForms(artist);
   const dRight = bestDistance(typed, rightForms);
@@ -131,5 +131,5 @@ export function judge(text, artist, catalog) {
   const dMin = Math.min(dOther, dGuard);
   const beaten = dMin < dRight || (dMin === dRight && dRight > 0);
   const ok = dRight !== Infinity && !beaten;
-  return { ok, matched: !ok && dOther !== Infinity && dOther <= dGuard ? matched : null };
+  return { ok, exact: ok && dRight === 0, matched: !ok && dOther !== Infinity && dOther <= dGuard ? matched : null };
 }
