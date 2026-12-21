@@ -101,6 +101,7 @@ async function main() {
   const state = load();
   useSettings(state.settings);
   applyTextSize(state);
+  applyBarBottom(state);
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   // Il pallino ambra: un solo personaggio, che ha casa accanto allo streak.
   const pallino = createPallino({ home: $('.streak-home'), number: els.streakNum, reducedMotion });
@@ -156,6 +157,29 @@ async function main() {
 /** Dimensione del testo scelta in Impostazioni: tutte le scritte usano calc(… * var(--fs)). */
 function applyTextSize(state) {
   document.documentElement.style.setProperty('--fs', String(TEXT_SIZES[state.settings.textSize] || 1));
+}
+
+/**
+ * App installata su Android, con l'app che finisce sopra la fascia del gesto «home» (Chrome non
+ * dà margine di sicurezza in basso). Con ?taratura nell'indirizzo si prova anche sul PC.
+ */
+function isAndroidApp() {
+  if (new URLSearchParams(location.search).has('taratura')) return true;
+  const installed = window.matchMedia('(display-mode: standalone)').matches;
+  if (!installed || !/Android/i.test(navigator.userAgent)) return false;
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;visibility:hidden;padding-bottom:env(safe-area-inset-bottom)';
+  document.body.appendChild(probe);
+  const inset = parseFloat(getComputedStyle(probe).paddingBottom) || 0;
+  probe.remove();
+  return inset === 0;
+}
+
+function applyBarBottom(state) {
+  const app = document.querySelector('.app');
+  app.classList.toggle('android-app', isAndroidApp());
+  const v = state.settings.barBottom ?? 4;
+  document.documentElement.style.setProperty('--bar-bottom', `${v}px`);
 }
 
 /** La versione dell'app è quella del service worker (sw.js, aggiornata a ogni pubblicazione). */
@@ -231,7 +255,7 @@ function setupRouter({ catalog, state, els, quiz, pallino }) {
     if (route === 'stats') renderStats(screens.stats, catalog, state, pallino);
     if (route === 'settings') {
       if (!version) version = appVersion();
-      renderSettings(screens.settings, catalog, state, { onChange, onReset, version });
+      renderSettings(screens.settings, catalog, state, { onChange, onReset, version, barTuning: $('.app').classList.contains('android-app') });
     }
     if (route === 'quiz') {
       pallino.goHome();
@@ -250,6 +274,7 @@ function setupRouter({ catalog, state, els, quiz, pallino }) {
 
   function onChange(key) {
     if (key === 'textSize') applyTextSize(state);
+    if (key === 'barBottom') applyBarBottom(state);
     if (key === 'mode') pendingRestart = true;
     els.modeLabel.textContent = modeLabelText(state, catalog);
   }

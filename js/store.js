@@ -13,7 +13,8 @@ function defaults() {
   return {
     version: VERSION,
     // textSize: s | m | l | xl · scenes (scenette di Giallo a riposo): all | few | off
-    settings: { mode: 'options', movement: 'all', textSize: 'm', sound: true, vibration: true, scenes: 'all' },
+    // barBottom: spazio sotto la pod nell'app installata su Android (sopra la fascia del gesto «home»)
+    settings: { mode: 'options', movement: 'all', textSize: 'm', sound: true, vibration: true, scenes: 'all', barBottom: 4 },
     streak: 0,
     record: 0,
     tick: 0,               // contatore globale delle domande

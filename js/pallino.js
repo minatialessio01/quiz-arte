@@ -643,10 +643,14 @@ export function createPallino({ home, number, reducedMotion }) {
       }
       let landed;
       const landedP = new Promise((r) => { landed = r; });
+      let marked = false;
+      const markDone = () => { if (!marked) { marked = true; if (onMarked) onMarked(); } };
+      // Rispondere vince anche sul viaggio di Giallo dopo un cambio di sezione (priorità NAV), e
+      // un nuovo cambio di sezione vince sulla risposta. In ogni caso il quiz non resta mai ad
+      // aspettare: se l'atto non parte o si chiude, si sblocca tutto (niente segno di Giallo).
+      const finish = () => { landed(false); markDone(); leaving(null); goneHome(false); };
       run(async (tok) => {
-        let marked = false;
-        const markDone = () => { if (!marked) { marked = true; if (onMarked) onMarked(); } };
-        tok.finals.push(() => { landed(false); markDone(); leaving(null); goneHome(false); });
+        tok.finals.push(finish);
         const kind = ok ? 'ok' : 'ko';
         await travel(tok, {
           kind: 'visit', el: box,
@@ -670,7 +674,7 @@ export function createPallino({ home, number, reducedMotion }) {
         await travel(tok, HOME, back);
         await guard(tok, goneHome(true));
         if (after && reactions[after.kind]) await reactions[after.kind](tok, after.text);
-      }, 3);
+      }, act && act.priority === NAV ? NAV : 3).then(finish);
       return landedP;
     },
 
