@@ -16,6 +16,7 @@
   --input-line: #3A4C74;
 
   --side: 32px;
+  --fs: 1;                  /* dimensione del testo scelta in Impostazioni (0,9 · 1 · 1,15 · 1,3) */
   --f-display: 'Cinzel', 'Times New Roman', serif;
   --f-mono: 'DM Mono', ui-monospace, monospace;
   --f-num: 'Doto', ui-monospace, monospace;
@@ -89,7 +90,7 @@ a { color: inherit; }
 .mode-label {
   min-height: 48px;
   font-family: var(--f-mono);
-  font-size: 11px;
+  font-size: 11px;               /* fissa, come la barra in basso: è la cornice dell'app */
   font-weight: 400;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -105,10 +106,10 @@ a { color: inherit; }
   justify-content: flex-end;
 }
 
-/* Casa di Giallo (il pallino): un posto vuoto da 8 px accanto al numero (il pallino vero è in .pallino-layer). */
+/* Casa di Giallo (il pallino): un posto vuoto da 11 px accanto al numero (il pallino vero è in .pallino-layer). */
 .streak-home {
-  width: 8px;
-  height: 8px;
+  width: 11px;
+  height: 11px;
   visibility: hidden;
 }
 
@@ -124,8 +125,8 @@ a { color: inherit; }
   position: absolute;
   left: -99px;
   top: -99px;
-  width: 8px;
-  height: 8px;
+  width: 11px;
+  height: 11px;
   --rs: 1;
 }
 .p-body {
@@ -139,8 +140,8 @@ a { color: inherit; }
 /* il segno ✓ / ✗ in cui si trasforma (disegnato con stroke-dashoffset) */
 .p-mark {
   position: absolute;
-  left: -3px;
-  top: -3px;
+  left: -1.5px;
+  top: -1.5px;
   width: 14px;
   height: 14px;
   overflow: visible;
@@ -175,7 +176,7 @@ a { color: inherit; }
   position: absolute;
   z-index: 3;
   font-family: var(--f-mono);
-  font-size: 9px;
+  font-size: calc(9px * var(--fs));
   font-weight: 500;
   letter-spacing: 0.06em;
   line-height: 1;
@@ -195,7 +196,7 @@ a { color: inherit; }
 .boot-error {
   margin: auto;
   font-family: var(--f-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--fs));
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--amber);
@@ -204,6 +205,8 @@ a { color: inherit; }
 /* ---------------------------------------------------------------- quiz */
 
 .screen-quiz { overflow: hidden; }
+/* mentre Giallo raddrizza il quadro, gli angoli possono uscire appena dalla schermata */
+.screen-quiz.tilting { overflow: visible; }
 .screen-quiz.is-card {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
@@ -334,7 +337,7 @@ a { color: inherit; }
   border: 0.5px solid var(--rule);
   border-radius: 1px;
   font-family: var(--f-display);
-  font-size: 13px;
+  font-size: calc(13px * var(--fs));
   font-weight: 500;
   letter-spacing: 0.1em;
   line-height: 1.3;
@@ -465,7 +468,7 @@ a { color: inherit; }
   color: var(--text);
   caret-color: var(--amber);
   font-family: var(--f-display);
-  font-size: 16px;            /* 16 px: sotto questa misura iPhone ingrandisce la pagina al focus */
+  font-size: max(16px, calc(16px * var(--fs)));   /* almeno 16 px: sotto questa misura iPhone ingrandisce la pagina al focus */
   font-weight: 500;
   letter-spacing: 0.1em;
   text-align: center;
@@ -477,7 +480,7 @@ a { color: inherit; }
   flex: none;
   margin: 12px 0 24px;
   font-family: var(--f-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--fs));
   letter-spacing: 0.2em;
   text-transform: uppercase;
   text-align: center;
@@ -511,7 +514,7 @@ a { color: inherit; }
 .card-artist {
   margin: 0;
   font-family: var(--f-display);
-  font-size: 13px;
+  font-size: calc(13px * var(--fs));
   font-weight: 500;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -521,7 +524,7 @@ a { color: inherit; }
 .card-title {
   margin: 8px 0 0;
   font-family: var(--f-text);
-  font-size: 13px;
+  font-size: calc(13px * var(--fs));
   line-height: 1.5;
   color: var(--text-2);
 }
@@ -529,7 +532,7 @@ a { color: inherit; }
 .card-meta {
   margin: 10px 0 0;
   font-family: var(--f-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--fs));
   letter-spacing: 0.08em;
   line-height: 1.6;
   text-transform: uppercase;
@@ -542,7 +545,7 @@ a { color: inherit; }
 .label {
   margin: 0 0 6px;
   font-family: var(--f-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--fs));
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--muted);
@@ -551,7 +554,7 @@ a { color: inherit; }
 .prose {
   margin: 0;
   font-family: var(--f-text);
-  font-size: 13px;
+  font-size: calc(13px * var(--fs));
   line-height: 1.5;
   color: var(--text-2);
 }
@@ -576,7 +579,7 @@ a { color: inherit; }
   border: 0.5px solid var(--ivory);
   border-radius: 1px;
   font-family: var(--f-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--fs));
   font-weight: 400;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -609,7 +612,7 @@ a { color: inherit; }
 .page-title {
   margin: 8px 0 28px;
   font-family: var(--f-display);
-  font-size: 14px;
+  font-size: calc(14px * var(--fs));
   font-weight: 500;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -629,7 +632,7 @@ a { color: inherit; }
   flex: 1 1 0;
   min-height: 48px;
   font-family: var(--f-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--fs));
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--muted);
@@ -671,18 +674,18 @@ a { color: inherit; }
 .row-name {
   flex: 1 1 auto;
   font-family: var(--f-display);
-  font-size: 13px;
+  font-size: calc(13px * var(--fs));
   font-weight: 500;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--text);
   transition: color 200ms ease;
 }
-.row-name-sm { font-size: 12px; }
+.row-name-sm { font-size: calc(12px * var(--fs)); }
 
 .row-note {
   font-family: var(--f-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--fs));
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--muted);
@@ -701,15 +704,15 @@ a { color: inherit; }
   line-height: 1;
   color: var(--text);
 }
-.num-sm { font-size: 14px; }
-.num-md { font-size: 20px; }
-.num-lg { font-size: 46px; }
+.num-sm { font-size: calc(14px * var(--fs)); }
+.num-md { font-size: calc(20px * var(--fs)); }
+.num-lg { font-size: calc(46px * var(--fs)); }
 .num.is-amber { color: var(--amber); }
 
 .unit,
 .value-none {
   font-family: var(--f-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--fs));
   letter-spacing: 0.08em;
   color: var(--muted);
 }
@@ -739,6 +742,7 @@ a { color: inherit; }
   border-bottom: 0.5px solid var(--rule);
 }
 .big .label { margin-bottom: 14px; }
+.big-streak .value { padding-left: 26px; }   /* il posto di Giallo (16 px) più lo spazio */
 
 .stat-row {
   display: flex;
@@ -824,3 +828,152 @@ a { color: inherit; }
   .viewer-frame.is-animating { transition: none; }
   .screen-page { animation-duration: 150ms; }
 }
+
+/* ---------------------------------------------------------------- barra delle sezioni (js/tabbar.js) */
+
+/* Un'unica pod staccata dai bordi; dentro, la pod ambra «fatta di Giallo» segna la sezione. */
+.tabbar {
+  flex: none;
+  position: relative;
+  display: flex;
+  height: 64px;
+  margin: 4px 16px 14px;
+  padding: 0 8px;
+  border-radius: 32px;
+  background: #0C1830;
+  border: 0.5px solid var(--rule-strong);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+}
+/* mentre si scrive la risposta la barra lascia lo spazio alla tastiera */
+.app.typing .tabbar { display: none; }
+
+.tab-pod,
+.tab-water {
+  position: absolute;
+  top: 7px;
+  height: 48px;
+  border-radius: 24px;
+  pointer-events: none;
+}
+.tab-pod {
+  background: var(--amber);
+  transform-origin: 50% 100%;
+}
+.tab-water { overflow: hidden; }
+.tab-water i { position: absolute; inset: 0; background: var(--amber); }
+.tab-drip {
+  position: absolute;
+  width: 4px;
+  height: 5px;
+  border-radius: 2px 2px 3px 3px;
+  background: var(--amber);
+  pointer-events: none;
+}
+
+.tab {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-family: var(--f-mono);
+  font-size: 10px;               /* fissa: la barra non cambia con la dimensione del testo */
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  transition: color 160ms ease;
+}
+.tab svg { width: 22px; height: 22px; flex: none; }
+.tab.on { color: var(--navy); }
+
+/* le goccioline che schizzano quando Giallo-goccia tocca la barra */
+.p-splash {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--amber);
+}
+
+/* ---------------------------------------------------------------- IMPOSTAZIONI */
+
+.set-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 56px;
+  border-bottom: 0.5px solid var(--rule);
+  text-align: left;
+}
+.set-name {
+  font-family: var(--f-text);
+  font-size: calc(14px * var(--fs));
+  color: var(--text);
+}
+.set-note {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--f-text);
+  font-size: calc(12px * var(--fs));
+  color: var(--muted);
+}
+.set-group { border-top: 0.5px solid var(--rule); }
+.set-row-stack { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px 0 14px; }
+.set-row-stack .segmented button { flex: 1 1 0; }
+.set-row .segmented button { min-height: 40px; padding: 0 12px; letter-spacing: 0.12em; }
+
+/* interruttore */
+.switch {
+  flex: none;
+  position: relative;
+  width: 48px;
+  height: 28px;
+  border-radius: 14px;
+  border: 0.5px solid var(--rule-strong);
+  background: var(--track);
+  transition: background-color 200ms ease, border-color 200ms ease;
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform 200ms var(--ease-out), background-color 200ms ease;
+}
+.switch[aria-checked="true"] { background: rgba(242, 169, 59, 0.22); border-color: var(--amber); }
+.switch[aria-checked="true"]::after { transform: translateX(20px); background: var(--amber); }
+
+/* dimensione del testo: quattro passi e un'anteprima */
+.text-size { margin-top: 2px; }
+.text-size button { font-family: var(--f-display); letter-spacing: 0; }
+.text-size button:nth-child(1) { font-size: 12px; }
+.text-size button:nth-child(2) { font-size: 14px; }
+.text-size button:nth-child(3) { font-size: 17px; }
+.text-size button:nth-child(4) { font-size: 20px; }
+.text-preview {
+  margin: 12px 0 0;
+  padding-bottom: 16px;
+  font-family: var(--f-text);
+  font-size: calc(13px * var(--fs));
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.set-link .chev { color: var(--muted); font-family: var(--f-mono); transition: transform 200ms ease; }
+.set-link[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.credits { padding: 4px 0 16px; border-bottom: 0.5px solid var(--rule); }
+.credits p { margin: 10px 0 0; }
+.set-danger .set-name { color: var(--amber); }
+.set-danger.confirm .set-name { font-weight: 600; }

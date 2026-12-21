@@ -12,7 +12,8 @@ export function freshState() { return defaults(); }
 function defaults() {
   return {
     version: VERSION,
-    settings: { mode: 'options', movement: 'all' },
+    // textSize: s | m | l | xl · scenes (scenette di Giallo a riposo): all | few | off
+    settings: { mode: 'options', movement: 'all', textSize: 'm', sound: true, vibration: true, scenes: 'all' },
     streak: 0,
     record: 0,
     tick: 0,               // contatore globale delle domande
@@ -47,6 +48,15 @@ export function load() {
 export function save(state) {
   if (!persist) return;
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* spazio esaurito o modalità privata */ }
+}
+
+/** Azzera i progressi (streak, record, statistiche, ripasso); restano le impostazioni. */
+export function resetProgress(state) {
+  const fresh = defaults();
+  const keep = { settings: state.settings, lastVisit: state.lastVisit };
+  for (const key of Object.keys(state)) delete state[key];
+  Object.assign(state, fresh, keep);
+  save(state);
 }
 
 function pushCapped(arr, value, max) {

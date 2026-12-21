@@ -1,4 +1,4 @@
-// Schermate ALLENATI e STATISTICHE.
+// Schermate ALLENATI, PROGRESSI (statistiche) e IMPOSTAZIONI.
 import { computeStats } from './stats.js';
 import { save } from './store.js';
 
@@ -18,7 +18,11 @@ function numberEl(value, { size = 'sm', unit = '', amber = false } = {}) {
     wrap.appendChild(el('span', 'value-none', '—'));
     return wrap;
   }
-  wrap.appendChild(el('span', `num num-${size}${amber ? ' is-amber' : ''}`, String(value)));
+  // Doto disegna lo 0 con una barra (sembra un rombo): si mostra la O, tonda e larga uguale,
+  // come lo zero a pallini dello streak. Chi usa la lettura vocale sente il numero vero.
+  const num = el('span', `num num-${size}${amber ? ' is-amber' : ''}`, String(value).replace(/0/g, 'O'));
+  num.setAttribute('aria-label', String(value));
+  wrap.appendChild(num);
   if (unit) wrap.appendChild(el('span', 'unit', unit));
   return wrap;
 }
@@ -46,30 +50,20 @@ function animateBars(root) {
   requestAnimationFrame(() => requestAnimationFrame(go));
 }
 
-// ---------------------------------------------------------------- ALLENATI
+// ---------------------------------------------------------------- MODALITÀ (prima «Allenati»)
 
 export function renderTrain(root, catalog, state, onStart, pallino) {
   const stats = computeStats(catalog, state);
-  let mode = state.settings.mode;
   let movement = state.settings.movement;
+  let mode = state.settings.mode;
 
   root.innerHTML = '';
   const scroll = el('div', 'page-scroll');
-  scroll.appendChild(el('h1', 'page-title', 'Allenati'));
+  scroll.appendChild(el('h1', 'page-title', 'Modalità'));
 
-  // Modalità
-  scroll.appendChild(el('p', 'label', 'Modalità'));
-  const seg = el('div', 'segmented');
-  seg.setAttribute('role', 'group');
-  const modes = [['options', 'Opzioni'], ['written', 'Scritta']];
-  const segButtons = modes.map(([value, label]) => {
-    const b = el('button', '', label);
-    b.type = 'button';
-    b.addEventListener('click', () => { mode = value; refresh(); });
-    seg.appendChild(b);
-    return [value, b];
-  });
-  scroll.appendChild(seg);
+  // Come rispondere
+  scroll.appendChild(el('p', 'label', 'Rispondi'));
+  scroll.appendChild(choices([['options', 'Opzioni'], ['written', 'Scritta']], mode, (v) => { mode = v; }));
 
   // Stile
   scroll.appendChild(el('p', 'label label-section', 'Stile'));
@@ -105,7 +99,6 @@ export function renderTrain(root, catalog, state, onStart, pallino) {
   root.appendChild(footer);
 
   function refresh() {
-    segButtons.forEach(([value, b]) => b.setAttribute('aria-pressed', String(value === mode)));
     let selected = null;
     rows.forEach(([id, b]) => {
       b.classList.toggle('is-selected', id === movement);
@@ -133,12 +126,12 @@ export function renderStats(root, catalog, state, pallino) {
   const s = computeStats(catalog, state);
   root.innerHTML = '';
   const scroll = el('div', 'page-scroll');
-  scroll.appendChild(el('h1', 'page-title', 'Statistiche'));
+  scroll.appendChild(el('h1', 'page-title', 'Progressi'));
 
   // Due numeri grandi
   const big = el('div', 'big-row');
   const bigCell = (label, value, amber) => {
-    const c = el('div', 'big');
+    const c = el('div', amber ? 'big big-streak' : 'big');
     c.appendChild(el('p', 'label', label));
     c.appendChild(numberEl(value, { size: 'lg', amber }));
     big.appendChild(c);
@@ -183,7 +176,8 @@ export function renderStats(root, catalog, state, pallino) {
 
   // Il pallino si posa accanto al numero grande dello streak, come il suo pallino in alto;
   // se dall'ultima visita il record è salito, lo dice.
-  const streakNum = big.querySelector('.num');
+  // Giallo si siede dentro la pagina, nel posto lasciato a sinistra del numero (come in alto).
+  const streakNum = big.querySelector('.big-streak .value');
   if (pallino && streakNum) {
     const beaten = state.record > (state.recordSeen || 0);
     if (beaten) { state.recordSeen = state.record; save(state); }
@@ -191,7 +185,155 @@ export function renderStats(root, catalog, state, pallino) {
       clip: scroll,
       rs: 1.5,
       word: beaten ? 'RECORD!' : null,
-      pt: (_, r) => ({ x: r.left - 14, y: r.top + r.height * 0.46 }),
+      pt: (_, r) => ({ x: r.left + 9, y: r.top + r.height * 0.46 }),
     });
   }
+}
+
+// ---------------------------------------------------------------- IMPOSTAZIONI
+
+export const TEXT_SIZES = { s: 0.9, m: 1, l: 1.15, xl: 1.3 };
+
+/** Una riga di scelte (segmented): restituisce la funzione che la ridisegna. */
+function choices(options, current, onPick, className = '') {
+  const seg = el('div', `segmented ${className}`.trim());
+  seg.setAttribute('role', 'group');
+  const buttons = options.map(([value, label, aria]) => {
+    const b = el('button', '', label);
+    b.type = 'button';
+    if (aria) b.setAttribute('aria-label', aria);
+    b.addEventListener('click', () => { onPick(value); paint(value); });
+    seg.appendChild(b);
+    return [value, b];
+  });
+  const paint = (v) => buttons.forEach(([value, b]) => b.setAttribute('aria-pressed', String(value === v)));
+  paint(current);
+  return seg;
+}
+
+function switchRow(name, note, value, onToggle) {
+  const row = el('div', 'set-row');
+  const text = el('span');
+  text.appendChild(el('span', 'set-name', name));
+  if (note) text.appendChild(el('span', 'set-note', note));
+  const sw = el('button', 'switch');
+  sw.type = 'button';
+  sw.setAttribute('role', 'switch');
+  sw.setAttribute('aria-label', name);
+  sw.setAttribute('aria-checked', String(value));
+  sw.addEventListener('click', () => {
+    const on = sw.getAttribute('aria-checked') !== 'true';
+    sw.setAttribute('aria-checked', String(on));
+    onToggle(on);
+  });
+  row.append(text, sw);
+  return row;
+}
+
+/** Nome (e nota) sopra, scelte a tutta larghezza sotto. */
+function choiceRow(name, note, seg) {
+  const row = el('div', 'set-row set-row-stack');
+  const text = el('span');
+  text.appendChild(el('span', 'set-name', name));
+  if (note) text.appendChild(el('span', 'set-note', note));
+  row.append(text, seg);
+  return row;
+}
+
+/**
+ * onChange(chiave) dopo ogni modifica (già salvata in state.settings);
+ * onReset() dopo che i progressi sono stati azzerati (con doppia conferma).
+ */
+export function renderSettings(root, catalog, state, { onChange, onReset, version }) {
+  const set = (key, value) => { state.settings[key] = value; save(state); onChange(key); };
+  root.innerHTML = '';
+  const scroll = el('div', 'page-scroll');
+  scroll.appendChild(el('h1', 'page-title', 'Impostazioni'));
+
+  // Testo
+  scroll.appendChild(el('p', 'label', 'Dimensione del testo'));
+  scroll.appendChild(choices(
+    [['s', 'A', 'Piccolo'], ['m', 'A', 'Normale'], ['l', 'A', 'Grande'], ['xl', 'A', 'Molto grande']],
+    state.settings.textSize, (v) => set('textSize', v), 'text-size',
+  ));
+  scroll.appendChild(el('p', 'text-preview', 'Così appaiono le scritte dell’app: le risposte, la scheda del dipinto, le statistiche.'));
+
+  // Suoni e vibrazione
+  scroll.appendChild(el('p', 'label label-section', 'Suoni e vibrazione'));
+  const g1 = el('div', 'set-group');
+  g1.appendChild(switchRow('Suoni', 'Dopo ogni risposta', state.settings.sound !== false, (on) => set('sound', on)));
+  g1.appendChild(switchRow('Vibrazione', 'Quando sbagli', state.settings.vibration !== false, (on) => set('vibration', on)));
+  scroll.appendChild(g1);
+
+  // Gioco
+  scroll.appendChild(el('p', 'label label-section', 'Giallo'));
+  const g2 = el('div', 'set-group');
+  g2.appendChild(choiceRow('Scenette di Giallo', 'Quando non tocchi lo schermo', choices(
+    [['all', 'Spesso'], ['few', 'Di rado'], ['off', 'Mai']], state.settings.scenes || 'all', (v) => set('scenes', v),
+  )));
+  scroll.appendChild(g2);
+
+  // Altro
+  scroll.appendChild(el('p', 'label label-section', 'Altro'));
+  const g3 = el('div', 'set-group');
+  const info = el('button', 'set-row set-link');
+  info.type = 'button';
+  info.setAttribute('aria-expanded', 'false');
+  info.append(el('span', 'set-name', 'Informazioni e crediti'), el('span', 'chev', '›'));
+  const credits = el('div', 'credits');
+  credits.hidden = true;
+  const bySource = {};
+  for (const w of catalog.works) {
+    const s = (w.image && w.image.source) || 'Altro';
+    bySource[s] = (bySource[s] || 0) + 1;
+  }
+  const sources = Object.entries(bySource).sort((a, b) => b[1] - a[1]).map(([s, n]) => `${s} (${n})`).join(', ');
+  credits.append(
+    el('p', 'prose', `Quiz Arte · ${catalog.works.length} dipinti di ${catalog.artists.length} artisti, ${catalog.movements.length} movimenti.`),
+    el('p', 'prose', `Immagini da: ${sources}. Le opere ancora protette non sono incluse nell’app: il telefono le scarica e le tiene solo per uso personale.`),
+    el('p', 'prose', 'I progressi restano solo su questo telefono.'),
+  );
+  const ver = el('p', 'card-meta', 'Versione …');
+  credits.appendChild(ver);
+  Promise.resolve(version).then((v) => { ver.textContent = `Versione ${v || '—'}`; });
+  info.addEventListener('click', () => {
+    const open = credits.hidden;
+    credits.hidden = !open;
+    info.setAttribute('aria-expanded', String(open));
+  });
+  g3.append(info, credits);
+
+  // Azzera: il primo tocco chiede conferma, il secondo (entro 4 s) azzera davvero
+  const reset = el('button', 'set-row set-danger');
+  reset.type = 'button';
+  const resetName = el('span', 'set-name', 'Azzera progressi');
+  const resetNote = el('span', 'set-note', 'Streak, record e statistiche');
+  const resetText = el('span');
+  resetText.append(resetName, resetNote);
+  reset.appendChild(resetText);
+  let armed = null;
+  reset.addEventListener('click', () => {
+    if (!armed) {
+      reset.classList.add('confirm');
+      resetName.textContent = 'Tocca di nuovo per azzerare';
+      resetNote.textContent = 'Non si può annullare';
+      armed = setTimeout(() => {
+        armed = null;
+        reset.classList.remove('confirm');
+        resetName.textContent = 'Azzera progressi';
+        resetNote.textContent = 'Streak, record e statistiche';
+      }, 4000);
+      return;
+    }
+    clearTimeout(armed);
+    armed = null;
+    reset.classList.remove('confirm');
+    resetName.textContent = 'Progressi azzerati';
+    resetNote.textContent = 'Si riparte da zero';
+    onReset();
+  });
+  g3.appendChild(reset);
+  scroll.appendChild(g3);
+
+  root.appendChild(scroll);
 }

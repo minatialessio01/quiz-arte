@@ -1,9 +1,11 @@
 // Avvio dell'app.
-import { load, save, requestPersistence, migrateToCatalog } from './store.js';
+import { load, save, requestPersistence, migrateToCatalog, resetProgress } from './store.js';
 import { createQuiz } from './quiz.js';
 import { createDotNumber } from './dotnum.js';
 import { createPallino } from './pallino.js';
-import { renderTrain, renderStats } from './screens.js';
+import { renderTrain, renderStats, renderSettings, TEXT_SIZES } from './screens.js';
+import { createTabbar } from './tabbar.js';
+import { useSettings } from './feedback.js';
 import { createViewer } from './viewer.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -97,6 +99,8 @@ async function main() {
   };
 
   const state = load();
+  useSettings(state.settings);
+  applyTextSize(state);
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   // Il pallino ambra: un solo personaggio, che ha casa accanto allo streak.
   const pallino = createPallino({ home: $('.streak-home'), number: els.streakNum, reducedMotion });
@@ -132,8 +136,13 @@ async function main() {
   await quiz.ready;
   const router = setupRouter({ catalog, state, els, quiz, pallino });
 
-  // Gesti a riposo solo nel quiz, con la vista a tutto schermo chiusa.
-  pallino.startIdle(() => router.route() === 'quiz' && !viewer.isOpen());
+  // Mentre si scrive la risposta la barra delle sezioni sparisce e lascia spazio alla tastiera.
+  const app = $('.app');
+  els.input.addEventListener('focus', () => app.classList.add('typing'));
+  els.input.addEventListener('blur', () => app.classList.remove('typing'));
+
+  // Gesti a riposo solo nel quiz, con la vista a tutto schermo chiusa, quanto spesso dice Impostazioni.
+  pallino.startIdle(() => router.route() === 'quiz' && !viewer.isOpen(), () => state.settings.scenes || 'all');
   greet(state, pallino);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { state.lastVisit = Date.now(); save(state); } else greet(state, pallino);
@@ -142,6 +151,19 @@ async function main() {
   if (new URLSearchParams(location.search).has('prova')) {
     import('../tools/prova.js').then((m) => m.mountProva({ state, els, quiz, pallino }));
   }
+}
+
+/** Dimensione del testo scelta in Impostazioni: tutte le scritte usano calc(… * var(--fs)). */
+function applyTextSize(state) {
+  document.documentElement.style.setProperty('--fs', String(TEXT_SIZES[state.settings.textSize] || 1));
+}
+
+/** La versione dell'app è quella del service worker (sw.js, aggiornata a ogni pubblicazione). */
+function appVersion() {
+  return fetch('sw.js', { cache: 'no-cache' })
+    .then((r) => r.text())
+    .then((t) => (t.match(/const VERSION = '([^']+)'/) || [])[1] || null)
+    .catch(() => null);
 }
 
 /** Primo avvio della giornata, o ritorno dopo più di 12 ore: il pallino saluta. */
@@ -155,28 +177,30 @@ function greet(state, pallino) {
 }
 
 // ---------------------------------------------------------------- navigazione
-// #allenati e #statistiche sono voci della cronologia: il gesto «indietro» torna al quiz.
+// Quattro sezioni nella barra in basso. #modalita, #statistiche e #impostazioni sono voci della
+// cronologia: il gesto «indietro» torna al quiz. Ogni cambio passa da Giallo (pallino.nav), che
+// cade come una goccia sulla scheda e ne colora la pod.
 
 function setupRouter({ catalog, state, els, quiz, pallino }) {
-  const screens = { quiz: els.screen, train: $('#screenTrain'), stats: $('#screenStats') };
+  const screens = { quiz: els.screen, train: $('#screenTrain'), stats: $('#screenStats'), settings: $('#screenSettings') };
+  const HASH = { train: '#modalita', stats: '#statistiche', settings: '#impostazioni' };
   let currentRoute = null;
   let pushedFromQuiz = false;
   let pendingRestart = false;
+  let version = null;
 
-  const routeOf = () => {
-    if (location.hash === '#allenati') return 'train';
-    if (location.hash === '#statistiche') return 'stats';
-    return 'quiz';
-  };
+  const tabbar = createTabbar($('#tabbar'), { reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)'), onSelect: (r) => go(r) });
+
+  const routeOf = () => Object.keys(HASH).find((r) => HASH[r] === location.hash) || 'quiz';
 
   function go(route) {
-    const hash = route === 'train' ? '#allenati' : route === 'stats' ? '#statistiche' : '';
+    if (route === currentRoute) return;
     if (route === 'quiz') { back(); return; }
     if (currentRoute === 'quiz') {
       pushedFromQuiz = true;
-      location.hash = hash;
+      location.hash = HASH[route];
     } else {
-      location.replace(hash);
+      location.replace(HASH[route]);
     }
   }
 
@@ -194,40 +218,55 @@ function setupRouter({ catalog, state, els, quiz, pallino }) {
     const route = routeOf();
     if (route === currentRoute) return;
     if (currentRoute === 'quiz') quiz.onHide();
+    const first = currentRoute === null;
     currentRoute = route;
 
+    // prima Giallo parte verso la barra; le schermate gli dicono poi dove posarsi (perch / goHome)
+    if (first) tabbar.set(route); else pallino.nav(tabbar.tab(route), tabbar);
+
     for (const [name, node] of Object.entries(screens)) node.hidden = name !== route;
-    const onQuiz = route === 'quiz';
-    els.modeLabel.textContent = onQuiz ? modeLabelText(state, catalog) : '‹ Quiz';
-    els.modeLabel.setAttribute('aria-label', onQuiz ? 'Apri Allenati' : 'Torna al quiz');
+    els.modeLabel.textContent = modeLabelText(state, catalog);
 
     if (route === 'train') renderTrain(screens.train, catalog, state, onStart, pallino);
     if (route === 'stats') renderStats(screens.stats, catalog, state, pallino);
-    if (onQuiz) pallino.goHome();
-    if (onQuiz) {
+    if (route === 'settings') {
+      if (!version) version = appVersion();
+      renderSettings(screens.settings, catalog, state, { onChange, onReset, version });
+    }
+    if (route === 'quiz') {
+      pallino.goHome();
       if (pendingRestart) { pendingRestart = false; quiz.restart(); } else quiz.onShow();
     }
   }
 
   function onStart({ mode, movement }) {
-    const changed = mode !== state.settings.mode || movement !== state.settings.movement;
+    if (mode !== state.settings.mode) pendingRestart = true;
     state.settings.mode = mode;
+    if (movement !== state.settings.movement) pendingRestart = true;
     state.settings.movement = movement;
     save(state);
-    pendingRestart = changed;
-    back();
+    go('quiz');
   }
 
-  els.modeLabel.addEventListener('click', () => {
-    if (currentRoute === 'quiz') go('train'); else back();
-  });
-  $('#streak').addEventListener('click', () => {
-    if (currentRoute === 'stats') back(); else go('stats');
-  });
+  function onChange(key) {
+    if (key === 'textSize') applyTextSize(state);
+    if (key === 'mode') pendingRestart = true;
+    els.modeLabel.textContent = modeLabelText(state, catalog);
+  }
+
+  function onReset() {
+    resetProgress(state);
+    els.streak.set(0, { animate: false });
+    pendingRestart = true;
+  }
+
+  // scorciatoie in alto: lo stile apre MODALITÀ, lo streak i PROGRESSI
+  els.modeLabel.addEventListener('click', () => go('train'));
+  $('#streak').addEventListener('click', () => go('stats'));
   window.addEventListener('hashchange', render);
 
   render();
-  return { route: () => currentRoute };
+  return { route: () => currentRoute, go };
 }
 
 main();

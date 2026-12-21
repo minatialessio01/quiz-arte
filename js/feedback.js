@@ -2,6 +2,9 @@
 // una vibrazione brevissima. I suoni sono sintetizzati (nessun file da scaricare).
 
 let ctx = null;
+// Le scelte di Impostazioni (suoni, vibrazione): si legge l'oggetto vivo state.settings.
+let prefs = { sound: true, vibration: true };
+export function useSettings(settings) { prefs = settings; }
 
 function audio() {
   if (!ctx) {
@@ -33,6 +36,7 @@ function note(ac, freq, start, { gain = 0.05, decay = 0.5, type = 'sine' } = {})
 }
 
 export function playCorrect() {
+  if (prefs.sound === false) return;
   const ac = audio();
   if (!ac) return;
   const t = ac.currentTime + 0.01;
@@ -41,6 +45,7 @@ export function playCorrect() {
 }
 
 export function playWrong() {
+  if (prefs.sound === false) return;
   const ac = audio();
   if (!ac) return;
   const t = ac.currentTime + 0.01;
@@ -67,6 +72,7 @@ function iosHaptic() {
 }
 
 export function vibrateWrong() {
+  if (prefs.vibration === false) return;
   if (navigator.vibrate) navigator.vibrate(18);
   else iosHaptic();
 }

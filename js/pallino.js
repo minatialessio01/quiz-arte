@@ -7,7 +7,7 @@
 // nella barra in alto; altrove può posarsi (ALLENATI, STATISTICHE) o fare una visita (una risposta).
 // Ogni movimento è un «atto»: uno alla volta; settle() chiude subito quello in corso.
 
-const SIZE = 8;               // Giallo è un po' più grande dei pallini del numero
+const SIZE = 11;              // Giallo è ben più grande dei pallini del numero (anche in CSS: .pallino, .streak-home)
 const CANCEL = Symbol('annullato');
 const HOME = { kind: 'home' };
 const MARK_SCALE = 14 / 16;     // il segno è disegnato in 16×16 e mostrato a 14 px
@@ -41,6 +41,8 @@ export function createPallino({ home, number, reducedMotion }) {
   let base = { x: -99, y: -99 };
   let act = null;
   const settleHooks = [];
+  // Cambio di sezione in corso (api.nav): il posto finale arriva dopo, con perch() o goHome().
+  const trip = { active: false, dest: null, dissolvedIn: null, replacing: false };
 
   // ------------------------------------------------------------ posizione
 
@@ -212,6 +214,66 @@ export function createPallino({ home, number, reducedMotion }) {
     return done(tok, a).then(() => done(tok, body([
       { t: 0, sx: 1 / land, sy: land }, { t: 90, sx: 0.94, sy: 1.06, easing: 'ease-out' }, { t: 160 },
     ], 160)));
+  }
+
+  // ------------------------------------------------------------ la goccia (cambio di sezione)
+
+  /**
+   * Giallo diventa una goccia e va nel nuovo posto: si stacca con un saltello, la punta si forma
+   * dalla parte opposta al moto e la goccia si allunga con la velocità. Dall'alto cade accelerando
+   * (gravità); dentro la barra fa un arco basso. Il posto cambia subito (FLIP).
+   */
+  function dropTo(tok, newMode, from) {
+    el.getAnimations().forEach((a) => a.cancel());
+    mode = newMode;
+    setRestScale(1);
+    sync();
+    const to = { ...base };
+    const fall = from.y < to.y - 80;
+    const dist = Math.hypot(to.x - from.x, to.y - from.y);
+    const dur = fall ? Math.max(420, Math.min(640, 300 + dist * 0.45)) : 420;
+    const N = 28;
+    const pts = [];
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      if (fall) pts.push([from.x + (to.x - from.x) * (1 - (1 - t) ** 2), from.y + (to.y - from.y) * t * t - 80 * t * (1 - t) ** 3]);
+      else pts.push([from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t - 120 * t * (1 - t)]);
+    }
+    const shape = [];
+    const skin = [];
+    pts.forEach(([x, y], i) => {
+      const t = i / N;
+      const a = pts[Math.max(0, i - 1)];
+      const b = pts[Math.min(N, i + 1)];
+      const vx = b[0] - a[0];
+      const vy = b[1] - a[1];
+      const m = Math.min(1, Math.max(0, (t - 0.1) / 0.2));                 // quanto è già goccia
+      const phi = (Math.atan2(vx, vy) * 180) / Math.PI;                    // 0 = cade dritto
+      const sy = 1 + m * Math.min(0.7, Math.hypot(vx, vy) / (fall ? 70 : 30));
+      const sx = 1 - (sy - 1) * 0.3;
+      shape.push({ transform: `translate(${(x - to.x).toFixed(1)}px, ${(y - to.y).toFixed(1)}px) rotate(${(-phi * m).toFixed(1)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)}) rotate(45deg)` });
+      skin.push({ borderRadius: `${(50 * (1 - m)).toFixed(1)}% 50% 50% 50%` });
+    });
+    const a1 = el.animate(shape, { duration: dur, easing: 'linear' });
+    const a2 = bodyEl.animate(skin, { duration: dur, easing: 'linear' });
+    return Promise.all([done(tok, a1), done(tok, a2)]);
+  }
+
+  /** Due goccioline che schizzano dove la goccia tocca la barra. */
+  function splash(at) {
+    [-1, 1].forEach((s) => {
+      const d = document.createElement('span');
+      d.className = 'p-splash';
+      layer.appendChild(d);
+      const tx = (x, y) => `translate(${at.x - 2 + x}px, ${at.y - 2 + y}px)`;
+      const a = d.animate([
+        { transform: tx(0, 0), opacity: 1 },
+        { transform: tx(s * 9, -9), opacity: 1, offset: 0.5 },
+        { transform: tx(s * 15, -2), opacity: 0 },
+      ], { duration: 300, easing: 'ease-out', fill: 'forwards' });
+      a.onfinish = () => d.remove();
+      a.oncancel = () => d.remove();
+    });
   }
 
   /** Una parola che esce dal pallino, sale e svanisce. Sta sempre dentro lo schermo. */
@@ -432,9 +494,11 @@ export function createPallino({ home, number, reducedMotion }) {
     pt: () => {
       const b = frameBox(f);
       const th = frameAngle(f);
-      const d = SIZE + 2 + u * (b.width - 2 * (SIZE + 2));
+      // distanza (con segno) dal chiodo, al centro del lato superiore
+      const d = (u - 0.5) * (b.width - 2 * (SIZE + 2));
       const r = SIZE / 2 + 0.5;
-      return { x: b.left + d * Math.cos(th) + r * Math.sin(th), y: b.top + d * Math.sin(th) - r * Math.cos(th) };
+      const cx = b.left + b.width / 2;
+      return { x: cx + d * Math.cos(th) + r * Math.sin(th), y: b.top + d * Math.sin(th) - r * Math.cos(th) };
     },
   });
 
@@ -455,29 +519,37 @@ export function createPallino({ home, number, reducedMotion }) {
       const f = currentFrame();
       if (!f) return;
       const b = frameBox(f);
-      // inclinazione massima: il lato sinistro, ruotando, si sposta verso sinistra di altezza × seno
-      const room = Math.max(0, b.left - 6);
-      const max = Math.min(2.6, (Math.asin(Math.min(1, room / Math.max(1, b.height))) * 180) / Math.PI);
+      const screen = f.closest('.screen-quiz');
+      const scrolling = Boolean(screen && screen.classList.contains('is-card'));   // con la scheda la schermata scorre
+      // Inclinazione massima, perché niente venga tagliato: l'angolo che sale si alza di
+      // metà larghezza × seno, gli angoli in basso si spostano di lato di altezza × seno.
+      const sTop = screen ? screen.getBoundingClientRect().top : 0;
+      const roomUp = scrolling ? b.top - sTop - 1 : b.top - 48;    // fuori dalla scheda può salire fin sotto la scritta in alto
+      const roomSide = b.left - 6;
+      const deg = (s) => (Math.asin(Math.max(0, Math.min(1, s))) * 180) / Math.PI;
+      const max = Math.min(2.6, deg(roomUp / (b.width / 2)), deg(roomSide / Math.max(1, b.height)));
       if (max < 0.6) return;
       const k = max / 2.6;
-      f.style.transformOrigin = '0 0';
+      f.style.transformOrigin = '50% 0';   // il quadro è appeso a un chiodo al centro del lato superiore
+      if (screen && !scrolling) screen.classList.add('tilting');
       tok.finals.push(() => {
         f.getAnimations().filter((a) => a.effect && a.effect.getKeyframes().some((x) => String(x.transform || '').includes('rotate'))).forEach((a) => a.cancel());
         f.style.transformOrigin = '';
+        if (screen) screen.classList.remove('tilting');
       });
       await travel(tok, onTop(f, 1), { hops: 1, dur: 380, h: 26 });
-      await done(tok, tilt(f, [0, 2.6, 1.4, 2.2, 1.9].map((d) => d * k), 650));     // il suo peso fa scendere il lato destro
+      await done(tok, tilt(f, [0, 2.6, 1.4, 2.2, 1.9].map((d) => d * k), 650));     // il suo peso fa ruotare il quadro sul chiodo
       await sleep(tok, 200);
-      await done(tok, body([                                          // guarda verso l'altro angolo
+      await done(tok, body([                                          // guarda verso il chiodo
         { t: 0 }, { t: 160, x: -1.5, rot: -24, sx: 0.86, sy: 1.16, easing: 'ease-in-out' },
         { t: 560, x: -1.5, rot: -24, sx: 0.86, sy: 1.16, easing: 'ease-in-out' }, { t: 700 },
       ], 700));
-      // tre passetti verso sinistra: più si avvicina al perno, più il quadro si raddrizza
-      const walk = travel(tok, onTop(f, 0), { hops: 3, dur: 230, h: 9 });
-      tilt(f, [1.9 * k, 0], 690, 'cubic-bezier(.45,0,.55,1)');
+      // due passetti fino al chiodo: più gli si avvicina, meno pesa da un lato e il quadro si raddrizza
+      const walk = travel(tok, onTop(f, 0.5), { hops: 2, dur: 260, h: 9 });
+      tilt(f, [1.9 * k, 0], 520, 'cubic-bezier(.45,0,.55,1)');
       await walk;
-      await done(tok, tilt(f, [0, 0.5 * k, 0, 0.15 * k, 0], 520, 'ease-out'));   // piccolo rimbalzo e poi fermo
-      await done(tok, hopInPlace(1, 6, 220));                        // soddisfatto
+      await done(tok, tilt(f, [0, -0.6 * k, 0.3 * k, -0.12 * k, 0], 700, 'ease-out'));   // oscilla sul chiodo e si ferma
+      await done(tok, hopInPlace(1, 6, 220));                        // soddisfatto, proprio sopra il chiodo
       await travel(tok, HOME, { hops: 2, dur: 320, h: 24 });
     },
 
@@ -643,6 +715,7 @@ export function createPallino({ home, number, reducedMotion }) {
      */
     perch(target, { pt, clip = null, rs = 1, word = null } = {}) {
       const m = { kind: 'perch', el: target, pt, clip };
+      if (trip.active) { trip.dest = { mode: m, rs, word }; return Promise.resolve(); }   // ci va dopo essere passato dalla barra
       if (reduced()) {
         settle();
         mode = m; setRestScale(rs); sync();
@@ -656,8 +729,64 @@ export function createPallino({ home, number, reducedMotion }) {
       }, NAV);
     },
 
+    /**
+     * Cambio di sezione. Giallo diventa una goccia, cade sulla scheda `tab` della barra e la colora
+     * (bar.color) mentre la pod vecchia scola (bar.drain); poi ne esce e va al posto che la nuova
+     * schermata gli indica con perch() o goHome() (chiamati subito dopo). Senza un posto (Opzioni)
+     * resta seduto sulla pod. Se si cambia di nuovo sezione mentre è ancora in basso, riparte come
+     * goccia da dove si trova, o dalla pod in cui si è appena sciolto.
+     */
+    nav(tab, bar) {
+      if (reduced()) { settle(); bar.set(tab.dataset.route); return; }
+      const start = trip.dissolvedIn ? bar.center(trip.dissolvedIn) : visualPos();
+      trip.replacing = true;            // l'atto che sta per chiudersi non deve sistemare la barra
+      const seat = { kind: 'perch', el: tab, pt: () => bar.seat(tab, SIZE) };
+      run(async (tok) => {
+        trip.replacing = false;
+        trip.active = true;
+        trip.dest = null;
+        tok.finals.push((cancelled) => {
+          el.style.opacity = '';
+          trip.dissolvedIn = null;
+          trip.active = false;
+          layer.querySelectorAll('.p-splash').forEach((s) => s.remove());
+          if (!cancelled) return;
+          if (!trip.replacing) {        // interrotto da altro: tutto subito al suo posto
+            bar.finish(tab);
+            const d = trip.dest;
+            mode = d ? d.mode : seat;
+            setRestScale(d ? d.rs : 1);
+            sync();
+          }
+        });
+        bar.drain();
+        const land = bar.impact(tab);
+        await dropTo(tok, { kind: 'visit', el: tab, pt: () => bar.impact(tab) }, start);
+        // tocca la barra: si scioglie e la pod si colora partendo da lì
+        el.style.opacity = '0';
+        trip.dissolvedIn = tab;
+        splash(land);
+        await guard(tok, bar.color(tab, land));
+        await sleep(tok, trip.dest ? 160 : 60);
+        // ne esce dall'alto, di nuovo tondo
+        mode = { kind: 'visit', el: tab, pt: () => bar.center(tab) };
+        sync();
+        el.style.opacity = '';
+        trip.dissolvedIn = null;
+        bar.press();
+        await travel(tok, seat, { hops: 1, dur: 220, h: 10 });
+        trip.active = false;
+        const d = trip.dest;
+        if (!d) return;               // nessun posto nella schermata: resta sulla barra
+        await sleep(tok, 100);
+        await travel(tok, d.mode, { hops: 1, dur: 460, h: 44, rs: d.rs });
+        if (d.word) await reactions.word(tok, d.word);
+      }, NAV);
+    },
+
     /** Torna a casa (con un balzo) da dove si trova. */
     goHome() {
+      if (trip.active) { trip.dest = { mode: HOME, rs: 1, word: null }; return Promise.resolve(); }
       if (mode.kind === 'home') return Promise.resolve();
       if (reduced()) { settle(); mode = HOME; setRestScale(1); sync(); return Promise.resolve(); }
       return run((tok) => travel(tok, HOME, { hops: 2, dur: 320, h: 28 }), NAV);
@@ -719,8 +848,11 @@ export function createPallino({ home, number, reducedMotion }) {
     },
     scenes: Object.keys(scenes),
 
-    /** Gesti a riposo dopo un po' che non si tocca nulla; canIdle() dice se è il momento. */
-    startIdle(canIdle) {
+    /**
+     * Gesti a riposo dopo un po' che non si tocca nulla; canIdle() dice se è il momento.
+     * pace() viene da Impostazioni: 'all' (spesso), 'few' (di rado) o 'off'.
+     */
+    startIdle(canIdle, pace = () => 'all') {
       let lastInput = Date.now();
       let lastIdle = 0;
       const touch = () => { lastInput = Date.now(); };
@@ -728,7 +860,11 @@ export function createPallino({ home, number, reducedMotion }) {
       document.addEventListener('keydown', touch, true);
       setInterval(() => {
         const now = Date.now();
-        if (now - lastInput < IDLE_AFTER || now - lastIdle < IDLE_EVERY) return;
+        const p = pace();
+        if (p === 'off') return;
+        const after = p === 'few' ? 40000 : IDLE_AFTER;
+        const every = p === 'few' ? 90000 : IDLE_EVERY;
+        if (now - lastInput < after || now - lastIdle < every) return;
         if (document.hidden || !canIdle()) return;
         if (document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
         lastIdle = now;

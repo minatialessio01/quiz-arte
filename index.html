@@ -48,10 +48,23 @@
       <button class="btn" id="continueBtn" type="button">Continua</button>
     </div>
 
-    <section class="screen screen-page screen-train" id="screenTrain" hidden aria-label="Allenati"></section>
-    <section class="screen screen-page screen-stats" id="screenStats" hidden aria-label="Statistiche"></section>
+    <section class="screen screen-page screen-train" id="screenTrain" hidden aria-label="Modalità"></section>
+    <section class="screen screen-page screen-stats" id="screenStats" hidden aria-label="Progressi"></section>
+    <section class="screen screen-page screen-settings" id="screenSettings" hidden aria-label="Impostazioni"></section>
 
     <p class="boot-error" id="bootError" hidden>Impossibile caricare il catalogo.</p>
+
+    <nav class="tabbar" id="tabbar" aria-label="Sezioni">
+      <span class="tab-pod" aria-hidden="true"></span>
+      <button class="tab" type="button" data-route="quiz">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="3" width="16" height="18"/><rect x="7" y="6" width="10" height="9"/></svg>Quiz</button>
+      <button class="tab" type="button" data-route="train">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.3-1-1.6-1-2.6 0-.9.7-1.5 1.7-1.5H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg>Modalità</button>
+      <button class="tab" type="button" data-route="stats">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Progressi</button>
+      <button class="tab" type="button" data-route="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>Opzioni</button>
+    </nav>
   </div>
 </body>
 </html>
