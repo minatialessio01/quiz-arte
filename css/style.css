@@ -57,6 +57,8 @@ button {
 
 a { color: inherit; }
 
+[hidden] { display: none !important; }
+
 :focus-visible { outline: 1px solid var(--amber); outline-offset: 2px; }
 
 /* ---------------------------------------------------------------- struttura */
@@ -505,6 +507,182 @@ a { color: inherit; }
 }
 .btn:active { background: rgba(233, 230, 221, 0.06); }
 
+/* ---------------------------------------------------------------- ALLENATI e STATISTICHE */
+
+.screen-page {
+  padding-bottom: 20px;
+  animation: fade-in 250ms ease;
+}
+
+.page-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 8px;
+}
+
+.page-footer {
+  flex: none;
+  padding-top: 16px;
+  border-top: 0.5px solid var(--rule);
+}
+.page-footer .btn { margin-top: 0; }
+
+.page-title {
+  margin: 8px 0 28px;
+  font-family: var(--f-display);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.label-section { margin-top: 32px; margin-bottom: 10px; }
+.label-inline { margin: 0; }
+
+/* Interruttore OPZIONI | SCRITTA */
+.segmented {
+  display: flex;
+  border: 0.5px solid var(--rule-strong);
+  border-radius: 1px;
+}
+.segmented button {
+  flex: 1 1 0;
+  min-height: 48px;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+  transition: background-color 200ms ease, color 200ms ease;
+}
+.segmented button + button { border-left: 0.5px solid var(--rule-strong); }
+.segmented button[aria-pressed="true"] {
+  background: var(--ivory);
+  color: var(--navy);
+}
+
+/* Elenco degli stili */
+.style-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 0.5px solid var(--rule);
+}
+
+.style-row {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  padding: 14px 0 14px 14px;
+  text-align: left;
+  border-bottom: 0.5px solid var(--rule);
+  border-left: 1.5px solid transparent;
+  transition: border-color 200ms ease;
+}
+.style-row.is-selected { border-left-color: var(--amber); }
+.style-row.is-selected .row-name { color: var(--amber); }
+
+.row-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.row-name {
+  flex: 1 1 auto;
+  font-family: var(--f-display);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text);
+  transition: color 200ms ease;
+}
+.row-name-sm { font-size: 12px; }
+
+.row-note {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Numeri */
+.value {
+  flex: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.num {
+  font-family: var(--f-num);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text);
+}
+.num-sm { font-size: 14px; }
+.num-md { font-size: 20px; }
+.num-lg { font-size: 46px; }
+.num.is-amber { color: var(--amber); }
+
+.unit,
+.value-none {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+/* Barre di precisione */
+.bar {
+  height: 2px;
+  margin-top: 10px;
+  background: var(--track);
+  overflow: hidden;
+}
+.bar-fill {
+  width: 0;
+  height: 100%;
+  background: var(--ivory);
+  transition: width 600ms var(--ease-out);
+}
+.bar.is-weak .bar-fill { background: var(--amber); }
+.style-row .bar { margin-right: 0; }
+
+/* STATISTICHE */
+.big-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding-bottom: 26px;
+  border-bottom: 0.5px solid var(--rule);
+}
+.big .label { margin-bottom: 14px; }
+
+.stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  border-bottom: 0.5px solid var(--rule);
+}
+.stat-row-last {
+  margin-top: 28px;
+  border-top: 0.5px solid var(--rule);
+}
+
+.mov-list { border-top: 0.5px solid var(--rule); }
+.mov-row {
+  padding: 14px 0;
+  border-bottom: 0.5px solid var(--rule);
+}
+.mov-row.is-weak .row-name { color: var(--amber); }
+
 /* ---------------------------------------------------------------- movimento ridotto */
 
 @media (prefers-reduced-motion: reduce) {
@@ -516,4 +694,6 @@ a { color: inherit; }
   .card { transform: none; transition: opacity 200ms ease; }
   .answer { transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, opacity 150ms ease; }
   .loading-dots i { animation-duration: 2.4s; }
+  .bar-fill { transition: none; }
+  .screen-page { animation-duration: 150ms; }
 }

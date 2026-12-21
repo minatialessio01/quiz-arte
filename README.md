@@ -11,8 +11,9 @@ powershell -ExecutionPolicy Bypass -File tools\serve.ps1
 
 Poi apri http://localhost:8080/ (meglio con la vista «telefono» degli strumenti per sviluppatori del browser).
 
-Finché non c'è la schermata ALLENATI, modalità e stile si scelgono dall'indirizzo (la scelta resta salvata):
-`?modo=scritta`, `?modo=opzioni`, `?stile=impressionismo`, `?stile=tutti`.
+Navigazione: tocco sull'etichetta in alto a sinistra → ALLENATI (modalità e stile, poi INIZIA);
+tocco sullo streak in alto a destra → STATISTICHE. Modalità e stile si possono anche passare
+nell'indirizzo: `?modo=scritta`, `?modo=opzioni`, `?stile=impressionismo`, `?stile=tutti`.
 
 Autotest di confronto scritto, distrattori e ripetizione spaziata: http://localhost:8080/tools/selftest.html
 (lavora su dati finti, i progressi salvati non vengono toccati).

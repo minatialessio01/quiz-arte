@@ -1,6 +1,7 @@
 // Avvio dell'app.
 import { load, save, requestPersistence } from './store.js';
 import { createQuiz } from './quiz.js';
+import { renderTrain, renderStats } from './screens.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -95,7 +96,82 @@ async function main() {
     await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]);
   }
 
-  createQuiz({ catalog, state, els }).start();
+  const quiz = createQuiz({ catalog, state, els });
+  setupRouter({ catalog, state, els, quiz });
+}
+
+// ---------------------------------------------------------------- navigazione
+// #allenati e #statistiche sono voci della cronologia: il gesto «indietro» torna al quiz.
+
+function setupRouter({ catalog, state, els, quiz }) {
+  const screens = { quiz: els.screen, train: $('#screenTrain'), stats: $('#screenStats') };
+  let currentRoute = null;
+  let pushedFromQuiz = false;
+  let pendingRestart = false;
+
+  const routeOf = () => {
+    if (location.hash === '#allenati') return 'train';
+    if (location.hash === '#statistiche') return 'stats';
+    return 'quiz';
+  };
+
+  function go(route) {
+    const hash = route === 'train' ? '#allenati' : route === 'stats' ? '#statistiche' : '';
+    if (route === 'quiz') { back(); return; }
+    if (currentRoute === 'quiz') {
+      pushedFromQuiz = true;
+      location.hash = hash;
+    } else {
+      location.replace(hash);
+    }
+  }
+
+  function back() {
+    if (pushedFromQuiz) {
+      pushedFromQuiz = false;
+      history.back();
+    } else {
+      history.replaceState(null, '', location.pathname + location.search);
+      render();
+    }
+  }
+
+  function render() {
+    const route = routeOf();
+    if (route === currentRoute) return;
+    if (currentRoute === 'quiz') quiz.onHide();
+    currentRoute = route;
+
+    for (const [name, node] of Object.entries(screens)) node.hidden = name !== route;
+    const onQuiz = route === 'quiz';
+    els.modeLabel.textContent = onQuiz ? modeLabelText(state, catalog) : '‹ Quiz';
+    els.modeLabel.setAttribute('aria-label', onQuiz ? 'Apri Allenati' : 'Torna al quiz');
+
+    if (route === 'train') renderTrain(screens.train, catalog, state, onStart);
+    if (route === 'stats') renderStats(screens.stats, catalog, state);
+    if (onQuiz) {
+      if (pendingRestart) { pendingRestart = false; quiz.restart(); } else quiz.onShow();
+    }
+  }
+
+  function onStart({ mode, movement }) {
+    const changed = mode !== state.settings.mode || movement !== state.settings.movement;
+    state.settings.mode = mode;
+    state.settings.movement = movement;
+    save(state);
+    pendingRestart = changed;
+    back();
+  }
+
+  els.modeLabel.addEventListener('click', () => {
+    if (currentRoute === 'quiz') go('train'); else back();
+  });
+  $('#streak').addEventListener('click', () => {
+    if (currentRoute === 'stats') back(); else go('stats');
+  });
+  window.addEventListener('hashchange', render);
+
+  render();
 }
 
 main();

@@ -151,6 +151,7 @@ export function createQuiz({ catalog, state, els }) {
   async function onChoice(btn, chosenId) {
     if (answered) return;
     answered = true;
+    const q = current;
 
     const ok = chosenId === current.artist.id;
     const buttons = [...els.answers.querySelectorAll('.answer')];
@@ -173,7 +174,7 @@ export function createQuiz({ catalog, state, els }) {
       right.classList.add('correct');
       await wait(reducedMotion.matches ? 900 : 1300);
     }
-    showCard();
+    if (current === q) showCard();
   }
 
   function updateSendState() {
@@ -186,6 +187,7 @@ export function createQuiz({ catalog, state, els }) {
     const text = els.input.value.trim();
     if (!text) { els.input.focus(); return; }
     answered = true;
+    const q = current;
 
     const { ok, matched } = judge(text, current.artist, catalog);
     els.input.blur();
@@ -213,7 +215,7 @@ export function createQuiz({ catalog, state, els }) {
       right.classList.add('correct');
       await wait(reducedMotion.matches ? 900 : 1300);
     }
-    showCard();
+    if (current === q) showCard();
   }
 
   function updateStreak(ok) {
@@ -327,5 +329,30 @@ export function createQuiz({ catalog, state, els }) {
   window.addEventListener('resize', onResize);
   if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
 
-  return { start: showQuestion };
+  let started = false;
+
+  return {
+    /** Mostra la prima domanda (solo quando la schermata del quiz è visibile, per misurarla). */
+    start() {
+      if (started) return;
+      started = true;
+      showQuestion();
+    },
+    /** Nuove impostazioni da ALLENATI: si riparte con un dipinto della nuova selezione. */
+    restart() {
+      started = true;
+      upcoming = null;
+      busy = false;
+      showQuestion();
+    },
+    /** La schermata torna visibile: si ricalcola la cornice. */
+    onShow() {
+      if (!started) { this.start(); return; }
+      relayout();
+    },
+    /** Si lascia il quiz: si chiude la tastiera. */
+    onHide() {
+      if (document.activeElement === els.input) els.input.blur();
+    },
+  };
 }
