@@ -101,7 +101,7 @@ async function main() {
   const state = load();
   useSettings(state.settings);
   applyTextSize(state);
-  applyBarBottom(state);
+  markAndroidApp();
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   // Il pallino ambra: un solo personaggio, che ha casa accanto allo streak.
   const pallino = createPallino({ home: $('.streak-home'), number: els.streakNum, reducedMotion });
@@ -175,11 +175,9 @@ function isAndroidApp() {
   return inset === 0;
 }
 
-function applyBarBottom(state) {
-  const app = document.querySelector('.app');
-  app.classList.toggle('android-app', isAndroidApp());
-  const v = state.settings.barBottom ?? 4;
-  document.documentElement.style.setProperty('--bar-bottom', `${v}px`);
+/** La barra in basso scende verso la fascia del gesto (vedi .android-app nello stile). */
+function markAndroidApp() {
+  document.querySelector('.app').classList.toggle('android-app', isAndroidApp());
 }
 
 /** La versione dell'app è quella del service worker (sw.js, aggiornata a ogni pubblicazione). */
@@ -255,7 +253,7 @@ function setupRouter({ catalog, state, els, quiz, pallino }) {
     if (route === 'stats') renderStats(screens.stats, catalog, state, pallino);
     if (route === 'settings') {
       if (!version) version = appVersion();
-      renderSettings(screens.settings, catalog, state, { onChange, onReset, version, barTuning: $('.app').classList.contains('android-app') });
+      renderSettings(screens.settings, catalog, state, { onChange, onReset, version });
     }
     if (route === 'quiz') {
       pallino.goHome();
@@ -274,7 +272,6 @@ function setupRouter({ catalog, state, els, quiz, pallino }) {
 
   function onChange(key) {
     if (key === 'textSize') applyTextSize(state);
-    if (key === 'barBottom') applyBarBottom(state);
     if (key === 'mode') pendingRestart = true;
     els.modeLabel.textContent = modeLabelText(state, catalog);
   }

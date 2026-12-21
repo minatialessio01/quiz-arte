@@ -244,7 +244,7 @@ function choiceRow(name, note, seg) {
  * onChange(chiave) dopo ogni modifica (già salvata in state.settings);
  * onReset() dopo che i progressi sono stati azzerati (con doppia conferma).
  */
-export function renderSettings(root, catalog, state, { onChange, onReset, version, barTuning = false }) {
+export function renderSettings(root, catalog, state, { onChange, onReset, version }) {
   const set = (key, value) => { state.settings[key] = value; save(state); onChange(key); };
   root.innerHTML = '';
   const scroll = el('div', 'page-scroll');
@@ -257,35 +257,6 @@ export function renderSettings(root, catalog, state, { onChange, onReset, versio
     state.settings.textSize, (v) => set('textSize', v), 'text-size',
   ));
   scroll.appendChild(el('p', 'text-preview', 'Così appaiono le scritte dell’app: le risposte, la scheda del dipinto, le statistiche.'));
-
-  // Barra in basso: solo nell'app installata su Android, dove sotto c'è la fascia del gesto «home»
-  if (barTuning) {
-    scroll.appendChild(el('p', 'label label-section', 'Barra in basso'));
-    const row = el('div', 'set-row');
-    const text = el('span');
-    text.append(
-      el('span', 'set-name', 'Distanza dal fondo'),
-      el('span', 'set-note', 'Finché sembra equidistante dai bordi'),
-    );
-    const step = el('div', 'stepper');
-    const minus = el('button', '', '−');
-    const plus = el('button', '', '+');
-    const value = el('span', 'stepper-value');
-    minus.type = plus.type = 'button';
-    minus.setAttribute('aria-label', 'Abbassa la barra');
-    plus.setAttribute('aria-label', 'Alza la barra');
-    let v = state.settings.barBottom ?? 4;
-    const show = () => { value.textContent = String(v); minus.disabled = v <= 0; plus.disabled = v >= 24; };
-    const change = (d) => { v = Math.max(0, Math.min(24, v + d)); show(); set('barBottom', v); };
-    minus.addEventListener('click', () => change(-1));
-    plus.addEventListener('click', () => change(1));
-    show();
-    step.append(minus, value, plus);
-    row.append(text, step);
-    const g0 = el('div', 'set-group');
-    g0.appendChild(row);
-    scroll.appendChild(g0);
-  }
 
   // Suoni e vibrazione
   scroll.appendChild(el('p', 'label label-section', 'Suoni e vibrazione'));
