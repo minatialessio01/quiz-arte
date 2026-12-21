@@ -1,13 +1,15 @@
 ﻿<#
   Genera data/catalog.json e img/works/*.jpg a partire da tools/curated.json.
-  Fonti: Wikidata (metadati), Wikimedia Commons (immagini e licenze).
+  Fonti: Wikidata (metadati), Wikimedia Commons (immagini e licenze), Met Open Access
+  (opere con "met": <objectID>, solo se il Met le dichiara di pubblico dominio).
   Uso (dalla cartella del progetto):
     powershell -ExecutionPolicy Bypass -File tools\build-catalog.ps1          # scarica solo le immagini mancanti
     powershell -ExecutionPolicy Bypass -File tools\build-catalog.ps1 -Force   # riscarica tutte le immagini
-  I campi scritti in curated.json (title, year, technique, museum, commons) vincono su quelli delle API.
+  I campi scritti in curated.json (title, year, technique, museum, movement, commons, met) vincono su quelli delle API.
 #>
 param(
   [switch]$Force,
+  [switch]$NoDownload,      # usa solo le immagini già salvate (le opere senza immagine restano fuori)
   [int]$MaxSide = 1280,
   [int]$Quality = 82
 )
@@ -36,6 +38,19 @@ function Get-Json([string]$url) {
     }
   }
   throw "Richiesta fallita: $url"
+}
+
+# Scarica un file; se Wikimedia risponde «troppe richieste» (429) aspetta e riprova.
+function Save-Download([string]$url, [string]$out) {
+  for ($i = 0; $i -lt 6; $i++) {
+    try { Invoke-WebRequest -Uri $url -UserAgent $ua -OutFile $out -UseBasicParsing -TimeoutSec 120; return }
+    catch {
+      $wait = 15 * [Math]::Pow(2, $i)
+      Write-Host "  (download fallito: $($_.Exception.Message.Split([char]10)[0]) - attendo $wait s)" -ForegroundColor DarkGray
+      Start-Sleep -Seconds $wait
+    }
+  }
+  throw "Download fallito: $url"
 }
 
 # Scarica entità Wikidata a blocchi di 50.
@@ -129,6 +144,15 @@ function Format-Technique($entity, $materials) {
   return $null
 }
 
+# Tecnica del Met (in inglese) in italiano, per i casi comuni.
+function Convert-MetMedium([string]$m) {
+  if (-not $m) { return $null }
+  $map = [ordered]@{ '^oil on canvas$' = 'Olio su tela'; '^oil on wood$' = 'Olio su tavola'; '^oil on (oak|panel)' = 'Olio su tavola';
+    '^tempera on wood' = 'Tempera su tavola'; '^tempera and gold on wood' = 'Tempera e oro su tavola'; '^oil on paper' = 'Olio su carta' }
+  foreach ($k in $map.Keys) { if ($m -match "(?i)$k") { return $map[$k] } }
+  return $m
+}
+
 function Save-ResizedJpeg([string]$src, [string]$dest) {
   $img = [System.Drawing.Image]::FromFile($src)
   try {
@@ -215,35 +239,53 @@ foreach ($w in $curated.works) {
     $cols = @(Get-Claims $e 'P195' | Where-Object { -not ($_.qualifiers -and $_.qualifiers.P582) })
     if ($cols.Count -gt 0) { $museum = Get-Label $linkedEnt[$cols[0].mainsnak.datavalue.value.id] }
   }
+  # Met Open Access: metadati di riserva e immagine CC0.
+  $met = $null
+  if ($w.met) {
+    Start-Sleep -Milliseconds 300
+    $met = Get-Json "https://collectionapi.metmuseum.org/public/collection/v1/objects/$($w.met)"
+    if (-not $met.isPublicDomain -or -not $met.primaryImage) { Warn "Opera $($w.id): il Met non la dà come pubblico dominio con immagine, esclusa"; continue }
+    if (-not $title) { $title = $met.title }
+    if (-not $year) { $year = $met.objectDate }
+    if (-not $technique) { $technique = Convert-MetMedium $met.medium }
+    if (-not $museum) { $museum = 'Metropolitan Museum of Art, New York' }
+  }
   if ($museum) { $museum = $museum.Substring(0,1).ToUpper() + $museum.Substring(1) }
   $movement = $w.movement; if (-not $movement) { $movement = $artist.movement }
   foreach ($pair in @(@('titolo', $title), @('anno', $year), @('tecnica', $technique), @('museo', $museum))) {
     if (-not $pair[1]) { Warn "Opera $($w.id): manca $($pair[0])" }
   }
 
-  # Immagine da Commons.
-  $file = $w.commons
-  if (-not $file) { $ic = @(Get-Claims $e 'P18'); if ($ic.Count) { $file = $ic[0].mainsnak.datavalue.value } }
-  if (-not $file) { Warn "Opera $($w.id): nessuna immagine"; continue }
-  $url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata' +
-         "&iiextmetadatafilter=LicenseShortName|License&iiurlwidth=$MaxSide&titles=" + [Uri]::EscapeDataString("File:$file")
-  Start-Sleep -Milliseconds 600
-  $info = Get-Json $url
-  $page = @($info.query.pages.PSObject.Properties | ForEach-Object { $_.Value })[0]
-  if (-not $page.imageinfo) { Warn "Opera $($w.id): file Commons '$file' non trovato"; continue }
-  $ii = $page.imageinfo[0]
-  $license = $ii.extmetadata.LicenseShortName.value
-  if ($license -notmatch '(?i)public domain|^PD|CC0') { Warn "Opera $($w.id): licenza non chiara ('$license'), esclusa"; continue }
-  if ([Math]::Max([int]$ii.width, [int]$ii.height) -lt 800) { Warn "Opera $($w.id): immagine piccola ($($ii.width)x$($ii.height))" }
+  if ($NoDownload -and -not (Test-Path (Join-Path $imgDir "$($w.id).jpg"))) { Warn "Opera $($w.id): immagine non ancora scaricata, esclusa"; continue }
+  # Immagine: dal Met se indicato, altrimenti da Commons.
+  if ($met) {
+    $ii = [pscustomobject]@{ url = $met.primaryImage; thumburl = $null; descriptionurl = $met.objectURL }
+    $source = 'The Met Open Access'; $licenseOut = 'CC0'
+  } else {
+    $source = 'Wikimedia Commons'; $licenseOut = 'Pubblico dominio'
+    $file = $w.commons
+    if (-not $file) { $ic = @(Get-Claims $e 'P18'); if ($ic.Count) { $file = $ic[0].mainsnak.datavalue.value } }
+    if (-not $file) { Warn "Opera $($w.id): nessuna immagine"; continue }
+    $url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata' +
+           "&iiextmetadatafilter=LicenseShortName|License&iiurlwidth=$MaxSide&titles=" + [Uri]::EscapeDataString("File:$file")
+    Start-Sleep -Milliseconds 600
+    $info = Get-Json $url
+    $page = @($info.query.pages.PSObject.Properties | ForEach-Object { $_.Value })[0]
+    if (-not $page.imageinfo) { Warn "Opera $($w.id): file Commons '$file' non trovato"; continue }
+    $ii = $page.imageinfo[0]
+    $license = $ii.extmetadata.LicenseShortName.value
+    if ($license -notmatch '(?i)public domain|^PD|CC0') { Warn "Opera $($w.id): licenza non chiara ('$license'), esclusa"; continue }
+    if ([Math]::Max([int]$ii.width, [int]$ii.height) -lt 800) { Warn "Opera $($w.id): immagine piccola ($($ii.width)x$($ii.height))" }
+  }
 
   $dest = Join-Path $imgDir "$($w.id).jpg"
   if ($Force -or -not (Test-Path $dest)) {
     $dl = $ii.thumburl; if (-not $dl) { $dl = $ii.url }
     $tmp = Join-Path $tmpDir "$($w.id).src"
-    Invoke-WebRequest -Uri $dl -UserAgent $ua -OutFile $tmp -UseBasicParsing -TimeoutSec 120
+    Save-Download $dl $tmp
     $size = Save-ResizedJpeg $tmp $dest
     Remove-Item $tmp
-    Start-Sleep -Milliseconds 1000
+    Start-Sleep -Milliseconds 2000
   } else { $size = Get-JpegSize $dest }
 
   $worksOut += [ordered]@{
@@ -252,13 +294,20 @@ foreach ($w in $curated.works) {
     wikidata = $w.wikidata
     image = [ordered]@{
       src = "img/works/$($w.id).jpg"; w = $size.w; h = $size.h
-      source = 'Wikimedia Commons'; sourceUrl = $ii.descriptionurl; license = 'Pubblico dominio'
+      source = $source; sourceUrl = $ii.descriptionurl; license = $licenseOut
     }
   }
 }
 
+# Restano fuori gli artisti senza opere e i movimenti vuoti (per esempio con -NoDownload).
+$withWorks = @($worksOut | ForEach-Object { $_.artist } | Select-Object -Unique)
+$artistsOut = @($artistsOut | Where-Object { $withWorks -contains $_.id })
+foreach ($a in $artistsOut) { $a.confusedWith = @($a.confusedWith | Where-Object { $withWorks -contains $_ }) }
+$movWithWorks = @($worksOut | ForEach-Object { $_.movement } | Select-Object -Unique)
+$movementsOut = @($curated.movements | Where-Object { $movWithWorks -contains $_.id })
+
 # Controllo: ogni movimento deve avere almeno 4 artisti con opere (servono 3 distrattori).
-foreach ($m in $curated.movements) {
+foreach ($m in $movementsOut) {
   $n = @($artistsOut | Where-Object { $_.movement -eq $m.id }).Count
   if ($n -lt 4) { Warn "Movimento $($m.id): solo $n artisti (ne servono almeno 4)" }
 }
@@ -267,7 +316,7 @@ foreach ($m in $curated.movements) {
 $catalog = [ordered]@{
   version = 1
   generated = (Get-Date -Format 'yyyy-MM-dd')
-  movements = @($curated.movements | ForEach-Object { [ordered]@{ id = $_.id; name = $_.name; period = $_.period; order = $_.order } })
+  movements = @($movementsOut | ForEach-Object { [ordered]@{ id = $_.id; name = $_.name; period = $_.period; order = $_.order } })
   artists = $artistsOut
   works = $worksOut
 }

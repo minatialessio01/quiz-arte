@@ -1,17 +1,13 @@
 // Ciclo del quiz: domanda → risposta → scheda → continua. Due modalità: a opzioni e scritta.
 import { pickNext } from './scheduler.js';
 import { pickDistractors, shuffle } from './distractors.js';
-import { createFrame, sizeFrame, fitFrame, smallFrame, writtenFrame, preload, PAD_LARGE } from './frame.js';
+import { createFrame, sizeFrame, fitFrame, smallFrame, preload, PAD_LARGE } from './frame.js';
+import { playCorrect, playWrong, vibrateWrong } from './feedback.js';
 import { recordAnswer, markShown } from './store.js';
 import { judge } from './match.js';
 
 const ICON_OK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="square"><path d="M3 8.6l3.2 3.1L13 4.6"/></svg>';
 const ICON_KO = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="square"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
-const WHY_NOT_PLACEHOLDER = 'Il confronto tra i due artisti arriverà in una prossima versione.';
-
-// Spazio verticale che serve sotto il dipinto nella modalità scritta (campo, nota, INVIA, margini).
-const WRITTEN_FORM_SPACE = 210;
-const WRITTEN_MAX_HEIGHT = 210;
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -52,13 +48,8 @@ export function createQuiz({ catalog, state, els, viewer }) {
 
   // ------------------------------------------------------------ cornice
 
+  // Stessa cornice nelle due modalità: il dipinto occupa lo spazio sopra le risposte o il campo.
   function quizLayout(work) {
-    if (current && current.written) {
-      const avail = els.screen.clientHeight;
-      const maxH = Math.max(90, Math.min(WRITTEN_MAX_HEIGHT, avail - WRITTEN_FORM_SPACE));
-      const size = writtenFrame(work.image.w, work.image.h, maxH);
-      return { size, top: 8, stageH: size.height + 16 };
-    }
     const rect = els.stage.getBoundingClientRect();
     const maxH = Math.min(rect.height, window.innerHeight * 0.62);
     const size = fitFrame(work.image.w, work.image.h, rect.width, maxH, PAD_LARGE);
@@ -76,7 +67,6 @@ export function createQuiz({ catalog, state, els, viewer }) {
     frameEl = createFrame(work, onImageError);
     if (viewer) frameEl.addEventListener('click', () => viewer.show(work.image.src));
     frameEl.classList.add('no-anim');
-    if (current.written) frameEl.classList.add('medium');
     els.stage.appendChild(frameEl);
     applyLayout(frameEl, work);
 
@@ -128,6 +118,8 @@ export function createQuiz({ catalog, state, els, viewer }) {
     els.screen.scrollTop = 0;
     els.card.hidden = true;
     els.card.className = 'card';
+    els.footer.hidden = true;
+    els.footer.classList.remove('in', 'leaving');
     els.card.innerHTML = '';
     els.stage.style.height = '';
     els.stage.style.flex = '';
@@ -191,11 +183,14 @@ export function createQuiz({ catalog, state, els, viewer }) {
     commit(ok, chosenId);
 
     if (ok) {
+      playCorrect();
       btn.classList.add('correct');
       buttons.forEach((b) => { if (b !== btn) b.classList.add('dim'); });
       updateStreak(true);
       await wait(reducedMotion.matches ? 500 : 900);
     } else {
+      playWrong();
+      vibrateWrong();
       btn.classList.add('wrong');
       buttons.forEach((b) => { if (b !== btn && b !== right) b.classList.add('dim'); });
       updateStreak(false);
@@ -230,10 +225,13 @@ export function createQuiz({ catalog, state, els, viewer }) {
     await nextFrame();
 
     if (ok) {
+      playCorrect();
       typed.classList.add('correct');
       updateStreak(true);
       await wait(reducedMotion.matches ? 500 : 900);
     } else {
+      playWrong();
+      vibrateWrong();
       typed.classList.add('wrong');
       updateStreak(false);
       await wait(300);
@@ -247,20 +245,9 @@ export function createQuiz({ catalog, state, els, viewer }) {
     if (current === q) showCard();
   }
 
+  /** Lo streak cambia muovendo i pallini: sale di uno con la risposta giusta, torna a zero con l'errore. */
   function updateStreak(ok) {
-    const num = els.streakNum;
-    if (ok) {
-      num.textContent = String(state.streak);
-      num.classList.remove('flicker');
-      void num.offsetWidth; // riavvia l'animazione
-      num.classList.add('flicker');
-    } else {
-      num.classList.add('off');
-      setTimeout(() => {
-        num.textContent = '0';
-        num.classList.remove('off');
-      }, 260);
-    }
+    els.streak.set(ok ? state.streak : 0);
   }
 
   // ------------------------------------------------------------ scheda
@@ -284,16 +271,18 @@ export function createQuiz({ catalog, state, els, viewer }) {
 
     renderCard();
     els.card.hidden = false;
+    els.footer.classList.remove('in', 'leaving');
+    els.footer.hidden = false;
     await nextFrame();
     if (!reducedMotion.matches) await wait(120);
     els.card.classList.add('in');
+    els.footer.classList.add('in');
   }
 
   function renderCard() {
-    const { work, artist, chosen, ok } = current;
+    const { work, artist } = current;
     const mov = catalog.movementById[work.movement];
     const meta = [work.year, mov && mov.name, work.technique].filter(Boolean).join(' · ');
-    const showWhyNot = !ok && chosen;
 
     els.card.innerHTML = `
       <h2 class="card-artist" data-f="artist"></h2>
@@ -303,14 +292,7 @@ export function createQuiz({ catalog, state, els, viewer }) {
       <div class="card-block">
         <p class="label">Come riconoscerlo</p>
         <p class="prose" data-f="recognize"></p>
-      </div>
-      ${showWhyNot ? `
-      <div class="why-not">
-        <p class="label" data-f="whyLabel"></p>
-        <p class="prose" data-f="whyText"></p>
-      </div>` : ''}
-      <p class="card-source"><a data-f="source" target="_blank" rel="noopener"></a></p>
-      <button class="btn" type="button" data-f="continue">Continua</button>`;
+      </div>`;
 
     const f = (name) => els.card.querySelector(`[data-f="${name}"]`);
     f('artist').textContent = artist.name;
@@ -318,18 +300,10 @@ export function createQuiz({ catalog, state, els, viewer }) {
     f('meta').textContent = meta;
     f('museum').textContent = work.museum || '';
     f('recognize').textContent = artist.recognize;
-    if (showWhyNot) {
-      f('whyLabel').textContent = `Perché non ${chosen.name}`;
-      f('whyText').textContent = WHY_NOT_PLACEHOLDER;
-    }
-    const src = f('source');
-    src.textContent = `Immagine: ${work.image.source} · ${work.image.license}`;
-    src.href = work.image.sourceUrl;
-    f('continue').addEventListener('click', onContinue);
   }
 
   async function onContinue() {
-    if (busy) return;
+    if (busy || !answered) return;
     busy = true;
     // Su iPhone la tastiera si apre solo se il focus arriva durante il tocco: per questo il campo
     // resta nel documento anche mentre si legge la scheda.
@@ -340,6 +314,7 @@ export function createQuiz({ catalog, state, els, viewer }) {
     }
     els.answers.classList.add('leaving');
     els.card.classList.add('leaving');
+    els.footer.classList.add('leaving');
     await wait(200);
     showQuestion();
     busy = false;
@@ -349,6 +324,11 @@ export function createQuiz({ catalog, state, els, viewer }) {
 
   els.written.addEventListener('submit', onWrittenSubmit);
   els.input.addEventListener('input', updateSendState);
+  // Nel campo (una textarea) Invio manda la risposta invece di andare a capo.
+  els.input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); els.written.requestSubmit(); }
+  });
+  els.continueBtn.addEventListener('click', onContinue);
 
   let resizeTimer = 0;
   const onResize = () => {

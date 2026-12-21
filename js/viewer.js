@@ -5,6 +5,7 @@ const MAX_SCALE = 5;
 const DOUBLE_TAP_SCALE = 2.5;
 const TAP_SLOP = 10;        // px di movimento ammessi per un tocco
 const DOUBLE_TAP_MS = 280;
+const FRAME_PAD = 12;      // passe-partout della cornice (px)
 
 const ICON_CLOSE = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="square"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>';
 
@@ -14,15 +15,16 @@ export function createViewer() {
   root.hidden = true;
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-label', 'Dipinto a tutto schermo');
-  root.innerHTML = `<img class="viewer-img" alt="" draggable="false"><button class="viewer-close" type="button" aria-label="Chiudi">${ICON_CLOSE}</button>`;
+  root.innerHTML = `<div class="viewer-frame"><div class="frame-line"></div><img class="viewer-img" alt="" draggable="false"></div><button class="viewer-close" type="button" aria-label="Chiudi">${ICON_CLOSE}</button>`;
   document.body.appendChild(root);
 
   const img = root.querySelector('.viewer-img');
+  const frame = root.querySelector('.viewer-frame');
   const closeBtn = root.querySelector('.viewer-close');
 
   let open = false;
   let pushed = false;
-  let base = { x: 0, y: 0, w: 0, h: 0 };  // rettangolo dell'immagine intera (scala 1)
+  let base = { x: 0, y: 0, w: 0, h: 0 };  // rettangolo della cornice intera (scala 1)
   let s = 1, tx = 0, ty = 0;               // trasformazione corrente
   const pointers = new Map();
   let gesture = null;
@@ -36,14 +38,18 @@ export function createViewer() {
     const vh = window.innerHeight;
     const ratio = (img.naturalWidth || 1) / (img.naturalHeight || 1);
     const margin = 16;
-    let w = vw - 2 * margin;
-    let h = w / ratio;
-    if (h > vh - 2 * margin) { h = vh - 2 * margin; w = h * ratio; }
+    // Il dipinto resta nella sua cornice: passe-partout avorio e filo, come nel quiz.
+    let iw = vw - 2 * (margin + FRAME_PAD);
+    let ih = iw / ratio;
+    const maxIh = vh - 2 * (margin + FRAME_PAD);
+    if (ih > maxIh) { ih = maxIh; iw = ih * ratio; }
+    const w = iw + 2 * FRAME_PAD;
+    const h = ih + 2 * FRAME_PAD;
     base = { x: (vw - w) / 2, y: (vh - h) / 2, w, h };
-    img.style.left = `${base.x}px`;
-    img.style.top = `${base.y}px`;
-    img.style.width = `${w}px`;
-    img.style.height = `${h}px`;
+    frame.style.left = `${base.x}px`;
+    frame.style.top = `${base.y}px`;
+    frame.style.width = `${w}px`;
+    frame.style.height = `${h}px`;
   }
 
   /** Tiene l'immagine dentro lo schermo: centrata se più piccola, senza bordi vuoti se più grande. */
@@ -59,8 +65,8 @@ export function createViewer() {
   }
 
   function apply(animate) {
-    img.classList.toggle('is-animating', Boolean(animate));
-    img.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
+    frame.classList.toggle('is-animating', Boolean(animate));
+    frame.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
   }
 
   function zoomAt(newScale, cx, cy, animate) {
@@ -184,10 +190,11 @@ export function createViewer() {
     pointers.clear();
     gesture = null;
     s = 1; tx = 0; ty = 0;
-    img.style.transform = '';
+    frame.style.transform = '';
+    frame.style.visibility = 'hidden';
     img.src = src;
     root.hidden = false;
-    const ready = () => { fitBase(); apply(false); };
+    const ready = () => { fitBase(); apply(false); frame.style.visibility = ''; };
     if (img.complete && img.naturalWidth) ready(); else img.addEventListener('load', ready, { once: true });
     requestAnimationFrame(() => root.classList.add('is-open'));
     // Una voce nella cronologia: il gesto «indietro» chiude la vista invece di uscire.

@@ -27,22 +27,26 @@
       <button class="mode-label" id="modeLabel" type="button">Tutti gli stili</button>
       <button class="streak" id="streak" type="button" aria-label="Streak">
         <span class="streak-dot" aria-hidden="true"></span>
-        <span class="streak-num" id="streakNum">0</span>
+        <span class="streak-num" id="streakNum" role="img" aria-label="0"></span>
       </button>
     </header>
 
     <main class="screen screen-quiz" id="screenQuiz">
       <div class="stage" id="stage"></div>
       <form class="written" id="written" hidden autocomplete="off" novalidate>
-        <input class="written-input" id="answerInput" type="text" name="cognome"
-               autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
-               enterkeyhint="send" aria-label="Cognome dell'artista">
+        <!-- textarea e non input: Chrome non vi propone carte, indirizzi o password -->
+        <textarea class="written-input" id="answerInput" rows="1" name="qa-risposta" inputmode="text"
+                  autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                  data-lpignore="true" data-1p-ignore enterkeyhint="send" aria-label="Cognome dell'artista"></textarea>
         <p class="written-note">Basta il cognome</p>
         <button class="btn btn-send" id="sendBtn" type="submit" disabled>Invia</button>
       </form>
       <div class="answers" id="answers"></div>
       <section class="card" id="card" hidden></section>
     </main>
+    <div class="quiz-footer" id="quizFooter" hidden>
+      <button class="btn" id="continueBtn" type="button">Continua</button>
+    </div>
 
     <section class="screen screen-page screen-train" id="screenTrain" hidden aria-label="Allenati"></section>
     <section class="screen screen-page screen-stats" id="screenStats" hidden aria-label="Statistiche"></section>

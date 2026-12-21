@@ -1,5 +1,60 @@
-Catalogo generato il 2026-12-21 00:41
-Opere: 24  Artisti: 12
+Catalogo generato il 2026-12-21 02:32
+Opere: 65  Artisti: 22
 
 Avvisi:
 Opera rubens-ratto-leucippidi: più autori su Wikidata (Q5599, Q1375268)
+Opera duccio-maesta-duomo-siena: manca museo
+Opera leonardo-vergine-rocce: manca anno
+Opera leonardo-vergine-rocce: manca tecnica
+Opera leonardo-vergine-rocce: manca museo
+Opera giorgione-vecchia: immagine non ancora scaricata, esclusa
+Opera pontormo-visitazione: immagine non ancora scaricata, esclusa
+Opera pontormo-giuseppe-egitto: immagine non ancora scaricata, esclusa
+Opera bronzino-allegoria-trionfo-venere: immagine non ancora scaricata, esclusa
+Opera bronzino-ritratto-eleonora-toledo: immagine non ancora scaricata, esclusa
+Opera bronzino-ritratto-d-giovane: immagine non ancora scaricata, esclusa
+Opera bronzino-lodovico-capponi: immagine non ancora scaricata, esclusa
+Opera parmigianino-madonna-dal-collo: immagine non ancora scaricata, esclusa
+Opera parmigianino-ritratto-costanza-rangoni: immagine non ancora scaricata, esclusa
+Opera parmigianino-cupido-che-fabbrica: immagine non ancora scaricata, esclusa
+Opera parmigianino-visione-san-girolamo: immagine non ancora scaricata, esclusa
+Opera el-greco-sepoltura-conte-orgaz: immagine non ancora scaricata, esclusa
+Opera el-greco-veduta-toledo: immagine non ancora scaricata, esclusa
+Opera el-greco-disrobing-christ: immagine non ancora scaricata, esclusa
+Opera el-greco-cavaliere-mano-petto: immagine non ancora scaricata, esclusa
+Opera caravaggio-bacco: immagine non ancora scaricata, esclusa
+Opera caravaggio-cena-emmaus: immagine non ancora scaricata, esclusa
+Opera gentileschi-autoritratto-come-allegoria: immagine non ancora scaricata, esclusa
+Opera gentileschi-ester-assuero: immagine non ancora scaricata, esclusa
+Opera rubens-innalzamento-croce: immagine non ancora scaricata, esclusa
+Opera rubens-descent-from-cross: immagine non ancora scaricata, esclusa
+Opera velazquez-resa-breda: immagine non ancora scaricata, esclusa
+Opera velazquez-acquaiolo-siviglia: immagine non ancora scaricata, esclusa
+Opera goya-saturno-che-divora: immagine non ancora scaricata, esclusa
+Opera goya-maja-desnuda: immagine non ancora scaricata, esclusa
+Opera goya-famiglia-carlo-iv: immagine non ancora scaricata, esclusa
+Opera goya-parasole: immagine non ancora scaricata, esclusa
+Opera turner-valorosa-temeraire: immagine non ancora scaricata, esclusa
+Opera turner-pioggia-vapore-velocita: immagine non ancora scaricata, esclusa
+Opera turner-bufera-neve-annibale: immagine non ancora scaricata, esclusa
+Opera turner-nave-negriera: immagine non ancora scaricata, esclusa
+Opera delacroix-liberta-che-guida: immagine non ancora scaricata, esclusa
+Opera delacroix-morte-sardanapalo: immagine non ancora scaricata, esclusa
+Opera delacroix-donne-algeri-nei: immagine non ancora scaricata, esclusa
+Opera delacroix-ragazza-orfana-cimitero: immagine non ancora scaricata, esclusa
+Opera fattori-campo-italiano-battaglia: immagine non ancora scaricata, esclusa
+Opera fattori-diego-martelli-castiglioncello: manca tecnica
+Opera fattori-diego-martelli-castiglioncello: manca museo
+Opera fattori-diego-martelli-castiglioncello: immagine non ancora scaricata, esclusa
+Opera fattori-libecciata: manca tecnica
+Opera fattori-libecciata: immagine non ancora scaricata, esclusa
+Opera monet-gare-saint-lazare: immagine non ancora scaricata, esclusa
+Opera monet-bridge-over-pond: immagine non ancora scaricata, esclusa
+Opera renoir-ballo-bougival: immagine non ancora scaricata, esclusa
+Opera renoir-young-girls-at: immagine non ancora scaricata, esclusa
+Opera degas-ballerine-dietro-quinte: immagine non ancora scaricata, esclusa
+Opera degas-carrozza-alle-corse: immagine non ancora scaricata, esclusa
+Movimento gotico: solo 3 artisti (ne servono almeno 4)
+Movimento primo-rinascimento: solo 3 artisti (ne servono almeno 4)
+Movimento rinascimento-nordico: solo 2 artisti (ne servono almeno 4)
+Movimento manierismo: solo 1 artisti (ne servono almeno 4)

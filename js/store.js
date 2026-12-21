@@ -90,3 +90,24 @@ export function requestPersistence() {
     navigator.storage.persist().catch(() => {});
   }
 }
+
+/**
+ * Adatta i progressi a un catalogo nuovo: se un movimento non esiste più (per esempio
+ * «Rinascimento italiano», diviso in due), le sue risposte si riassegnano ai movimenti
+ * attuali delle opere, ricostruendole dalla cronologia delle ultime 100 risposte.
+ */
+export function migrateToCatalog(state, catalog) {
+  const stale = Object.keys(state.byMovement).filter((m) => !catalog.movementById[m]);
+  if (stale.length === 0) return false;
+  for (const m of stale) delete state.byMovement[m];
+  const workById = Object.fromEntries(catalog.works.map((w) => [w.id, w]));
+  const rebuilt = {};
+  for (const h of state.history) {
+    const work = workById[h.w];
+    if (!work || state.byMovement[work.movement]) continue;
+    (rebuilt[work.movement] = rebuilt[work.movement] || []).push(h.ok ? 1 : 0);
+  }
+  for (const [m, arr] of Object.entries(rebuilt)) state.byMovement[m] = arr.slice(-50);
+  save(state);
+  return true;
+}

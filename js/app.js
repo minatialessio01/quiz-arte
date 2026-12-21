@@ -1,6 +1,7 @@
 // Avvio dell'app.
-import { load, save, requestPersistence } from './store.js';
+import { load, save, requestPersistence, migrateToCatalog } from './store.js';
 import { createQuiz } from './quiz.js';
+import { createDotNumber } from './dotnum.js';
 import { renderTrain, renderStats } from './screens.js';
 import { createViewer } from './viewer.js';
 
@@ -89,11 +90,14 @@ async function main() {
     input: $('#answerInput'),
     sendBtn: $('#sendBtn'),
     streakNum: $('#streakNum'),
+    footer: $('#quizFooter'),
+    continueBtn: $('#continueBtn'),
     modeLabel: $('#modeLabel'),
   };
 
   const state = load();
-  els.streakNum.textContent = String(state.streak);
+  els.streak = createDotNumber(els.streakNum, { reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)') });
+  els.streak.set(state.streak, { animate: false });
   requestPersistence();
 
   let catalog;
@@ -106,6 +110,7 @@ async function main() {
     return;
   }
 
+  migrateToCatalog(state, catalog);
   applyUrlSettings(state, catalog);
   if (state.settings.movement !== 'all' && !catalog.movementById[state.settings.movement]) {
     state.settings.movement = 'all';

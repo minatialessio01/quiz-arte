@@ -3,22 +3,46 @@
     "generated":  "2026-12-21",
     "movements":  [
                       {
-                          "id":  "rinascimento-italiano",
-                          "name":  "Rinascimento italiano",
-                          "period":  "1400–1530",
+                          "id":  "gotico",
+                          "name":  "Gotico",
+                          "period":  "1280–1430",
+                          "order":  1
+                      },
+                      {
+                          "id":  "primo-rinascimento",
+                          "name":  "Primo Rinascimento",
+                          "period":  "1420–1490",
                           "order":  2
+                      },
+                      {
+                          "id":  "rinascimento-maturo",
+                          "name":  "Rinascimento maturo",
+                          "period":  "1490–1540",
+                          "order":  3
+                      },
+                      {
+                          "id":  "rinascimento-nordico",
+                          "name":  "Rinascimento nordico",
+                          "period":  "1430–1570",
+                          "order":  4
+                      },
+                      {
+                          "id":  "manierismo",
+                          "name":  "Manierismo",
+                          "period":  "1520–1600",
+                          "order":  5
                       },
                       {
                           "id":  "barocco",
                           "name":  "Barocco",
                           "period":  "1600–1680",
-                          "order":  5
+                          "order":  6
                       },
                       {
                           "id":  "impressionismo",
                           "name":  "Impressionismo",
                           "period":  "1860–1890",
-                          "order":  11
+                          "order":  12
                       }
                   ],
     "artists":  [
@@ -30,7 +54,7 @@
                                         "da vinci",
                                         "vinci"
                                     ],
-                        "movement":  "rinascimento-italiano",
+                        "movement":  "rinascimento-maturo",
                         "born":  1452,
                         "died":  1519,
                         "wikidata":  "Q762",
@@ -49,7 +73,7 @@
                                         "raphael",
                                         "rafael"
                                     ],
-                        "movement":  "rinascimento-italiano",
+                        "movement":  "rinascimento-maturo",
                         "born":  1483,
                         "died":  1520,
                         "wikidata":  "Q5597",
@@ -57,23 +81,6 @@
                         "confusedWith":  [
                                              "leonardo",
                                              "tiziano"
-                                         ]
-                    },
-                    {
-                        "id":  "botticelli",
-                        "name":  "Sandro Botticelli",
-                        "surname":  "Botticelli",
-                        "aliases":  [
-
-                                    ],
-                        "movement":  "rinascimento-italiano",
-                        "born":  1445,
-                        "died":  1510,
-                        "wikidata":  "Q5669",
-                        "recognize":  "Linea di contorno nitida ed elegante, figure allungate e quasi sospese, capelli mossi dal vento, toni chiari e decorativi.",
-                        "confusedWith":  [
-                                             "raffaello",
-                                             "leonardo"
                                          ]
                     },
                     {
@@ -85,7 +92,7 @@
                                         "titian",
                                         "tizian"
                                     ],
-                        "movement":  "rinascimento-italiano",
+                        "movement":  "rinascimento-maturo",
                         "born":  1490,
                         "died":  1576,
                         "wikidata":  "Q47551",
@@ -100,8 +107,7 @@
                         "name":  "Caravaggio",
                         "surname":  "Caravaggio",
                         "aliases":  [
-                                        "merisi",
-                                        "michelangelo merisi"
+                                        "merisi"
                                     ],
                         "movement":  "barocco",
                         "born":  1571,
@@ -228,13 +234,198 @@
                         "confusedWith":  [
                                              "monet"
                                          ]
+                    },
+                    {
+                        "id":  "giotto",
+                        "name":  "Giotto",
+                        "surname":  "Giotto",
+                        "aliases":  [
+                                        "giotto di bondone",
+                                        "bondone"
+                                    ],
+                        "movement":  "gotico",
+                        "born":  1267,
+                        "died":  1337,
+                        "wikidata":  "Q7814",
+                        "recognize":  "Figure solide e pesanti come statue, gesti e sguardi carichi di emozione, cieli azzurro intenso, primi tentativi di spazio con architetture a scatola.",
+                        "confusedWith":  [
+                                             "duccio"
+                                         ]
+                    },
+                    {
+                        "id":  "duccio",
+                        "name":  "Duccio di Buoninsegna",
+                        "surname":  "Duccio",
+                        "aliases":  [
+                                        "buoninsegna"
+                                    ],
+                        "movement":  "gotico",
+                        "born":  1255,
+                        "died":  1319,
+                        "wikidata":  "Q15792",
+                        "recognize":  "Fondo oro, Madonne dal volto allungato di gusto bizantino, manti blu bordati d\u0027oro che scendono in pieghe fini, angeli disposti in file ordinate.",
+                        "confusedWith":  [
+                                             "giotto"
+                                         ]
+                    },
+                    {
+                        "id":  "gentile-da-fabriano",
+                        "name":  "Gentile da Fabriano",
+                        "surname":  "Gentile da Fabriano",
+                        "aliases":  [
+                                        "fabriano"
+                                    ],
+                        "movement":  "gotico",
+                        "born":  1370,
+                        "died":  1427,
+                        "wikidata":  "Q312393",
+                        "recognize":  "Gotico internazionale fiabesco: cortei affollati, cavalli, animali esotici, broccati in oro a rilievo, dettagli minuti da miniatura.",
+                        "confusedWith":  [
+                                             "duccio"
+                                         ]
+                    },
+                    {
+                        "id":  "piero",
+                        "name":  "Piero della Francesca",
+                        "surname":  "Piero della Francesca",
+                        "aliases":  [
+                                        "della francesca",
+                                        "piero"
+                                    ],
+                        "movement":  "primo-rinascimento",
+                        "born":  1415,
+                        "died":  1492,
+                        "wikidata":  "Q5822",
+                        "recognize":  "Calma geometrica: volti ovali impassibili, luce chiara e diffusa, colori pastello, figure immobili come solidi in uno spazio misurato.",
+                        "confusedWith":  [
+                                             "mantegna"
+                                         ]
+                    },
+                    {
+                        "id":  "mantegna",
+                        "name":  "Andrea Mantegna",
+                        "surname":  "Mantegna",
+                        "aliases":  [
+
+                                    ],
+                        "movement":  "primo-rinascimento",
+                        "born":  1431,
+                        "died":  1506,
+                        "wikidata":  "Q5681",
+                        "recognize":  "Durezza da scultura: figure che sembrano di pietra, rovine e dettagli romani, scorci audaci dal basso, contorni taglienti e rocce stratificate.",
+                        "confusedWith":  [
+                                             "piero"
+                                         ]
+                    },
+                    {
+                        "id":  "botticelli",
+                        "name":  "Sandro Botticelli",
+                        "surname":  "Botticelli",
+                        "aliases":  [
+
+                                    ],
+                        "movement":  "primo-rinascimento",
+                        "born":  1445,
+                        "died":  1510,
+                        "wikidata":  "Q5669",
+                        "recognize":  "Linea di contorno nitida ed elegante, figure allungate e quasi sospese, capelli mossi dal vento, toni chiari e decorativi.",
+                        "confusedWith":  [
+                                             "raffaello",
+                                             "leonardo"
+                                         ]
+                    },
+                    {
+                        "id":  "michelangelo",
+                        "name":  "Michelangelo Buonarroti",
+                        "surname":  "Michelangelo",
+                        "aliases":  [
+                                        "buonarroti"
+                                    ],
+                        "movement":  "rinascimento-maturo",
+                        "born":  1475,
+                        "died":  1564,
+                        "wikidata":  "Q5592",
+                        "recognize":  "Corpi muscolosi e possenti anche nelle donne, pose avvitate, colori cangianti e squillanti, figure che sembrano sculture dipinte.",
+                        "confusedWith":  [
+                                             "raffaello",
+                                             "pontormo",
+                                             "leonardo"
+                                         ]
+                    },
+                    {
+                        "id":  "giorgione",
+                        "name":  "Giorgione",
+                        "surname":  "Giorgione",
+                        "aliases":  [
+                                        "giorgio da castelfranco"
+                                    ],
+                        "movement":  "rinascimento-maturo",
+                        "born":  1478,
+                        "died":  1510,
+                        "wikidata":  "Q8459",
+                        "recognize":  "Atmosfera sospesa e misteriosa, paesaggio che avvolge le figure, luce dorata e morbida, soggetti enigmatici dal significato incerto.",
+                        "confusedWith":  [
+                                             "tiziano",
+                                             "raffaello"
+                                         ]
+                    },
+                    {
+                        "id":  "van-eyck",
+                        "name":  "Jan van Eyck",
+                        "surname":  "van Eyck",
+                        "aliases":  [
+                                        "eyck",
+                                        "vaneyck"
+                                    ],
+                        "movement":  "rinascimento-nordico",
+                        "born":  1390,
+                        "died":  1441,
+                        "wikidata":  "Q102272",
+                        "recognize":  "Pittura a olio minuziosa: ogni pelo, gioiello e riflesso visibile, specchi e metalli lucidi, stoffe pesanti, interni fiamminghi carichi di simboli.",
+                        "confusedWith":  [
+
+                                         ]
+                    },
+                    {
+                        "id":  "bosch",
+                        "name":  "Hieronymus Bosch",
+                        "surname":  "Bosch",
+                        "aliases":  [
+                                        "jheronimus bosch",
+                                        "bosch"
+                                    ],
+                        "movement":  "rinascimento-nordico",
+                        "born":  1450,
+                        "died":  1516,
+                        "wikidata":  "Q130531",
+                        "recognize":  "Mondi affollati di creature mostruose e ibride, piccole figure nude, frutti giganti, inferni in fiamme: un racconto morale da leggere pezzo per pezzo.",
+                        "confusedWith":  [
+
+                                         ]
+                    },
+                    {
+                        "id":  "pontormo",
+                        "name":  "Pontormo",
+                        "surname":  "Pontormo",
+                        "aliases":  [
+                                        "jacopo da pontormo",
+                                        "carucci"
+                                    ],
+                        "movement":  "manierismo",
+                        "born":  1494,
+                        "died":  1556,
+                        "wikidata":  "Q207929",
+                        "recognize":  "Colori acidi e irreali (rosa, verde mela, azzurro), figure allungate e senza peso, sguardi inquieti, spazio compresso e affollato.",
+                        "confusedWith":  [
+                                             "michelangelo"
+                                         ]
                     }
                 ],
     "works":  [
                   {
                       "id":  "leonardo-gioconda",
                       "artist":  "leonardo",
-                      "movement":  "rinascimento-italiano",
+                      "movement":  "rinascimento-maturo",
                       "title":  "La Gioconda",
                       "year":  "1503–1506",
                       "technique":  "Olio su tavola di pioppo",
@@ -252,7 +443,7 @@
                   {
                       "id":  "leonardo-dama-ermellino",
                       "artist":  "leonardo",
-                      "movement":  "rinascimento-italiano",
+                      "movement":  "rinascimento-maturo",
                       "title":  "Dama con l\u0027ermellino",
                       "year":  "c. 1490",
                       "technique":  "Olio su tavola di noce",
@@ -270,7 +461,7 @@
                   {
                       "id":  "raffaello-madonna-sistina",
                       "artist":  "raffaello",
-                      "movement":  "rinascimento-italiano",
+                      "movement":  "rinascimento-maturo",
                       "title":  "Madonna Sistina",
                       "year":  "1512–1513",
                       "technique":  "Olio su tela",
@@ -288,7 +479,7 @@
                   {
                       "id":  "raffaello-madonna-cardellino",
                       "artist":  "raffaello",
-                      "movement":  "rinascimento-italiano",
+                      "movement":  "rinascimento-maturo",
                       "title":  "Madonna del Cardellino",
                       "year":  "1505–1506",
                       "technique":  "Olio su tavola",
@@ -306,7 +497,7 @@
                   {
                       "id":  "botticelli-nascita-venere",
                       "artist":  "botticelli",
-                      "movement":  "rinascimento-italiano",
+                      "movement":  "primo-rinascimento",
                       "title":  "Nascita di Venere",
                       "year":  "c. 1485",
                       "technique":  "Tempera su tela",
@@ -324,7 +515,7 @@
                   {
                       "id":  "botticelli-primavera",
                       "artist":  "botticelli",
-                      "movement":  "rinascimento-italiano",
+                      "movement":  "primo-rinascimento",
                       "title":  "Primavera",
                       "year":  "1480–1485",
                       "technique":  "Tempera su tavola",
@@ -342,7 +533,7 @@
                   {
                       "id":  "tiziano-venere-urbino",
                       "artist":  "tiziano",
-                      "movement":  "rinascimento-italiano",
+                      "movement":  "rinascimento-maturo",
                       "title":  "Venere di Urbino",
                       "year":  "1538",
                       "technique":  "Olio su tela",
@@ -360,7 +551,7 @@
                   {
                       "id":  "tiziano-bacco-arianna",
                       "artist":  "tiziano",
-                      "movement":  "rinascimento-italiano",
+                      "movement":  "rinascimento-maturo",
                       "title":  "Bacco e Arianna",
                       "year":  "1520–1523",
                       "technique":  "Olio su tela",
@@ -660,6 +851,744 @@
                                     "h":  1011,
                                     "source":  "Wikimedia Commons",
                                     "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Camille_Pissarro_-_Boulevard_Montmartre,_Mardi_Gras_(1897).jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "giotto-bacio-giuda",
+                      "artist":  "giotto",
+                      "movement":  "gotico",
+                      "title":  "Bacio di Giuda",
+                      "year":  "1303",
+                      "technique":  "Gesso, affresco",
+                      "museum":  "Cappella degli Scrovegni",
+                      "wikidata":  "Q3504778",
+                      "image":  {
+                                    "src":  "img/works/giotto-bacio-giuda.jpg",
+                                    "w":  1000,
+                                    "h":  980,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Giotto_di_Bondone_-_No._31_Scenes_from_the_Life_of_Christ_-_15._The_Arrest_of_Christ_(Kiss_of_Judas)_-_WGA09216.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "giotto-compianto-cristo-morto",
+                      "artist":  "giotto",
+                      "movement":  "gotico",
+                      "title":  "Compianto sul Cristo morto",
+                      "year":  "1305",
+                      "technique":  "Affresco",
+                      "museum":  "Cappella degli Scrovegni",
+                      "wikidata":  "Q2067212",
+                      "image":  {
+                                    "src":  "img/works/giotto-compianto-cristo-morto.jpg",
+                                    "w":  1280,
+                                    "h":  1204,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Compianto_sul_Cristo_morto.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "giotto-maesta-ognissanti",
+                      "artist":  "giotto",
+                      "movement":  "gotico",
+                      "title":  "Maestà di Ognissanti",
+                      "year":  "1300–1305",
+                      "technique":  "Tempera su tavola",
+                      "museum":  "Galleria degli Uffizi",
+                      "wikidata":  "Q2016193",
+                      "image":  {
+                                    "src":  "img/works/giotto-maesta-ognissanti.jpg",
+                                    "w":  833,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Madonna_di_Ognissanti_by_Giotto.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "giotto-adorazione-magi",
+                      "artist":  "giotto",
+                      "movement":  "gotico",
+                      "title":  "Adorazione dei Magi",
+                      "year":  "1890",
+                      "technique":  "Affresco",
+                      "museum":  "Cappella degli Scrovegni",
+                      "wikidata":  "Q650189",
+                      "image":  {
+                                    "src":  "img/works/giotto-adorazione-magi.jpg",
+                                    "w":  1000,
+                                    "h":  1008,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Giotto_di_Bondone_-_No._18_Scenes_from_the_Life_of_Christ_-_2._Adoration_of_the_Magi_-_WGA09195.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "duccio-madonna-rucellai",
+                      "artist":  "duccio",
+                      "movement":  "gotico",
+                      "title":  "Madonna Rucellai",
+                      "year":  "c. 1285",
+                      "technique":  "Tempera su tavola",
+                      "museum":  "Galleria degli Uffizi",
+                      "wikidata":  "Q948745",
+                      "image":  {
+                                    "src":  "img/works/duccio-madonna-rucellai.jpg",
+                                    "w":  784,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Duccio_-_Maest%C3%A0_-_Google_Art_Project.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "duccio-maesta-duomo-siena",
+                      "artist":  "duccio",
+                      "movement":  "gotico",
+                      "title":  "Maestà del Duomo di Siena",
+                      "year":  "1308–1311",
+                      "technique":  "Tempera su tavola",
+                      "museum":  null,
+                      "wikidata":  "Q667202",
+                      "image":  {
+                                    "src":  "img/works/duccio-maesta-duomo-siena.jpg",
+                                    "w":  1280,
+                                    "h":  1211,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Maest_0_duccio_1308-11_siena_duomo.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "duccio-vocazione-pietro-andrea",
+                      "artist":  "duccio",
+                      "movement":  "gotico",
+                      "title":  "Vocazione di Pietro e Andrea",
+                      "year":  "1308",
+                      "technique":  "Olio",
+                      "museum":  "National Gallery of Art",
+                      "wikidata":  "Q4015930",
+                      "image":  {
+                                    "src":  "img/works/duccio-vocazione-pietro-andrea.jpg",
+                                    "w":  1280,
+                                    "h":  1201,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Duccio_di_Buoninsegna_036.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "duccio-madonna-crevole",
+                      "artist":  "duccio",
+                      "movement":  "gotico",
+                      "title":  "Madonna di Crevole",
+                      "year":  "1283",
+                      "technique":  "Tempera su tavola",
+                      "museum":  "Museo dell\u0027Opera del Duomo",
+                      "wikidata":  "Q3842715",
+                      "image":  {
+                                    "src":  "img/works/duccio-madonna-crevole.jpg",
+                                    "w":  846,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Duccio_%E2%80%94_Crevole_Madonna.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "gentile-da-fabriano-adorazione-magi",
+                      "artist":  "gentile-da-fabriano",
+                      "movement":  "gotico",
+                      "title":  "Adorazione dei Magi",
+                      "year":  "1423",
+                      "technique":  "Tempera su tavola",
+                      "museum":  "Galleria degli Uffizi",
+                      "wikidata":  "Q1055117",
+                      "image":  {
+                                    "src":  "img/works/gentile-da-fabriano-adorazione-magi.jpg",
+                                    "w":  1171,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Gentile_da_Fabriano_-_Adorazione_dei_Magi_-_Google_Art_Project.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "gentile-da-fabriano-incoronazione-vergine",
+                      "artist":  "gentile-da-fabriano",
+                      "movement":  "gotico",
+                      "title":  "Incoronazione della Vergine",
+                      "year":  "c. 1420",
+                      "technique":  "Tempera su tavola",
+                      "museum":  "Getty Museum",
+                      "wikidata":  "Q3797773",
+                      "image":  {
+                                    "src":  "img/works/gentile-da-fabriano-incoronazione-vergine.jpg",
+                                    "w":  967,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Gentile_da_Fabriano_-_Coronation_of_the_Virgin.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "gentile-da-fabriano-madonna-col-bambino",
+                      "artist":  "gentile-da-fabriano",
+                      "movement":  "gotico",
+                      "title":  "Madonna col Bambino tra i santi Nicola di Bari, Caterina d\u0027Alessandria e un donatore",
+                      "year":  "1400–1410",
+                      "technique":  "Su tavola di pioppo",
+                      "museum":  "Gemäldegalerie",
+                      "wikidata":  "Q3842582",
+                      "image":  {
+                                    "src":  "img/works/gentile-da-fabriano-madonna-col-bambino.jpg",
+                                    "w":  1097,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Gentile_da_Fabriano_-_Mary_Enthroned_with_the_Child,_Saints_and_a_Donor_-_Google_Art_Project.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "piero-flagellazione-cristo",
+                      "artist":  "piero",
+                      "movement":  "primo-rinascimento",
+                      "title":  "Flagellazione di Cristo",
+                      "year":  "1459–1460",
+                      "technique":  "Tempera su tavola di pioppo",
+                      "museum":  "Galleria nazionale delle Marche",
+                      "wikidata":  "Q1212920",
+                      "image":  {
+                                    "src":  "img/works/piero-flagellazione-cristo.jpg",
+                                    "w":  1280,
+                                    "h":  900,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Piero_della_Francesca_Flagellazione-gndm-full.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "piero-battesimo-cristo",
+                      "artist":  "piero",
+                      "movement":  "primo-rinascimento",
+                      "title":  "Battesimo di Cristo",
+                      "year":  "1448",
+                      "technique":  "Tempera su tavola",
+                      "museum":  "National Gallery",
+                      "wikidata":  "Q2632688",
+                      "image":  {
+                                    "src":  "img/works/piero-battesimo-cristo.jpg",
+                                    "w":  891,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Piero_della_Francesca_-_Battesimo_di_Cristo_(National_Gallery,_London).jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "piero-duchi-urbino-federico",
+                      "artist":  "piero",
+                      "movement":  "primo-rinascimento",
+                      "title":  "I duchi di Urbino Federico da Montefeltro e Battista Sforza",
+                      "year":  "1473–1475",
+                      "technique":  "Tempera su tavola",
+                      "museum":  "Galleria degli Uffizi",
+                      "wikidata":  "Q1227359",
+                      "image":  {
+                                    "src":  "img/works/piero-duchi-urbino-federico.jpg",
+                                    "w":  1280,
+                                    "h":  900,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Piero_della_Francesca_044.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "piero-pala-brera",
+                      "artist":  "piero",
+                      "movement":  "primo-rinascimento",
+                      "title":  "Pala di Brera",
+                      "year":  "1472",
+                      "technique":  "Olio su tavola",
+                      "museum":  "Pinacoteca di Brera",
+                      "wikidata":  "Q1796098",
+                      "image":  {
+                                    "src":  "img/works/piero-pala-brera.jpg",
+                                    "w":  893,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Piero_della_Francesca_046.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "mantegna-cristo-morto-sepolcro",
+                      "artist":  "mantegna",
+                      "movement":  "primo-rinascimento",
+                      "title":  "Cristo morto nel sepolcro e tre dolenti",
+                      "year":  "c. 1483",
+                      "technique":  "Tempera su tela",
+                      "museum":  "Pinacoteca di Brera",
+                      "wikidata":  "Q546297",
+                      "image":  {
+                                    "src":  "img/works/mantegna-cristo-morto-sepolcro.jpg",
+                                    "w":  1280,
+                                    "h":  1082,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Lamentaci%C3%B3n_sobre_Cristo_muerto,_por_Andrea_Mantegna.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "mantegna-orazione-nell-orto",
+                      "artist":  "mantegna",
+                      "movement":  "primo-rinascimento",
+                      "title":  "Orazione nell\u0027orto",
+                      "year":  "1455–1456",
+                      "technique":  "Tempera su tavola",
+                      "museum":  "National Gallery",
+                      "wikidata":  "Q3884945",
+                      "image":  {
+                                    "src":  "img/works/mantegna-orazione-nell-orto.jpg",
+                                    "w":  1280,
+                                    "h":  998,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Andrea_Mantegna_036.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "mantegna-camera-degli-sposi",
+                      "artist":  "mantegna",
+                      "movement":  "primo-rinascimento",
+                      "title":  "Camera degli Sposi",
+                      "year":  "sec. 15",
+                      "technique":  "Affresco",
+                      "museum":  "Palazzo Ducale",
+                      "wikidata":  "Q2529899",
+                      "image":  {
+                                    "src":  "img/works/mantegna-camera-degli-sposi.jpg",
+                                    "w":  1280,
+                                    "h":  884,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Andrea_Mantegna_-_Camera_picta,_la_corte_01.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "mantegna-presentazione-tempio",
+                      "artist":  "mantegna",
+                      "movement":  "primo-rinascimento",
+                      "title":  "Presentazione al Tempio",
+                      "year":  "1444–1464",
+                      "technique":  "Tempera su tela",
+                      "museum":  "Gemäldegalerie",
+                      "wikidata":  "Q3212033",
+                      "image":  {
+                                    "src":  "img/works/mantegna-presentazione-tempio.jpg",
+                                    "w":  1280,
+                                    "h":  1024,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Andrea_Mantegna_(um_1431_-_1506)_-_The_Presentation_at_the_Temple_-_29_-_Gem%C3%A4ldegalerie.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "leonardo-annunciazione",
+                      "artist":  "leonardo",
+                      "movement":  "rinascimento-maturo",
+                      "title":  "Annunciazione",
+                      "year":  "c. 1472",
+                      "technique":  "Olio su tavola",
+                      "museum":  "Galleria degli Uffizi",
+                      "wikidata":  "Q1217213",
+                      "image":  {
+                                    "src":  "img/works/leonardo-annunciazione.jpg",
+                                    "w":  1280,
+                                    "h":  569,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Annunciation_(Leonardo)_(cropped).jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "leonardo-vergine-rocce",
+                      "artist":  "leonardo",
+                      "movement":  "rinascimento-maturo",
+                      "title":  "Vergine delle rocce",
+                      "year":  null,
+                      "technique":  null,
+                      "museum":  null,
+                      "wikidata":  "Q269342",
+                      "image":  {
+                                    "src":  "img/works/leonardo-vergine-rocce.jpg",
+                                    "w":  807,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Leonardo_Da_Vinci_-_Vergine_delle_Rocce_(Louvre).jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "raffaello-scuola-atene",
+                      "artist":  "raffaello",
+                      "movement":  "rinascimento-maturo",
+                      "title":  "Scuola di Atene",
+                      "year":  "1512",
+                      "technique":  "Affresco",
+                      "museum":  "Musei Vaticani",
+                      "wikidata":  "Q186953",
+                      "image":  {
+                                    "src":  "img/works/raffaello-scuola-atene.jpg",
+                                    "w":  1280,
+                                    "h":  993,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:%22The_School_of_Athens%22_by_Raffaello_Sanzio_da_Urbino.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "raffaello-ritratto-baldassarre-castiglione",
+                      "artist":  "raffaello",
+                      "movement":  "rinascimento-maturo",
+                      "title":  "Ritratto di Baldassarre Castiglione",
+                      "year":  "1514–1515",
+                      "technique":  "Olio su tela",
+                      "museum":  "Dipartimento di pittura del museo del Louvre",
+                      "wikidata":  "Q546977",
+                      "image":  {
+                                    "src":  "img/works/raffaello-ritratto-baldassarre-castiglione.jpg",
+                                    "w":  1029,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Baldassare_Castiglione,_by_Raffaello_Sanzio,_from_C2RMF_retouched.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "michelangelo-tondo-doni",
+                      "artist":  "michelangelo",
+                      "movement":  "rinascimento-maturo",
+                      "title":  "Tondo Doni",
+                      "year":  "c. 1500",
+                      "technique":  "Olio su tavola",
+                      "museum":  "Galleria degli Uffizi",
+                      "wikidata":  "Q1473546",
+                      "image":  {
+                                    "src":  "img/works/michelangelo-tondo-doni.jpg",
+                                    "w":  1243,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Tondo_Doni_2015.png",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "michelangelo-creazione-adamo",
+                      "artist":  "michelangelo",
+                      "movement":  "rinascimento-maturo",
+                      "title":  "Creazione di Adamo",
+                      "year":  "1511",
+                      "technique":  "Affresco",
+                      "museum":  "Musei Vaticani",
+                      "wikidata":  "Q500242",
+                      "image":  {
+                                    "src":  "img/works/michelangelo-creazione-adamo.jpg",
+                                    "w":  1280,
+                                    "h":  596,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:The_Creation_of_Adam_perspective_fix.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "michelangelo-giudizio-universale",
+                      "artist":  "michelangelo",
+                      "movement":  "rinascimento-maturo",
+                      "title":  "Giudizio universale",
+                      "year":  "1536–1541",
+                      "technique":  "Affresco",
+                      "museum":  "Musei Vaticani",
+                      "wikidata":  "Q567861",
+                      "image":  {
+                                    "src":  "img/works/michelangelo-giudizio-universale.jpg",
+                                    "w":  1162,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Last_Judgement_(Michelangelo).jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "michelangelo-sibilla-delfica",
+                      "artist":  "michelangelo",
+                      "movement":  "rinascimento-maturo",
+                      "title":  "Sibilla Delfica",
+                      "year":  "1508",
+                      "technique":  "Affresco",
+                      "museum":  "Musei Vaticani",
+                      "wikidata":  "Q3482971",
+                      "image":  {
+                                    "src":  "img/works/michelangelo-sibilla-delfica.jpg",
+                                    "w":  853,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Michelangelo_-_Delphic_Sibyl.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "giorgione-tre-filosofi",
+                      "artist":  "giorgione",
+                      "movement":  "rinascimento-maturo",
+                      "title":  "Tre filosofi",
+                      "year":  "1508–1509",
+                      "technique":  "Olio su tela",
+                      "museum":  "Kunsthistorisches Museum",
+                      "wikidata":  "Q877191",
+                      "image":  {
+                                    "src":  "img/works/giorgione-tre-filosofi.jpg",
+                                    "w":  1280,
+                                    "h":  1089,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Giorgione_-_Three_Philosophers_-_Google_Art_Project.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "giorgione-laura",
+                      "artist":  "giorgione",
+                      "movement":  "rinascimento-maturo",
+                      "title":  "Laura",
+                      "year":  "1506",
+                      "technique":  "Olio su tela",
+                      "museum":  "Kunsthistorisches Museum",
+                      "wikidata":  "Q595707",
+                      "image":  {
+                                    "src":  "img/works/giorgione-laura.jpg",
+                                    "w":  1056,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Giorgio_da_Castelfranco,_gen._Giorgione,_,_Kunsthistorisches_Museum_Wien,_Gem%C3%A4ldegalerie_-_Bildnis_einer_jungen_Frau_(%22Laura%22)_-_GG_31_-_Kunsthistorisches_Museum.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "giorgione-pala-castelfranco",
+                      "artist":  "giorgione",
+                      "movement":  "rinascimento-maturo",
+                      "title":  "Pala di Castelfranco",
+                      "year":  "1503–1504",
+                      "technique":  "Olio su tavola di pioppo",
+                      "museum":  "Duomo di Castelfranco Veneto",
+                      "wikidata":  "Q1720631",
+                      "image":  {
+                                    "src":  "img/works/giorgione-pala-castelfranco.jpg",
+                                    "w":  929,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Giorgione_-_Pala_di_Castelfranco.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "tiziano-assunta",
+                      "artist":  "tiziano",
+                      "movement":  "rinascimento-maturo",
+                      "title":  "Assunta",
+                      "year":  "1516–1518",
+                      "technique":  "Olio su tavola",
+                      "museum":  "Basilica di Santa Maria Gloriosa dei Frari",
+                      "wikidata":  "Q1899740",
+                      "image":  {
+                                    "src":  "img/works/tiziano-assunta.jpg",
+                                    "w":  696,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Tizian_041.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "tiziano-amor-sacro-amor",
+                      "artist":  "tiziano",
+                      "movement":  "rinascimento-maturo",
+                      "title":  "Amor sacro e Amor profano",
+                      "year":  "1514–1515",
+                      "technique":  "Olio su tela",
+                      "museum":  "Galleria Borghese",
+                      "wikidata":  "Q794077",
+                      "image":  {
+                                    "src":  "img/works/tiziano-amor-sacro-amor.jpg",
+                                    "w":  1280,
+                                    "h":  508,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Tiziano_-_Amor_Sacro_y_Amor_Profano_(Galer%C3%ADa_Borghese,_Roma,_1514)FXD.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "van-eyck-ritratto-coniugi-arnolfini",
+                      "artist":  "van-eyck",
+                      "movement":  "rinascimento-nordico",
+                      "title":  "Ritratto dei coniugi Arnolfini",
+                      "year":  "1434",
+                      "technique":  "Olio su oak panel",
+                      "museum":  "National Gallery",
+                      "wikidata":  "Q220859",
+                      "image":  {
+                                    "src":  "img/works/van-eyck-ritratto-coniugi-arnolfini.jpg",
+                                    "w":  936,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Van_Eyck_-_Arnolfini_Portrait.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "van-eyck-madonna-cancelliere-rolin",
+                      "artist":  "van-eyck",
+                      "movement":  "rinascimento-nordico",
+                      "title":  "Madonna del cancelliere Rolin",
+                      "year":  "1430–1435",
+                      "technique":  "Olio su tavola",
+                      "museum":  "Dipartimento di pittura del museo del Louvre",
+                      "wikidata":  "Q1516449",
+                      "image":  {
+                                    "src":  "img/works/van-eyck-madonna-cancelliere-rolin.jpg",
+                                    "w":  1269,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:La_Vierge_du_chancelier_Rolin_-_Jan_van_Eyck_-_Mus%C3%A9e_du_Louvre_Peintures_INV_1271_;_MR_705.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "van-eyck-ritratto-uomo-autoritratto",
+                      "artist":  "van-eyck",
+                      "movement":  "rinascimento-nordico",
+                      "title":  "Ritratto di uomo (autoritratto?)",
+                      "year":  "1433",
+                      "technique":  "Olio su oak panel",
+                      "museum":  "National Gallery",
+                      "wikidata":  "Q2392901",
+                      "image":  {
+                                    "src":  "img/works/van-eyck-ritratto-uomo-autoritratto.jpg",
+                                    "w":  930,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Jan_van_Eyck_-_Portrait_of_a_Man_(Self_Portrait%3F)_1433.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "van-eyck-madonna-canonico-van",
+                      "artist":  "van-eyck",
+                      "movement":  "rinascimento-nordico",
+                      "title":  "Madonna del canonico van der Paele",
+                      "year":  "1436",
+                      "technique":  "Olio su tavola",
+                      "museum":  "Groeningemuseum",
+                      "wikidata":  "Q2480921",
+                      "image":  {
+                                    "src":  "img/works/van-eyck-madonna-canonico-van.jpg",
+                                    "w":  1280,
+                                    "h":  994,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Eyck,_Jan_van_-_Madonna_with_Canon_van_der_Paele.jpeg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "bosch-nave-folli",
+                      "artist":  "bosch",
+                      "movement":  "rinascimento-nordico",
+                      "title":  "Nave dei folli",
+                      "year":  "c. 1500",
+                      "technique":  "Olio su tavola",
+                      "museum":  "Dipartimento di pittura del museo del Louvre",
+                      "wikidata":  "Q405814",
+                      "image":  {
+                                    "src":  "img/works/bosch-nave-folli.jpg",
+                                    "w":  686,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Jheronimus_Bosch_011.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "bosch-sette-peccati-capitali",
+                      "artist":  "bosch",
+                      "movement":  "rinascimento-nordico",
+                      "title":  "Sette peccati capitali",
+                      "year":  "1505–1510",
+                      "technique":  "Olio su tavola",
+                      "museum":  "Museo del Prado",
+                      "wikidata":  "Q2304870",
+                      "image":  {
+                                    "src":  "img/works/bosch-sette-peccati-capitali.jpg",
+                                    "w":  1280,
+                                    "h":  1091,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Hieronymus_Bosch-_The_Seven_Deadly_Sins_and_the_Four_Last_Things.JPG",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "bosch-trittico-giudizio-vienna",
+                      "artist":  "bosch",
+                      "movement":  "rinascimento-nordico",
+                      "title":  "Trittico del Giudizio di Vienna",
+                      "year":  "c. 1506",
+                      "technique":  "Olio su tavola di quercia",
+                      "museum":  "Accademia di belle arti di Vienna",
+                      "wikidata":  "Q1387483",
+                      "image":  {
+                                    "src":  "img/works/bosch-trittico-giudizio-vienna.jpg",
+                                    "w":  1280,
+                                    "h":  841,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Hieronymus_Bosch_-_The_Last_Judgment_(Academy_of_Fine_Arts_Vienna).jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "pontormo-deposizione",
+                      "artist":  "pontormo",
+                      "movement":  "manierismo",
+                      "title":  "Deposizione",
+                      "year":  "1525–1528",
+                      "technique":  "Olio su tela",
+                      "museum":  "Chiesa di Santa Felicita",
+                      "wikidata":  "Q3705703",
+                      "image":  {
+                                    "src":  "img/works/pontormo-deposizione.jpg",
+                                    "w":  798,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Jacopo_Pontormo_-_Kreuzabnahme_Christi.jpg",
+                                    "license":  "Pubblico dominio"
+                                }
+                  },
+                  {
+                      "id":  "pontormo-alabardiere",
+                      "artist":  "pontormo",
+                      "movement":  "manierismo",
+                      "title":  "Alabardiere",
+                      "year":  "1529",
+                      "technique":  "Olio su tavola",
+                      "museum":  "Getty Museum",
+                      "wikidata":  "Q3607621",
+                      "image":  {
+                                    "src":  "img/works/pontormo-alabardiere.jpg",
+                                    "w":  972,
+                                    "h":  1280,
+                                    "source":  "Wikimedia Commons",
+                                    "sourceUrl":  "https://commons.wikimedia.org/wiki/File:Pontormo_(Jacopo_Carucci)_(Italian,_Florentine)_-_Portrait_of_a_Halberdier_(Francesco_Guardi%3F)_-_Google_Art_Project.jpg",
                                     "license":  "Pubblico dominio"
                                 }
                   }

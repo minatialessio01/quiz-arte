@@ -1,107 +1,1054 @@
 {
-  "movements": [
-    { "id": "rinascimento-italiano", "name": "Rinascimento italiano", "period": "1400–1530", "order": 2 },
-    { "id": "barocco", "name": "Barocco", "period": "1600–1680", "order": 5 },
-    { "id": "impressionismo", "name": "Impressionismo", "period": "1860–1890", "order": 11 }
-  ],
-  "artists": [
-    {
-      "id": "leonardo", "name": "Leonardo da Vinci", "surname": "Leonardo",
-      "aliases": ["da vinci", "vinci"], "movement": "rinascimento-italiano", "wikidata": "Q762",
-      "recognize": "Sfumato: contorni che si dissolvono in un velo di fumo, sorrisi appena accennati, paesaggi azzurrini in lontananza, mani molto espressive.",
-      "confusedWith": ["raffaello", "botticelli"]
-    },
-    {
-      "id": "raffaello", "name": "Raffaello Sanzio", "surname": "Raffaello",
-      "aliases": ["sanzio", "raphael", "rafael"], "movement": "rinascimento-italiano", "wikidata": "Q5597",
-      "recognize": "Armonia e calma: composizioni a piramide, Madonne dal volto ovale e sereno, colori limpidi, equilibrio senza tensioni.",
-      "confusedWith": ["leonardo", "tiziano"]
-    },
-    {
-      "id": "botticelli", "name": "Sandro Botticelli", "surname": "Botticelli",
-      "aliases": [], "movement": "rinascimento-italiano", "wikidata": "Q5669",
-      "recognize": "Linea di contorno nitida ed elegante, figure allungate e quasi sospese, capelli mossi dal vento, toni chiari e decorativi.",
-      "confusedWith": ["raffaello", "leonardo"]
-    },
-    {
-      "id": "tiziano", "name": "Tiziano Vecellio", "surname": "Tiziano",
-      "aliases": ["vecellio", "titian", "tizian"], "movement": "rinascimento-italiano", "wikidata": "Q47551",
-      "recognize": "Il colore prima del disegno: rossi caldi, carni dorate e morbide, pennellata ricca che con gli anni si fa sempre più libera.",
-      "confusedWith": ["raffaello", "rubens"]
-    },
-    {
-      "id": "caravaggio", "name": "Caravaggio", "surname": "Caravaggio",
-      "aliases": ["merisi", "michelangelo merisi"], "movement": "barocco", "wikidata": "Q42207",
-      "recognize": "Luce di taglio che esce dal buio come un riflettore, figure popolari e realistiche, piedi sporchi, nessun paesaggio sullo sfondo.",
-      "confusedWith": ["gentileschi", "velazquez"]
-    },
-    {
-      "id": "rubens", "name": "Pieter Paul Rubens", "surname": "Rubens",
-      "aliases": [], "movement": "barocco", "wikidata": "Q5599",
-      "recognize": "Movimento in diagonale, corpi pieni e carnosi dalla pelle rosata, composizioni affollate e vorticose, colore caldo e brillante.",
-      "confusedWith": ["tiziano", "velazquez"]
-    },
-    {
-      "id": "velazquez", "name": "Diego Velázquez", "surname": "Velázquez",
-      "aliases": ["velasquez"], "movement": "barocco", "wikidata": "Q297",
-      "recognize": "Pennellata rapida che da vicino sembra un abbozzo, grigi e neri raffinati, ritratti di corte naturali, aria e spazio tra le figure.",
-      "confusedWith": ["rubens", "caravaggio"]
-    },
-    {
-      "id": "gentileschi", "name": "Artemisia Gentileschi", "surname": "Gentileschi",
-      "aliases": ["artemisia"], "movement": "barocco", "wikidata": "Q212657",
-      "recognize": "Eroine bibliche forti e protagoniste, chiaroscuro alla Caravaggio, gesti energici, stoffe preziose in giallo e blu.",
-      "confusedWith": ["caravaggio"]
-    },
-    {
-      "id": "monet", "name": "Claude Monet", "surname": "Monet",
-      "aliases": [], "movement": "impressionismo", "wikidata": "Q296",
-      "recognize": "Pennellate brevi e separate, luce che vibra sull'acqua e nell'aria, contorni assenti, lo stesso soggetto ripreso a ore diverse.",
-      "confusedWith": ["renoir", "pissarro"]
-    },
-    {
-      "id": "renoir", "name": "Pierre-Auguste Renoir", "surname": "Renoir",
-      "aliases": [], "movement": "impressionismo", "wikidata": "Q39931",
-      "recognize": "Figure allegre nella luce filtrata dagli alberi, macchie di sole sui vestiti, volti tondi e rosati, pennellata morbida e calda.",
-      "confusedWith": ["monet", "degas"]
-    },
-    {
-      "id": "degas", "name": "Edgar Degas", "surname": "Degas",
-      "aliases": [], "movement": "impressionismo", "wikidata": "Q46373",
-      "recognize": "Ballerine, caffè e corse: tagli fotografici con figure tagliate dal bordo, punti di vista dall'alto, disegno sicuro.",
-      "confusedWith": ["renoir"]
-    },
-    {
-      "id": "pissarro", "name": "Camille Pissarro", "surname": "Pissarro",
-      "aliases": [], "movement": "impressionismo", "wikidata": "Q134741",
-      "recognize": "Campagne, orti e boulevard visti dall'alto, pennellata fitta a piccoli tocchi, toni terrosi e verdi, vita quotidiana senza drammi.",
-      "confusedWith": ["monet"]
-    }
-  ],
-  "works": [
-    { "id": "leonardo-gioconda", "artist": "leonardo", "wikidata": "Q12418", "museum": "Museo del Louvre" },
-    { "id": "leonardo-dama-ermellino", "artist": "leonardo", "wikidata": "Q474338", "technique": "Olio su tavola di noce" },
-    { "id": "raffaello-madonna-sistina", "artist": "raffaello", "wikidata": "Q328079", "museum": "Gemäldegalerie Alte Meister, Dresda" },
-    { "id": "raffaello-madonna-cardellino", "artist": "raffaello", "wikidata": "Q2344505" },
-    { "id": "botticelli-nascita-venere", "artist": "botticelli", "wikidata": "Q151047" },
-    { "id": "botticelli-primavera", "artist": "botticelli", "wikidata": "Q549847" },
-    { "id": "tiziano-venere-urbino", "artist": "tiziano", "wikidata": "Q727875" },
-    { "id": "tiziano-bacco-arianna", "artist": "tiziano", "wikidata": "Q1206860" },
-    { "id": "caravaggio-vocazione-san-matteo", "artist": "caravaggio", "wikidata": "Q969377" },
-    { "id": "caravaggio-medusa", "artist": "caravaggio", "wikidata": "Q2293905" },
-    { "id": "rubens-ratto-leucippidi", "artist": "rubens", "wikidata": "Q644936", "museum": "Alte Pinakothek, Monaco di Baviera" },
-    { "id": "rubens-tre-grazie", "artist": "rubens", "wikidata": "Q2268524" },
-    { "id": "velazquez-meninas", "artist": "velazquez", "wikidata": "Q208758" },
-    { "id": "velazquez-innocenzo-x", "artist": "velazquez", "wikidata": "Q1240092" },
-    { "id": "gentileschi-giuditta-oloferne", "artist": "gentileschi", "wikidata": "Q2247406" },
-    { "id": "gentileschi-susanna-vecchioni", "artist": "gentileschi", "wikidata": "Q3978274" },
-    { "id": "monet-impressione", "artist": "monet", "wikidata": "Q328523", "title": "Impressione, levar del sole" },
-    { "id": "monet-donna-parasole", "artist": "monet", "wikidata": "Q2395218", "title": "Donna con parasole" },
-    { "id": "renoir-moulin-galette", "artist": "renoir", "wikidata": "Q683274", "title": "Ballo al Moulin de la Galette" },
-    { "id": "renoir-colazione-canottieri", "artist": "renoir", "wikidata": "Q1167907" },
-    { "id": "degas-assenzio", "artist": "degas", "wikidata": "Q1239950" },
-    { "id": "degas-classe-danza", "artist": "degas", "wikidata": "Q3821820" },
-    { "id": "pissarro-tetti-rossi", "artist": "pissarro", "wikidata": "Q2843906" },
-    { "id": "pissarro-boulevard-montmartre", "artist": "pissarro", "wikidata": "Q4949655", "title": "Boulevard Montmartre, martedì grasso" }
-  ]
+    "movements":  [
+                      {
+                          "period":  "1280–1430",
+                          "name":  "Gotico",
+                          "id":  "gotico",
+                          "order":  1
+                      },
+                      {
+                          "period":  "1420–1490",
+                          "name":  "Primo Rinascimento",
+                          "id":  "primo-rinascimento",
+                          "order":  2
+                      },
+                      {
+                          "period":  "1490–1540",
+                          "name":  "Rinascimento maturo",
+                          "id":  "rinascimento-maturo",
+                          "order":  3
+                      },
+                      {
+                          "period":  "1430–1570",
+                          "name":  "Rinascimento nordico",
+                          "id":  "rinascimento-nordico",
+                          "order":  4
+                      },
+                      {
+                          "period":  "1520–1600",
+                          "name":  "Manierismo",
+                          "id":  "manierismo",
+                          "order":  5
+                      },
+                      {
+                          "period":  "1600–1680",
+                          "name":  "Barocco",
+                          "id":  "barocco",
+                          "order":  6
+                      },
+                      {
+                          "period":  "1800–1850",
+                          "name":  "Romanticismo",
+                          "id":  "romanticismo",
+                          "order":  10
+                      },
+                      {
+                          "period":  "1840–1880",
+                          "name":  "Realismo e Macchiaioli",
+                          "id":  "realismo",
+                          "order":  11
+                      },
+                      {
+                          "period":  "1860–1890",
+                          "name":  "Impressionismo",
+                          "id":  "impressionismo",
+                          "order":  12
+                      }
+                  ],
+    "artists":  [
+                    {
+                        "id":  "leonardo",
+                        "name":  "Leonardo da Vinci",
+                        "surname":  "Leonardo",
+                        "aliases":  [
+                                        "da vinci",
+                                        "vinci"
+                                    ],
+                        "movement":  "rinascimento-maturo",
+                        "wikidata":  "Q762",
+                        "recognize":  "Sfumato: contorni che si dissolvono in un velo di fumo, sorrisi appena accennati, paesaggi azzurrini in lontananza, mani molto espressive.",
+                        "confusedWith":  [
+                                             "raffaello",
+                                             "botticelli"
+                                         ]
+                    },
+                    {
+                        "id":  "raffaello",
+                        "name":  "Raffaello Sanzio",
+                        "surname":  "Raffaello",
+                        "aliases":  [
+                                        "sanzio",
+                                        "raphael",
+                                        "rafael"
+                                    ],
+                        "movement":  "rinascimento-maturo",
+                        "wikidata":  "Q5597",
+                        "recognize":  "Armonia e calma: composizioni a piramide, Madonne dal volto ovale e sereno, colori limpidi, equilibrio senza tensioni.",
+                        "confusedWith":  [
+                                             "leonardo",
+                                             "tiziano"
+                                         ]
+                    },
+                    {
+                        "id":  "tiziano",
+                        "name":  "Tiziano Vecellio",
+                        "surname":  "Tiziano",
+                        "aliases":  [
+                                        "vecellio",
+                                        "titian",
+                                        "tizian"
+                                    ],
+                        "movement":  "rinascimento-maturo",
+                        "wikidata":  "Q47551",
+                        "recognize":  "Il colore prima del disegno: rossi caldi, carni dorate e morbide, pennellata ricca che con gli anni si fa sempre più libera.",
+                        "confusedWith":  [
+                                             "raffaello",
+                                             "rubens"
+                                         ]
+                    },
+                    {
+                        "id":  "caravaggio",
+                        "name":  "Caravaggio",
+                        "surname":  "Caravaggio",
+                        "aliases":  [
+                                        "merisi"
+                                    ],
+                        "movement":  "barocco",
+                        "wikidata":  "Q42207",
+                        "recognize":  "Luce di taglio che esce dal buio come un riflettore, figure popolari e realistiche, piedi sporchi, nessun paesaggio sullo sfondo.",
+                        "confusedWith":  [
+                                             "gentileschi",
+                                             "velazquez"
+                                         ]
+                    },
+                    {
+                        "id":  "rubens",
+                        "name":  "Pieter Paul Rubens",
+                        "surname":  "Rubens",
+                        "aliases":  [
+
+                                    ],
+                        "movement":  "barocco",
+                        "wikidata":  "Q5599",
+                        "recognize":  "Movimento in diagonale, corpi pieni e carnosi dalla pelle rosata, composizioni affollate e vorticose, colore caldo e brillante.",
+                        "confusedWith":  [
+                                             "tiziano",
+                                             "velazquez"
+                                         ]
+                    },
+                    {
+                        "id":  "velazquez",
+                        "name":  "Diego Velázquez",
+                        "surname":  "Velázquez",
+                        "aliases":  [
+                                        "velasquez"
+                                    ],
+                        "movement":  "barocco",
+                        "wikidata":  "Q297",
+                        "recognize":  "Pennellata rapida che da vicino sembra un abbozzo, grigi e neri raffinati, ritratti di corte naturali, aria e spazio tra le figure.",
+                        "confusedWith":  [
+                                             "rubens",
+                                             "caravaggio"
+                                         ]
+                    },
+                    {
+                        "id":  "gentileschi",
+                        "name":  "Artemisia Gentileschi",
+                        "surname":  "Gentileschi",
+                        "aliases":  [
+                                        "artemisia"
+                                    ],
+                        "movement":  "barocco",
+                        "wikidata":  "Q212657",
+                        "recognize":  "Eroine bibliche forti e protagoniste, chiaroscuro alla Caravaggio, gesti energici, stoffe preziose in giallo e blu.",
+                        "confusedWith":  [
+                                             "caravaggio"
+                                         ]
+                    },
+                    {
+                        "id":  "monet",
+                        "name":  "Claude Monet",
+                        "surname":  "Monet",
+                        "aliases":  [
+
+                                    ],
+                        "movement":  "impressionismo",
+                        "wikidata":  "Q296",
+                        "recognize":  "Pennellate brevi e separate, luce che vibra sull\u0027acqua e nell\u0027aria, contorni assenti, lo stesso soggetto ripreso a ore diverse.",
+                        "confusedWith":  [
+                                             "renoir",
+                                             "pissarro"
+                                         ]
+                    },
+                    {
+                        "id":  "renoir",
+                        "name":  "Pierre-Auguste Renoir",
+                        "surname":  "Renoir",
+                        "aliases":  [
+
+                                    ],
+                        "movement":  "impressionismo",
+                        "wikidata":  "Q39931",
+                        "recognize":  "Figure allegre nella luce filtrata dagli alberi, macchie di sole sui vestiti, volti tondi e rosati, pennellata morbida e calda.",
+                        "confusedWith":  [
+                                             "monet",
+                                             "degas"
+                                         ]
+                    },
+                    {
+                        "id":  "degas",
+                        "name":  "Edgar Degas",
+                        "surname":  "Degas",
+                        "aliases":  [
+
+                                    ],
+                        "movement":  "impressionismo",
+                        "wikidata":  "Q46373",
+                        "recognize":  "Ballerine, caffè e corse: tagli fotografici con figure tagliate dal bordo, punti di vista dall\u0027alto, disegno sicuro.",
+                        "confusedWith":  [
+                                             "renoir"
+                                         ]
+                    },
+                    {
+                        "id":  "pissarro",
+                        "name":  "Camille Pissarro",
+                        "surname":  "Pissarro",
+                        "aliases":  [
+
+                                    ],
+                        "movement":  "impressionismo",
+                        "wikidata":  "Q134741",
+                        "recognize":  "Campagne, orti e boulevard visti dall\u0027alto, pennellata fitta a piccoli tocchi, toni terrosi e verdi, vita quotidiana senza drammi.",
+                        "confusedWith":  [
+                                             "monet"
+                                         ]
+                    },
+                    {
+                        "id":  "giotto",
+                        "name":  "Giotto",
+                        "surname":  "Giotto",
+                        "aliases":  [
+                                        "giotto di bondone",
+                                        "bondone"
+                                    ],
+                        "movement":  "gotico",
+                        "recognize":  "Figure solide e pesanti come statue, gesti e sguardi carichi di emozione, cieli azzurro intenso, primi tentativi di spazio con architetture a scatola.",
+                        "confusedWith":  [
+                                             "duccio"
+                                         ],
+                        "wikidata":  "Q7814"
+                    },
+                    {
+                        "id":  "duccio",
+                        "name":  "Duccio di Buoninsegna",
+                        "surname":  "Duccio",
+                        "aliases":  [
+                                        "buoninsegna"
+                                    ],
+                        "movement":  "gotico",
+                        "recognize":  "Fondo oro, Madonne dal volto allungato di gusto bizantino, manti blu bordati d\u0027oro che scendono in pieghe fini, angeli disposti in file ordinate.",
+                        "confusedWith":  [
+                                             "giotto"
+                                         ],
+                        "wikidata":  "Q15792"
+                    },
+                    {
+                        "id":  "gentile-da-fabriano",
+                        "name":  "Gentile da Fabriano",
+                        "surname":  "Gentile da Fabriano",
+                        "aliases":  [
+                                        "fabriano"
+                                    ],
+                        "movement":  "gotico",
+                        "recognize":  "Gotico internazionale fiabesco: cortei affollati, cavalli, animali esotici, broccati in oro a rilievo, dettagli minuti da miniatura.",
+                        "confusedWith":  [
+                                             "duccio"
+                                         ],
+                        "wikidata":  "Q312393"
+                    },
+                    {
+                        "id":  "piero",
+                        "name":  "Piero della Francesca",
+                        "surname":  "Piero della Francesca",
+                        "aliases":  [
+                                        "della francesca",
+                                        "piero"
+                                    ],
+                        "movement":  "primo-rinascimento",
+                        "recognize":  "Calma geometrica: volti ovali impassibili, luce chiara e diffusa, colori pastello, figure immobili come solidi in uno spazio misurato.",
+                        "confusedWith":  [
+                                             "mantegna"
+                                         ],
+                        "wikidata":  "Q5822"
+                    },
+                    {
+                        "id":  "mantegna",
+                        "name":  "Andrea Mantegna",
+                        "surname":  "Mantegna",
+                        "aliases":  [
+
+                                    ],
+                        "movement":  "primo-rinascimento",
+                        "recognize":  "Durezza da scultura: figure che sembrano di pietra, rovine e dettagli romani, scorci audaci dal basso, contorni taglienti e rocce stratificate.",
+                        "confusedWith":  [
+                                             "piero"
+                                         ],
+                        "wikidata":  "Q5681"
+                    },
+                    {
+                        "id":  "botticelli",
+                        "name":  "Sandro Botticelli",
+                        "surname":  "Botticelli",
+                        "aliases":  [
+
+                                    ],
+                        "movement":  "primo-rinascimento",
+                        "recognize":  "Linea di contorno nitida ed elegante, figure allungate e quasi sospese, capelli mossi dal vento, toni chiari e decorativi.",
+                        "confusedWith":  [
+                                             "raffaello",
+                                             "leonardo"
+                                         ],
+                        "wikidata":  "Q5669"
+                    },
+                    {
+                        "id":  "michelangelo",
+                        "name":  "Michelangelo Buonarroti",
+                        "surname":  "Michelangelo",
+                        "aliases":  [
+                                        "buonarroti"
+                                    ],
+                        "movement":  "rinascimento-maturo",
+                        "recognize":  "Corpi muscolosi e possenti anche nelle donne, pose avvitate, colori cangianti e squillanti, figure che sembrano sculture dipinte.",
+                        "confusedWith":  [
+                                             "raffaello",
+                                             "pontormo",
+                                             "leonardo"
+                                         ],
+                        "wikidata":  "Q5592"
+                    },
+                    {
+                        "id":  "giorgione",
+                        "name":  "Giorgione",
+                        "surname":  "Giorgione",
+                        "aliases":  [
+                                        "giorgio da castelfranco"
+                                    ],
+                        "movement":  "rinascimento-maturo",
+                        "recognize":  "Atmosfera sospesa e misteriosa, paesaggio che avvolge le figure, luce dorata e morbida, soggetti enigmatici dal significato incerto.",
+                        "confusedWith":  [
+                                             "tiziano",
+                                             "raffaello"
+                                         ],
+                        "wikidata":  "Q8459"
+                    },
+                    {
+                        "id":  "van-eyck",
+                        "name":  "Jan van Eyck",
+                        "surname":  "van Eyck",
+                        "aliases":  [
+                                        "eyck",
+                                        "vaneyck"
+                                    ],
+                        "movement":  "rinascimento-nordico",
+                        "recognize":  "Pittura a olio minuziosa: ogni pelo, gioiello e riflesso visibile, specchi e metalli lucidi, stoffe pesanti, interni fiamminghi carichi di simboli.",
+                        "confusedWith":  [
+
+                                         ],
+                        "wikidata":  "Q102272"
+                    },
+                    {
+                        "id":  "bosch",
+                        "name":  "Hieronymus Bosch",
+                        "surname":  "Bosch",
+                        "aliases":  [
+                                        "jheronimus bosch",
+                                        "bosch"
+                                    ],
+                        "movement":  "rinascimento-nordico",
+                        "recognize":  "Mondi affollati di creature mostruose e ibride, piccole figure nude, frutti giganti, inferni in fiamme: un racconto morale da leggere pezzo per pezzo.",
+                        "confusedWith":  [
+
+                                         ],
+                        "wikidata":  "Q130531"
+                    },
+                    {
+                        "id":  "pontormo",
+                        "name":  "Pontormo",
+                        "surname":  "Pontormo",
+                        "aliases":  [
+                                        "jacopo da pontormo",
+                                        "carucci"
+                                    ],
+                        "movement":  "manierismo",
+                        "recognize":  "Colori acidi e irreali (rosa, verde mela, azzurro), figure allungate e senza peso, sguardi inquieti, spazio compresso e affollato.",
+                        "confusedWith":  [
+                                             "bronzino",
+                                             "parmigianino",
+                                             "michelangelo"
+                                         ],
+                        "wikidata":  "Q207929"
+                    },
+                    {
+                        "id":  "bronzino",
+                        "name":  "Agnolo Bronzino",
+                        "surname":  "Bronzino",
+                        "aliases":  [
+
+                                    ],
+                        "movement":  "manierismo",
+                        "recognize":  "Ritratti freddi e smaltati, pelli lisce come porcellana, espressioni distanti, abiti di corte lussuosi, colori brillanti e superfici levigate.",
+                        "confusedWith":  [
+                                             "pontormo",
+                                             "parmigianino"
+                                         ],
+                        "wikidata":  "Q7803"
+                    },
+                    {
+                        "id":  "parmigianino",
+                        "name":  "Parmigianino",
+                        "surname":  "Parmigianino",
+                        "aliases":  [
+                                        "mazzola",
+                                        "francesco mazzola"
+                                    ],
+                        "movement":  "manierismo",
+                        "recognize":  "Eleganza estrema: colli e dita lunghissimi, figure sinuose, proporzioni volutamente allungate, grazia raffinata e un po\u0027 artificiale.",
+                        "confusedWith":  [
+                                             "pontormo",
+                                             "bronzino"
+                                         ],
+                        "wikidata":  "Q9348"
+                    },
+                    {
+                        "id":  "el-greco",
+                        "name":  "El Greco",
+                        "surname":  "El Greco",
+                        "aliases":  [
+                                        "greco",
+                                        "theotokopoulos",
+                                        "dominikos theotokopoulos"
+                                    ],
+                        "movement":  "manierismo",
+                        "recognize":  "Figure allungatissime come fiamme, volti pallidi rivolti al cielo, luci fredde e spettrali, colori acidi (verdi, gialli, viola), cieli tempestosi.",
+                        "confusedWith":  [
+                                             "pontormo"
+                                         ],
+                        "wikidata":  "Q301"
+                    },
+                    {
+                        "id":  "goya",
+                        "name":  "Francisco Goya",
+                        "surname":  "Goya",
+                        "aliases":  [
+                                        "francisco de goya",
+                                        "goya y lucientes"
+                                    ],
+                        "movement":  "romanticismo",
+                        "recognize":  "Dal ritratto di corte impietoso agli incubi: neri densi, violenza e follia, pennellata libera e rapida, volti grotteschi e popolo in rivolta.",
+                        "confusedWith":  [
+                                             "velazquez",
+                                             "delacroix"
+                                         ],
+                        "wikidata":  "Q5432"
+                    },
+                    {
+                        "id":  "turner",
+                        "name":  "William Turner",
+                        "surname":  "Turner",
+                        "aliases":  [
+                                        "william turner",
+                                        "j m w turner",
+                                        "joseph mallord william turner"
+                                    ],
+                        "movement":  "romanticismo",
+                        "recognize":  "Luce che dissolve tutto: vortici di vapore, tempeste, soli gialli che inghiottono navi e treni, forme quasi astratte in turbini di colore.",
+                        "confusedWith":  [
+                                             "monet"
+                                         ],
+                        "wikidata":  "Q159758"
+                    },
+                    {
+                        "id":  "delacroix",
+                        "name":  "Eugène Delacroix",
+                        "surname":  "Delacroix",
+                        "aliases":  [
+
+                                    ],
+                        "movement":  "romanticismo",
+                        "recognize":  "Passione e movimento: corpi aggrovigliati, cavalli imbizzarriti, rossi e verdi accesi accostati, pennellata nervosa, Oriente e rivoluzione.",
+                        "confusedWith":  [
+                                             "goya"
+                                         ],
+                        "wikidata":  "Q33477"
+                    },
+                    {
+                        "id":  "fattori",
+                        "name":  "Giovanni Fattori",
+                        "surname":  "Fattori",
+                        "aliases":  [
+
+                                    ],
+                        "movement":  "realismo",
+                        "recognize":  "Macchie di colore piatte sotto il sole toscano, butteri, soldati e buoi in Maremma, formati lunghi e stretti, ombre nette e cieli chiari.",
+                        "confusedWith":  [
+
+                                         ],
+                        "wikidata":  "Q710089"
+                    }
+                ],
+    "works":  [
+                  {
+                      "id":  "leonardo-gioconda",
+                      "artist":  "leonardo",
+                      "wikidata":  "Q12418",
+                      "museum":  "Museo del Louvre"
+                  },
+                  {
+                      "id":  "leonardo-dama-ermellino",
+                      "artist":  "leonardo",
+                      "wikidata":  "Q474338",
+                      "technique":  "Olio su tavola di noce"
+                  },
+                  {
+                      "id":  "raffaello-madonna-sistina",
+                      "artist":  "raffaello",
+                      "wikidata":  "Q328079",
+                      "museum":  "Gemäldegalerie Alte Meister, Dresda"
+                  },
+                  {
+                      "id":  "raffaello-madonna-cardellino",
+                      "artist":  "raffaello",
+                      "wikidata":  "Q2344505"
+                  },
+                  {
+                      "id":  "botticelli-nascita-venere",
+                      "artist":  "botticelli",
+                      "wikidata":  "Q151047"
+                  },
+                  {
+                      "id":  "botticelli-primavera",
+                      "artist":  "botticelli",
+                      "wikidata":  "Q549847"
+                  },
+                  {
+                      "id":  "tiziano-venere-urbino",
+                      "artist":  "tiziano",
+                      "wikidata":  "Q727875"
+                  },
+                  {
+                      "id":  "tiziano-bacco-arianna",
+                      "artist":  "tiziano",
+                      "wikidata":  "Q1206860"
+                  },
+                  {
+                      "id":  "caravaggio-vocazione-san-matteo",
+                      "artist":  "caravaggio",
+                      "wikidata":  "Q969377"
+                  },
+                  {
+                      "id":  "caravaggio-medusa",
+                      "artist":  "caravaggio",
+                      "wikidata":  "Q2293905"
+                  },
+                  {
+                      "id":  "rubens-ratto-leucippidi",
+                      "artist":  "rubens",
+                      "wikidata":  "Q644936",
+                      "museum":  "Alte Pinakothek, Monaco di Baviera"
+                  },
+                  {
+                      "id":  "rubens-tre-grazie",
+                      "artist":  "rubens",
+                      "wikidata":  "Q2268524"
+                  },
+                  {
+                      "id":  "velazquez-meninas",
+                      "artist":  "velazquez",
+                      "wikidata":  "Q208758"
+                  },
+                  {
+                      "id":  "velazquez-innocenzo-x",
+                      "artist":  "velazquez",
+                      "wikidata":  "Q1240092"
+                  },
+                  {
+                      "id":  "gentileschi-giuditta-oloferne",
+                      "artist":  "gentileschi",
+                      "wikidata":  "Q2247406"
+                  },
+                  {
+                      "id":  "gentileschi-susanna-vecchioni",
+                      "artist":  "gentileschi",
+                      "wikidata":  "Q3978274"
+                  },
+                  {
+                      "id":  "monet-impressione",
+                      "artist":  "monet",
+                      "wikidata":  "Q328523",
+                      "title":  "Impressione, levar del sole"
+                  },
+                  {
+                      "id":  "monet-donna-parasole",
+                      "artist":  "monet",
+                      "wikidata":  "Q2395218",
+                      "title":  "Donna con parasole"
+                  },
+                  {
+                      "id":  "renoir-moulin-galette",
+                      "artist":  "renoir",
+                      "wikidata":  "Q683274",
+                      "title":  "Ballo al Moulin de la Galette"
+                  },
+                  {
+                      "id":  "renoir-colazione-canottieri",
+                      "artist":  "renoir",
+                      "wikidata":  "Q1167907"
+                  },
+                  {
+                      "id":  "degas-assenzio",
+                      "artist":  "degas",
+                      "wikidata":  "Q1239950"
+                  },
+                  {
+                      "id":  "degas-classe-danza",
+                      "artist":  "degas",
+                      "wikidata":  "Q3821820"
+                  },
+                  {
+                      "id":  "pissarro-tetti-rossi",
+                      "artist":  "pissarro",
+                      "wikidata":  "Q2843906"
+                  },
+                  {
+                      "id":  "pissarro-boulevard-montmartre",
+                      "artist":  "pissarro",
+                      "wikidata":  "Q4949655",
+                      "title":  "Boulevard Montmartre, martedì grasso"
+                  },
+                  {
+                      "id":  "giotto-bacio-giuda",
+                      "artist":  "giotto",
+                      "wikidata":  "Q3504778"
+                  },
+                  {
+                      "id":  "giotto-compianto-cristo-morto",
+                      "artist":  "giotto",
+                      "wikidata":  "Q2067212"
+                  },
+                  {
+                      "id":  "giotto-maesta-ognissanti",
+                      "artist":  "giotto",
+                      "wikidata":  "Q2016193"
+                  },
+                  {
+                      "id":  "giotto-adorazione-magi",
+                      "artist":  "giotto",
+                      "wikidata":  "Q650189"
+                  },
+                  {
+                      "id":  "duccio-madonna-rucellai",
+                      "artist":  "duccio",
+                      "wikidata":  "Q948745"
+                  },
+                  {
+                      "id":  "duccio-maesta-duomo-siena",
+                      "artist":  "duccio",
+                      "wikidata":  "Q667202"
+                  },
+                  {
+                      "id":  "duccio-vocazione-pietro-andrea",
+                      "artist":  "duccio",
+                      "wikidata":  "Q4015930"
+                  },
+                  {
+                      "id":  "duccio-madonna-crevole",
+                      "artist":  "duccio",
+                      "wikidata":  "Q3842715"
+                  },
+                  {
+                      "id":  "gentile-da-fabriano-adorazione-magi",
+                      "artist":  "gentile-da-fabriano",
+                      "wikidata":  "Q1055117"
+                  },
+                  {
+                      "id":  "gentile-da-fabriano-incoronazione-vergine",
+                      "artist":  "gentile-da-fabriano",
+                      "wikidata":  "Q3797773"
+                  },
+                  {
+                      "id":  "gentile-da-fabriano-madonna-col-bambino",
+                      "artist":  "gentile-da-fabriano",
+                      "wikidata":  "Q3842582"
+                  },
+                  {
+                      "id":  "piero-flagellazione-cristo",
+                      "artist":  "piero",
+                      "wikidata":  "Q1212920"
+                  },
+                  {
+                      "id":  "piero-battesimo-cristo",
+                      "artist":  "piero",
+                      "wikidata":  "Q2632688"
+                  },
+                  {
+                      "id":  "piero-duchi-urbino-federico",
+                      "artist":  "piero",
+                      "wikidata":  "Q1227359"
+                  },
+                  {
+                      "id":  "piero-pala-brera",
+                      "artist":  "piero",
+                      "wikidata":  "Q1796098"
+                  },
+                  {
+                      "id":  "mantegna-cristo-morto-sepolcro",
+                      "artist":  "mantegna",
+                      "wikidata":  "Q546297"
+                  },
+                  {
+                      "id":  "mantegna-orazione-nell-orto",
+                      "artist":  "mantegna",
+                      "wikidata":  "Q3884945"
+                  },
+                  {
+                      "id":  "mantegna-camera-degli-sposi",
+                      "artist":  "mantegna",
+                      "wikidata":  "Q2529899"
+                  },
+                  {
+                      "id":  "mantegna-presentazione-tempio",
+                      "artist":  "mantegna",
+                      "wikidata":  "Q3212033"
+                  },
+                  {
+                      "id":  "leonardo-annunciazione",
+                      "artist":  "leonardo",
+                      "wikidata":  "Q1217213"
+                  },
+                  {
+                      "id":  "leonardo-vergine-rocce",
+                      "artist":  "leonardo",
+                      "wikidata":  "Q269342"
+                  },
+                  {
+                      "id":  "raffaello-scuola-atene",
+                      "artist":  "raffaello",
+                      "wikidata":  "Q186953"
+                  },
+                  {
+                      "id":  "raffaello-ritratto-baldassarre-castiglione",
+                      "artist":  "raffaello",
+                      "wikidata":  "Q546977"
+                  },
+                  {
+                      "id":  "michelangelo-tondo-doni",
+                      "artist":  "michelangelo",
+                      "wikidata":  "Q1473546"
+                  },
+                  {
+                      "id":  "michelangelo-creazione-adamo",
+                      "artist":  "michelangelo",
+                      "wikidata":  "Q500242"
+                  },
+                  {
+                      "id":  "michelangelo-giudizio-universale",
+                      "artist":  "michelangelo",
+                      "wikidata":  "Q567861"
+                  },
+                  {
+                      "id":  "michelangelo-sibilla-delfica",
+                      "artist":  "michelangelo",
+                      "wikidata":  "Q3482971"
+                  },
+                  {
+                      "id":  "giorgione-tre-filosofi",
+                      "artist":  "giorgione",
+                      "wikidata":  "Q877191"
+                  },
+                  {
+                      "id":  "giorgione-laura",
+                      "artist":  "giorgione",
+                      "wikidata":  "Q595707"
+                  },
+                  {
+                      "id":  "giorgione-pala-castelfranco",
+                      "artist":  "giorgione",
+                      "wikidata":  "Q1720631"
+                  },
+                  {
+                      "id":  "giorgione-vecchia",
+                      "artist":  "giorgione",
+                      "wikidata":  "Q4009159"
+                  },
+                  {
+                      "id":  "tiziano-assunta",
+                      "artist":  "tiziano",
+                      "wikidata":  "Q1899740"
+                  },
+                  {
+                      "id":  "tiziano-amor-sacro-amor",
+                      "artist":  "tiziano",
+                      "wikidata":  "Q794077"
+                  },
+                  {
+                      "id":  "van-eyck-ritratto-coniugi-arnolfini",
+                      "artist":  "van-eyck",
+                      "wikidata":  "Q220859"
+                  },
+                  {
+                      "id":  "van-eyck-madonna-cancelliere-rolin",
+                      "artist":  "van-eyck",
+                      "wikidata":  "Q1516449"
+                  },
+                  {
+                      "id":  "van-eyck-ritratto-uomo-autoritratto",
+                      "artist":  "van-eyck",
+                      "wikidata":  "Q2392901"
+                  },
+                  {
+                      "id":  "van-eyck-madonna-canonico-van",
+                      "artist":  "van-eyck",
+                      "wikidata":  "Q2480921"
+                  },
+                  {
+                      "id":  "bosch-nave-folli",
+                      "artist":  "bosch",
+                      "wikidata":  "Q405814"
+                  },
+                  {
+                      "id":  "bosch-sette-peccati-capitali",
+                      "artist":  "bosch",
+                      "wikidata":  "Q2304870"
+                  },
+                  {
+                      "id":  "bosch-trittico-giudizio-vienna",
+                      "artist":  "bosch",
+                      "wikidata":  "Q1387483"
+                  },
+                  {
+                      "id":  "pontormo-deposizione",
+                      "artist":  "pontormo",
+                      "wikidata":  "Q3705703"
+                  },
+                  {
+                      "id":  "pontormo-visitazione",
+                      "artist":  "pontormo",
+                      "wikidata":  "Q4014807"
+                  },
+                  {
+                      "id":  "pontormo-alabardiere",
+                      "artist":  "pontormo",
+                      "wikidata":  "Q3607621"
+                  },
+                  {
+                      "id":  "pontormo-giuseppe-egitto",
+                      "artist":  "pontormo",
+                      "wikidata":  "Q1706136"
+                  },
+                  {
+                      "id":  "bronzino-allegoria-trionfo-venere",
+                      "artist":  "bronzino",
+                      "wikidata":  "Q1430990"
+                  },
+                  {
+                      "id":  "bronzino-ritratto-eleonora-toledo",
+                      "artist":  "bronzino",
+                      "wikidata":  "Q1328065"
+                  },
+                  {
+                      "id":  "bronzino-ritratto-d-giovane",
+                      "artist":  "bronzino",
+                      "wikidata":  "Q26706099"
+                  },
+                  {
+                      "id":  "bronzino-lodovico-capponi",
+                      "artist":  "bronzino",
+                      "wikidata":  "Q19857192"
+                  },
+                  {
+                      "id":  "parmigianino-madonna-dal-collo",
+                      "artist":  "parmigianino",
+                      "wikidata":  "Q867403"
+                  },
+                  {
+                      "id":  "parmigianino-ritratto-costanza-rangoni",
+                      "artist":  "parmigianino",
+                      "wikidata":  "Q3937503"
+                  },
+                  {
+                      "id":  "parmigianino-cupido-che-fabbrica",
+                      "artist":  "parmigianino",
+                      "wikidata":  "Q892604"
+                  },
+                  {
+                      "id":  "parmigianino-visione-san-girolamo",
+                      "artist":  "parmigianino",
+                      "wikidata":  "Q3275305"
+                  },
+                  {
+                      "id":  "el-greco-sepoltura-conte-orgaz",
+                      "artist":  "el-greco",
+                      "wikidata":  "Q94802"
+                  },
+                  {
+                      "id":  "el-greco-veduta-toledo",
+                      "artist":  "el-greco",
+                      "wikidata":  "Q883994"
+                  },
+                  {
+                      "id":  "el-greco-disrobing-christ",
+                      "artist":  "el-greco",
+                      "wikidata":  "Q52301456"
+                  },
+                  {
+                      "id":  "el-greco-cavaliere-mano-petto",
+                      "artist":  "el-greco",
+                      "wikidata":  "Q6402081"
+                  },
+                  {
+                      "id":  "caravaggio-bacco",
+                      "artist":  "caravaggio",
+                      "wikidata":  "Q2011510"
+                  },
+                  {
+                      "id":  "caravaggio-cena-emmaus",
+                      "artist":  "caravaggio",
+                      "wikidata":  "Q318947"
+                  },
+                  {
+                      "id":  "gentileschi-autoritratto-come-allegoria",
+                      "artist":  "gentileschi",
+                      "wikidata":  "Q3630745"
+                  },
+                  {
+                      "id":  "gentileschi-ester-assuero",
+                      "artist":  "gentileschi",
+                      "wikidata":  "Q3733425"
+                  },
+                  {
+                      "id":  "rubens-innalzamento-croce",
+                      "artist":  "rubens",
+                      "wikidata":  "Q2653851"
+                  },
+                  {
+                      "id":  "rubens-descent-from-cross",
+                      "artist":  "rubens",
+                      "wikidata":  "Q109318944"
+                  },
+                  {
+                      "id":  "velazquez-resa-breda",
+                      "artist":  "velazquez",
+                      "wikidata":  "Q1133420"
+                  },
+                  {
+                      "id":  "velazquez-acquaiolo-siviglia",
+                      "artist":  "velazquez",
+                      "wikidata":  "Q2627810"
+                  },
+                  {
+                      "id":  "goya-saturno-che-divora",
+                      "artist":  "goya",
+                      "wikidata":  "Q1150997"
+                  },
+                  {
+                      "id":  "goya-maja-desnuda",
+                      "artist":  "goya",
+                      "wikidata":  "Q152867"
+                  },
+                  {
+                      "id":  "goya-famiglia-carlo-iv",
+                      "artist":  "goya",
+                      "wikidata":  "Q920030"
+                  },
+                  {
+                      "id":  "goya-parasole",
+                      "artist":  "goya",
+                      "wikidata":  "Q2537138"
+                  },
+                  {
+                      "id":  "turner-valorosa-temeraire",
+                      "artist":  "turner",
+                      "wikidata":  "Q257580"
+                  },
+                  {
+                      "id":  "turner-pioggia-vapore-velocita",
+                      "artist":  "turner",
+                      "wikidata":  "Q2339059"
+                  },
+                  {
+                      "id":  "turner-bufera-neve-annibale",
+                      "artist":  "turner",
+                      "wikidata":  "Q3646554"
+                  },
+                  {
+                      "id":  "turner-nave-negriera",
+                      "artist":  "turner",
+                      "wikidata":  "Q219344"
+                  },
+                  {
+                      "id":  "delacroix-liberta-che-guida",
+                      "artist":  "delacroix",
+                      "wikidata":  "Q29530"
+                  },
+                  {
+                      "id":  "delacroix-morte-sardanapalo",
+                      "artist":  "delacroix",
+                      "wikidata":  "Q1133821"
+                  },
+                  {
+                      "id":  "delacroix-donne-algeri-nei",
+                      "artist":  "delacroix",
+                      "wikidata":  "Q1212737"
+                  },
+                  {
+                      "id":  "delacroix-ragazza-orfana-cimitero",
+                      "artist":  "delacroix",
+                      "wikidata":  "Q3119110"
+                  },
+                  {
+                      "id":  "fattori-campo-italiano-battaglia",
+                      "artist":  "fattori",
+                      "wikidata":  "Q3793236"
+                  },
+                  {
+                      "id":  "fattori-diego-martelli-castiglioncello",
+                      "artist":  "fattori",
+                      "wikidata":  "Q112113006"
+                  },
+                  {
+                      "id":  "fattori-libecciata",
+                      "artist":  "fattori",
+                      "wikidata":  "Q3822820"
+                  },
+                  {
+                      "id":  "monet-gare-saint-lazare",
+                      "artist":  "monet",
+                      "wikidata":  "Q49985258"
+                  },
+                  {
+                      "id":  "monet-bridge-over-pond",
+                      "artist":  "monet",
+                      "wikidata":  "Q19905213"
+                  },
+                  {
+                      "id":  "renoir-ballo-bougival",
+                      "artist":  "renoir",
+                      "wikidata":  "Q4451145"
+                  },
+                  {
+                      "id":  "renoir-young-girls-at",
+                      "artist":  "renoir",
+                      "wikidata":  "Q27968452"
+                  },
+                  {
+                      "id":  "degas-ballerine-dietro-quinte",
+                      "artist":  "degas",
+                      "wikidata":  "Q3633419"
+                  },
+                  {
+                      "id":  "degas-carrozza-alle-corse",
+                      "artist":  "degas",
+                      "wikidata":  "Q3660765"
+                  }
+              ]
 }

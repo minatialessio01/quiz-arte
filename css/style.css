@@ -112,24 +112,23 @@ a { color: inherit; }
   background: var(--amber);
 }
 
-.streak-num {
-  font-family: var(--f-num);
-  font-weight: 700;
-  font-size: 20px;
-  line-height: 1;
-  color: var(--text);
-  transition: opacity 200ms ease;
+/* Numero a pallini (js/dotnum.js): ogni pallino si sposta da solo quando il numero cambia. */
+.dotnum {
+  position: relative;
+  display: block;
+  transition: width 400ms var(--ease-out);
 }
-
-.streak-num.flicker { animation: dot-flicker 150ms steps(1, end); }
-.streak-num.off { opacity: 0.12; }
-
-@keyframes dot-flicker {
-  0%   { opacity: 0.25; }
-  25%  { opacity: 1; }
-  50%  { opacity: 0.4; }
-  75%  { opacity: 1; }
+.dotnum i {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 2.4px;
+  height: 2.4px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform 520ms cubic-bezier(0.45, 0, 0.2, 1), opacity 320ms ease, scale 320ms ease;
 }
+.dotnum i.out { opacity: 0; scale: 0.2; }
 
 .screen {
   flex: 1 1 auto;
@@ -343,10 +342,8 @@ a { color: inherit; }
 
 /* ---------------------------------------------------------------- modalità scritta */
 
-.screen-quiz.mode-written .stage { flex: none; }
-
 .written {
-  flex: 1 1 auto;
+  flex: none;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -379,6 +376,11 @@ a { color: inherit; }
   outline: none;
   -webkit-appearance: none;
   appearance: none;
+  resize: none;
+  overflow: hidden;
+  white-space: nowrap;
+  padding-top: 13px;
+  line-height: 22px;
   color: var(--text);
   caret-color: var(--amber);
   font-family: var(--f-display);
@@ -403,7 +405,7 @@ a { color: inherit; }
 
 .written .btn-send {
   flex: none;
-  margin-top: auto;
+  margin-top: 0;
 }
 
 .btn:disabled {
@@ -473,27 +475,17 @@ a { color: inherit; }
   color: var(--text-2);
 }
 
-.why-not {
-  margin-top: 22px;
-  padding-left: 14px;
-  border-left: 1.5px solid var(--amber);
+/* CONTINUA resta fisso in fondo; la scheda sopra scorre se non ci sta. */
+.quiz-footer {
+  flex: none;
+  padding: 12px var(--side) 16px;
+  border-top: 0.5px solid var(--rule);
+  opacity: 0;
+  transition: opacity 350ms ease;
 }
-.why-not .label { color: var(--amber); }
-.why-not .prose { font-style: italic; }
-
-.card-source {
-  margin: 22px 0 0;
-  font-family: var(--f-mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  line-height: 1.6;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.card-source a {
-  text-decoration: none;
-  border-bottom: 0.5px solid var(--rule-strong);
-}
+.quiz-footer.in { opacity: 1; }
+.quiz-footer .btn { margin-top: 0; }
+.screen-quiz[hidden] + .quiz-footer { display: none !important; }
 
 .btn {
   display: block;
@@ -705,16 +697,25 @@ a { color: inherit; }
 }
 .viewer.is-open { opacity: 1; }
 
-.viewer-img {
+.viewer-frame {
+  --pad: 12px;
   position: absolute;
-  display: block;
-  max-width: none;
+  padding: var(--pad);
+  background: var(--ivory);
   transform-origin: 0 0;
   will-change: transform;
-  -webkit-user-drag: none;
   pointer-events: none;
 }
-.viewer-img.is-animating { transition: transform 250ms var(--ease-out); }
+.viewer-frame.is-animating { transition: transform 250ms var(--ease-out); }
+
+.viewer-img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  -webkit-user-drag: none;
+}
 
 .viewer-close {
   position: absolute;
@@ -734,12 +735,12 @@ a { color: inherit; }
   .frame,
   .frame.no-anim { transition: opacity 200ms ease; }
   .frame.loaded .frame-window img { animation: none; }
-  .streak-num.flicker { animation: none; }
+  .dotnum i { transition: none; }
   .stage { transition: none; }
   .card { transform: none; transition: opacity 200ms ease; }
   .answer { transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, opacity 150ms ease; }
   .loading-dots i { animation-duration: 2.4s; }
   .bar-fill { transition: none; }
-  .viewer-img.is-animating { transition: none; }
+  .viewer-frame.is-animating { transition: none; }
   .screen-page { animation-duration: 150ms; }
 }
