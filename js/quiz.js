@@ -266,8 +266,13 @@ export function createQuiz({ catalog, state, els, viewer, pallino, intro, onScor
     if (current === q) showCard(dur);
   }
 
+  /** INVIA si vede con la tastiera aperta o se c'è del testo; senza testo è spento (js/keyboard.js). */
   function updateSendState() {
-    els.sendBtn.disabled = els.input.value.trim() === '';
+    const has = els.input.value.trim() !== '';
+    els.sendBtn.setAttribute('aria-disabled', String(!has));
+    const was = els.written.classList.contains('has-text');
+    els.written.classList.toggle('has-text', has);
+    if (was !== has && !answered) relayout();
   }
 
   async function onWrittenSubmit(e) {
@@ -413,6 +418,9 @@ export function createQuiz({ catalog, state, els, viewer, pallino, intro, onScor
 
   els.written.addEventListener('submit', onWrittenSubmit);
   els.input.addEventListener('input', updateSendState);
+  // Toccando INVIA il cursore resta nella casella: se la perdesse, tastiera e barra si muoverebbero
+  // sotto il dito e il primo tocco andrebbe a vuoto.
+  els.sendBtn.addEventListener('mousedown', (e) => e.preventDefault());
   // Nel campo (una textarea) Invio manda la risposta invece di andare a capo.
   els.input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); els.written.requestSubmit(); }
@@ -444,8 +452,12 @@ export function createQuiz({ catalog, state, els, viewer, pallino, intro, onScor
       started = true;
       upcoming = null;
       busy = false;
+      recordCelebrated = false;
+      hadError = false;
       showQuestion();
     },
+    /** Lo spazio sotto il quadro è cambiato (tastiera aperta o chiusa). */
+    relayout,
     /** La schermata torna visibile: si ricalcola la cornice. */
     onShow() {
       if (!started) { this.start(); return; }

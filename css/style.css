@@ -34,7 +34,6 @@
   --fs: 1;                  /* dimensione del testo scelta in Impostazioni (0,9 · 1 · 1,15 · 1,3) */
   --f-display: 'Cinzel', 'Times New Roman', serif;
   --f-mono: 'DM Mono', ui-monospace, monospace;
-  --f-num: 'Doto', ui-monospace, monospace;
   --f-text: 'Inter', system-ui, -apple-system, sans-serif;
 
   --ease-out: cubic-bezier(0.22, 0.7, 0.2, 1);
@@ -137,12 +136,10 @@ a { color: inherit; }
   border-radius: 1px;
   background: linear-gradient(90deg, var(--fill) calc(var(--f) * 100%), var(--rule-strong) 0);
 }
-.known-count {
-  font-family: var(--f-mono);
-  font-size: 11px;
-  line-height: 1;
-  color: var(--text-2);
-}
+/* le cifre a pallini (js/dots.js) prendono il colore del testo */
+.dots { display: block; flex: none; overflow: visible; fill: none; stroke: currentColor; stroke-linecap: round; }
+.known-count { flex: none; display: flex; gap: 1.8px; color: var(--text-2); }
+.known-value { color: var(--text); }
 
 .streak {
   flex: none;
@@ -381,7 +378,7 @@ a { color: inherit; }
   justify-content: center;
   width: 100%;
   min-height: 48px;
-  max-height: 80px;
+  max-height: calc(80px * max(1, var(--fs)));
   margin-bottom: 9px;
   padding: 10px 40px;
   border: 0.5px solid var(--rule);
@@ -500,12 +497,12 @@ a { color: inherit; }
   flex: none;
   display: block;
   width: 100%;
-  height: 48px;
+  height: calc(26px + 22px * max(1, var(--fs)));
   margin: 0;
   padding: 0;
   background: transparent;
   border: 0;
-  border-bottom: 0.5px solid var(--input-line);
+  border-bottom: 1px solid var(--input-line);
   border-radius: 0;
   outline: none;
   -webkit-appearance: none;
@@ -514,7 +511,7 @@ a { color: inherit; }
   overflow: hidden;
   white-space: nowrap;
   padding-top: 13px;
-  line-height: 22px;
+  line-height: calc(22px * max(1, var(--fs)));
   color: var(--text);
   caret-color: var(--amber);
   font-family: var(--f-display);
@@ -537,16 +534,18 @@ a { color: inherit; }
   color: var(--muted);
 }
 
+/* Senza tastiera c'è solo la casella; INVIA resta se si è già scritto qualcosa. */
+.app:not(.writing) .written-note { display: none; }
+.app:not(.writing) .written:not(.has-text) .btn-send { display: none; }
+.app:not(.writing) .written.has-text .btn-send { margin-top: 20px; }
+
 .written .btn-send {
   flex: none;
   margin-top: 0;
 }
 
-.btn:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-.btn:disabled:active { background: none; }
+.btn[aria-disabled="true"] { opacity: 0.35; }
+.btn[aria-disabled="true"]:active { background: none; }
 
 /* ---------------------------------------------------------------- scheda */
 
@@ -624,6 +623,7 @@ a { color: inherit; }
 .btn {
   display: block;
   width: 100%;
+  padding: 10px 12px;
   min-height: 48px;
   margin-top: 28px;
   border: 0.5px solid var(--fill);
@@ -670,6 +670,16 @@ a { color: inherit; }
 }
 
 .label-section { margin-top: 32px; margin-bottom: 10px; }
+.label-row { display: flex; justify-content: space-between; gap: 6px 16px; margin: 32px 0 10px; }
+.label-row .label { margin: 0; }
+.label-row .label + .label { letter-spacing: 0.08em; text-align: right; }
+.start-note {
+  margin: 0 0 12px;
+  font-family: var(--f-text);
+  font-size: calc(12px * var(--fs));
+  text-align: center;
+  color: var(--text-2);
+}
 .label-inline { margin: 0; }
 
 /* Interruttore OPZIONI | SCRITTA */
@@ -680,7 +690,9 @@ a { color: inherit; }
 }
 .segmented button {
   flex: 1 1 0;
+  min-width: 0;
   min-height: 48px;
+  padding: 8px 4px;
   font-family: var(--f-mono);
   font-size: calc(11px * var(--fs));
   letter-spacing: 0.2em;
@@ -693,6 +705,9 @@ a { color: inherit; }
   background: var(--fill);
   color: var(--on-fill);
 }
+
+/* il numero di artisti sta sotto il nome */
+.style-row > .row-note { display: block; margin-top: 5px; letter-spacing: 0.12em; }
 
 /* Elenco degli stili */
 .style-list {
@@ -723,6 +738,9 @@ a { color: inherit; }
 
 .row-name {
   flex: 1 1 auto;
+  min-width: 0;
+  hyphens: auto;
+  overflow-wrap: break-word;
   font-family: var(--f-display);
   font-size: calc(13px * var(--fs));
   font-weight: 500;
@@ -734,6 +752,7 @@ a { color: inherit; }
 .row-name-sm { font-size: calc(12px * var(--fs)); }
 
 .row-note {
+  flex: none;
   font-family: var(--f-mono);
   font-size: calc(11px * var(--fs));
   letter-spacing: 0.2em;
@@ -741,31 +760,17 @@ a { color: inherit; }
   color: var(--muted);
 }
 
-/* Numeri */
+/* Numeri a pallini (js/dots.js) */
 .value {
   flex: none;
   display: inline-flex;
   align-items: baseline;
-  gap: 5px;
+  gap: calc(1.8px * var(--fs));
 }
-.num {
-  font-family: var(--f-num);
-  font-weight: 700;
-  line-height: 1;
-  color: var(--text);
-}
-.num-sm { font-size: calc(14px * var(--fs)); }
-.num-md { font-size: calc(20px * var(--fs)); }
-.num-lg { font-size: calc(46px * var(--fs)); }
+.num { color: var(--text); }
 .num.is-amber { color: var(--amber-ink); }
-
-.unit,
-.value-none {
-  font-family: var(--f-mono);
-  font-size: calc(11px * var(--fs));
-  letter-spacing: 0.08em;
-  color: var(--muted);
-}
+.num.is-rest { color: var(--text-2); }
+.num.is-none { color: var(--muted); }
 
 /* Barre di precisione */
 .bar {
@@ -947,6 +952,30 @@ a { color: inherit; }
 .tab svg { width: 22px; height: 22px; flex: none; }
 .tab.on { color: var(--on-amber); }
 
+/* avviso breve sopra la barra («Premi ancora indietro per uscire») */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(64px + var(--edge) + 14px);
+  z-index: 45;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--side));
+  margin: 0;
+  padding: 12px 18px;
+  border-radius: 24px;
+  background: var(--fill);
+  color: var(--on-fill);
+  font-family: var(--f-text);
+  font-size: calc(13px * var(--fs));
+  line-height: 1.35;
+  text-align: center;
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  pointer-events: none;
+  transition: opacity 200ms ease, transform 200ms var(--ease-out);
+}
+.toast.in { opacity: 1; transform: translate(-50%, 0); }
+
 /* le goccioline che schizzano quando Giallo-goccia tocca la barra */
 .p-splash {
   position: absolute;
@@ -996,6 +1025,7 @@ a { color: inherit; }
   background: var(--track);
   transition: background-color 200ms ease, border-color 200ms ease;
 }
+.switch::before { content: ''; position: absolute; inset: -10px 0; }   /* area di tocco più alta del disegno */
 .switch::after {
   content: '';
   position: absolute;
@@ -1011,7 +1041,7 @@ a { color: inherit; }
 .switch[aria-checked="true"]::after { transform: translateX(20px); background: var(--amber); }
 
 /* dimensione del testo: quattro passi e un'anteprima */
-.theme-choice button { letter-spacing: 0.1em; }
+.theme-choice button { flex: 1 1 auto; padding: 8px 6px; letter-spacing: 0.08em; }   /* più spazio alla parola più lunga */
 .text-size { margin-top: 2px; }
 .text-size button { font-family: var(--f-display); letter-spacing: 0; }
 .text-size button:nth-child(1) { font-size: 12px; }

@@ -9,7 +9,7 @@
 // (aggiorna VERSION e l'elenco SHELL qui sotto).
 
 // @@VERSION
-const VERSION = '20261228-151707';
+const VERSION = '20261228-163037';
 const SHELL_CACHE = `quiz-arte-shell-${VERSION}`;
 const IMG_CACHE = 'quiz-arte-img-v1';
 
@@ -24,10 +24,13 @@ const SHELL = [
   'js/app.js',
   'js/distractors.js',
   'js/dotnum.js',
+  'js/dots.js',
+  'js/exit.js',
   'js/famous.js',
   'js/feedback.js',
   'js/frame.js',
   'js/intro.js',
+  'js/keyboard.js',
   'js/known.js',
   'js/match.js',
   'js/pallino.js',
@@ -42,7 +45,6 @@ const SHELL = [
   'fonts/Cinzel-normal-400.woff2',
   'fonts/DMMono-normal-400.woff2',
   'fonts/DMMono-normal-500.woff2',
-  'fonts/Doto-normal-700.woff2',
   'fonts/Inter-italic-400.woff2',
   'fonts/Inter-normal-400.woff2',
   'icons/apple-touch-icon.png',

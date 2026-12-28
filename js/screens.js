@@ -2,6 +2,8 @@
 import { computeStats } from './stats.js';
 import { save } from './store.js';
 import { FAMOUS } from './famous.js';
+import { knownIn } from './known.js';
+import { dotText } from './dots.js';
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -12,19 +14,24 @@ function el(tag, className, text) {
   return e;
 }
 
-/** Numero in Doto con unità facoltativa; «—» quando non ci sono dati. */
-function numberEl(value, { size = 'sm', unit = '', amber = false } = {}) {
+const PITCH = { sm: 1.6, md: 2.1, lg: 4.5 };   // distanza tra i pallini delle cifre, in px
+
+/** Numero a pallini con il resto spento (total → «/19», unit → «%»); una lineetta quando non ci sono dati. */
+function numberEl(value, { size = 'sm', unit = '', total = null, amber = false } = {}) {
+  const none = value === null || value === undefined;
+  const opt = { pitch: PITCH[size], dot: size === 'sm' ? 0.92 : undefined };
   const wrap = el('span', 'value');
-  if (value === null || value === undefined) {
-    wrap.appendChild(el('span', 'value-none', '—'));
-    return wrap;
-  }
-  // Doto disegna lo 0 con una barra (sembra un rombo): si mostra la O, tonda e larga uguale,
-  // come lo zero a pallini dello streak. Chi usa la lettura vocale sente il numero vero.
-  const num = el('span', `num num-${size}${amber ? ' is-amber' : ''}`, String(value).replace(/0/g, 'O'));
-  num.setAttribute('aria-label', String(value));
+  wrap.setAttribute('role', 'img');
+  wrap.setAttribute('aria-label', none ? 'nessun dato' : `${value}${unit}${total === null ? '' : ` su ${total}`}`);
+  const num = el('span', `num${none ? ' is-none' : ''}${amber && !none ? ' is-amber' : ''}`);
+  num.appendChild(dotText(none ? '-' : value, opt));
   wrap.appendChild(num);
-  if (unit) wrap.appendChild(el('span', 'unit', unit));
+  const rest = none ? '' : `${total === null ? '' : `/${total}`}${unit}`;
+  if (rest) {
+    const r = el('span', 'num is-rest');
+    r.appendChild(dotText(rest, opt));
+    wrap.appendChild(r);
+  }
   return wrap;
 }
 
@@ -54,7 +61,6 @@ function animateBars(root) {
 // ---------------------------------------------------------------- MODALITÀ (prima «Allenati»)
 
 export function renderTrain(root, catalog, state, onStart, pallino) {
-  const stats = computeStats(catalog, state);
   let movement = state.settings.movement;
   let mode = state.settings.mode;
 
@@ -64,36 +70,45 @@ export function renderTrain(root, catalog, state, onStart, pallino) {
 
   // Come rispondere
   scroll.appendChild(el('p', 'label', 'Rispondi'));
-  scroll.appendChild(choices([['options', 'Opzioni'], ['written', 'Scritta']], mode, (v) => { mode = v; }));
+  scroll.appendChild(choices([['options', 'Opzioni'], ['written', 'Scritta']], mode, (v) => { mode = v; refreshNote(); }));
 
   // Stile
-  scroll.appendChild(el('p', 'label label-section', 'Stile'));
+  const styleHead = el('div', 'label-row');
+  styleHead.append(el('p', 'label', 'Stile'), el('p', 'label', 'Quadri indovinati'));
+  scroll.appendChild(styleHead);
   const list = el('ul', 'style-list');
   const rows = [];
-  const addRow = (id, name, percent, weak, note = '') => {
+  const addRow = (id, name, note = '') => {
+    const { known, total } = knownIn(catalog, state, id);
     const li = el('li');
     const b = el('button', 'style-row');
     b.type = 'button';
     const head = el('div', 'row-head');
     const title = el('span', 'row-name', name);
     head.appendChild(title);
-    if (note) head.appendChild(el('span', 'row-note', note));
-    head.appendChild(numberEl(percent, { unit: percent === null ? '' : '%' }));
+    head.appendChild(numberEl(known, { total }));
     b.appendChild(head);
-    b.appendChild(barEl(percent, weak));
+    if (note) b.appendChild(el('span', 'row-note', note));
+    b.appendChild(barEl((100 * known) / total, false));
     b.addEventListener('click', () => { movement = id; refresh(); });
     li.appendChild(b);
     list.appendChild(li);
     rows.push([id, b]);
   };
-  addRow('famous', 'Celebri', stats.famousPct, false, `${FAMOUS.size} artisti`);
-  addRow('all', 'Tutti gli stili', stats.recentPct, false, `${catalog.artists.length} artisti`);
-  for (const m of stats.movements) addRow(m.id, m.name, m.pct, m.id === stats.weakestId);
+  addRow('famous', 'Celebri', `${FAMOUS.size} artisti`);
+  addRow('all', 'Tutti gli stili', `${catalog.artists.length} artisti`);
+  for (const m of catalog.movements.slice().sort((a, b) => a.order - b.order)) addRow(m.id, m.name);
   scroll.appendChild(list);
   root.appendChild(scroll);
 
   // INIZIA
   const footer = el('div', 'page-footer');
+  const note = el('p', 'start-note', 'Cambiando, lo streak riparte da 0');
+  footer.appendChild(note);
+  const refreshNote = () => {
+    const changed = mode !== state.settings.mode || movement !== state.settings.movement;
+    note.hidden = !(changed && state.streak > 0);
+  };
   const start = el('button', 'btn', 'Inizia');
   start.type = 'button';
   start.addEventListener('click', () => onStart({ mode, movement }));
@@ -101,6 +116,7 @@ export function renderTrain(root, catalog, state, onStart, pallino) {
   root.appendChild(footer);
 
   function refresh() {
+    refreshNote();
     let selected = null;
     rows.forEach(([id, b]) => {
       b.classList.toggle('is-selected', id === movement);
@@ -150,16 +166,17 @@ export function renderStats(root, catalog, state, pallino) {
     scroll.appendChild(r);
   };
   row(`Precisione · ultime ${Math.min(100, s.recentTotal) || 100}`, numberEl(s.recentPct, { size: 'md', unit: s.recentPct === null ? '' : '%' }));
-  row('Dipinti visti', numberEl(s.seen, { size: 'md', unit: `/ ${s.totalWorks}` }));
+  row('Dipinti visti', numberEl(s.seen, { size: 'md', total: s.totalWorks }));
 
-  // Precisione per movimento
-  scroll.appendChild(el('p', 'label label-section', 'Per movimento'));
+  // Precisione per movimento (tutte le partite; in ambra quello che va peggio)
+  scroll.appendChild(el('p', 'label label-section', 'Precisione per movimento'));
   const list = el('div', 'mov-list');
   for (const m of s.movements) {
     const weak = m.id === s.weakestId;
     const item = el('div', `mov-row${weak ? ' is-weak' : ''}`);
     const head = el('div', 'row-head');
     head.appendChild(el('span', 'row-name row-name-sm', m.name));
+    if (weak) head.appendChild(el('span', 'row-note', 'il più debole'));
     head.appendChild(numberEl(m.pct, { unit: m.pct === null ? '' : '%', amber: weak }));
     item.appendChild(head);
     item.appendChild(barEl(m.pct, weak));
@@ -187,7 +204,7 @@ export function renderStats(root, catalog, state, pallino) {
       clip: scroll,
       rs: 1.5,
       word: beaten ? 'RECORD!' : null,
-      pt: (_, r) => ({ x: r.left + 9, y: r.top + r.height * 0.46 }),
+      pt: (_, r) => ({ x: r.left + 9, y: r.top + r.height * 0.5 }),
     });
   }
 }

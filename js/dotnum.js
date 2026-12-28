@@ -1,4 +1,4 @@
-// Numero a pallini dello streak (griglia 5×7, nello stile di Doto) e le scenette di Giallo.
+// Numero a pallini dello streak (cifre in js/dots.js) e le scenette di Giallo.
 //
 // Risposta giusta: è Giallo a far salire il numero. Tre modi a rotazione (SUCCESSES): una spintarella
 // che fa girare le righe della cifra («Lamelle»), un salto sopra, una passata da parte a parte.
@@ -7,20 +7,8 @@
 // niente faccia). Tre scenette a rotazione (SCENES): cancella il numero, ci si appoggia sconsolato,
 // lo guarda cadere. L'ordine riparte da dove si era rimasti, anche dopo aver chiuso l'app.
 
-const GLYPHS = {
-  0: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
-  1: ['..#..', '.##..', '..#..', '..#..', '..#..', '..#..', '.###.'],
-  2: ['.###.', '#...#', '....#', '...#.', '..#..', '.#...', '#####'],
-  3: ['.###.', '#...#', '....#', '..##.', '....#', '#...#', '.###.'],
-  4: ['...#.', '..##.', '.#.#.', '#..#.', '#####', '...#.', '...#.'],
-  5: ['#####', '#....', '####.', '....#', '....#', '#...#', '.###.'],
-  6: ['..##.', '.#...', '#....', '####.', '#...#', '#...#', '.###.'],
-  7: ['#####', '....#', '...#.', '..#..', '.#...', '.#...', '.#...'],
-  8: ['.###.', '#...#', '#...#', '.###.', '#...#', '#...#', '.###.'],
-  9: ['.###.', '#...#', '#...#', '.####', '....#', '...#.', '.##..'],
-};
-const COLS = 5;
-const ROWS = 7;
+import { GLYPHS, COLS, ROWS } from './dots.js';
+
 const PITCH = 3;          // distanza tra i centri dei pallini (px)
 const SIZE = 2.4;         // diametro di un pallino (px)
 const SCENE_KEY = 'quizArte.scena';

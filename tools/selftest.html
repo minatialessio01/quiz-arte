@@ -18,8 +18,9 @@
     import { pickDistractors } from '../js/distractors.js';
     import { pickNext, INTERVALS } from '../js/scheduler.js';
     import { FAMOUS } from '../js/famous.js';
+    import { GLYPHS } from '../js/dots.js';
     import { isKnown, knownIn } from '../js/known.js';
-    import { setPersistence, freshState, recordAnswer, markShown } from '../js/store.js';
+    import { setPersistence, freshState, recordAnswer, resetStreak, markShown } from '../js/store.js';
 
     setPersistence(false); // lo stato vero sul telefono non viene toccato
 
@@ -173,11 +174,24 @@
     check(shownFam.every((id) => FAMOUS.has(WORK[id].artist)), 'in «Celebri» escono solo artisti celebri');
     check([...FAMOUS].every((id) => { const d = pickDistractors(catalog, catalog.artistById[id], freshState(), 'famous'); return new Set(d).size === 3 && d.every((x) => FAMOUS.has(x) && x !== id); }), 'anche le risposte sbagliate sono celebri');
     const ks = freshState();
+    ks.settings.movement = 'gotico';
     const kw = catalog.works.find((w) => w.movement === 'gotico');
     const kn = () => knownIn(catalog, ks, 'gotico').known;
     const seq = [kn()];
     for (const ok of [false, true, true, false, false, true]) { recordAnswer(ks, kw, ok ? kw.artist : null, ok); seq.push(kn()); }
-    check(seq.join() === '0,0,1,1,0,0,1' && isKnown(ks, kw), `quadro conosciuto: +1 se indovinato, −1 se poi sbagliato (${seq.join()})`);
+    check(seq.join() === '0,0,1,1,0,0,1' && isKnown(ks, kw, 'gotico'), `quadro conosciuto: +1 se indovinato, −1 se poi sbagliato (${seq.join()})`);
+
+    check(knownIn(catalog, ks, 'all').known === 0 && knownIn(catalog, ks, 'famous').known === 0, 'indovinare in Gotico non riempie le altre selezioni');
+    ks.settings.movement = 'all';
+    recordAnswer(ks, kw, null, false);
+    check(kn() === 1 && ks.streak === 0, 'sbagliare in «Tutti gli stili» non toglie nulla a Gotico');
+    recordAnswer(ks, kw, kw.artist, true);
+    const rec = ks.record;
+    resetStreak(ks);
+    check(ks.streak === 0 && ks.record === rec && rec > 0, 'cambiare modalità azzera lo streak ma non il record');
+    check(Object.values(GLYPHS).every((g) => g.length === 7 && g.every((r) => r.length === 5)), 'cifre a pallini: griglia 5×7 completa');
+    document.getElementById('summary').innerHTML =
+      `<span class="${fail ? 'ko' : 'ok'}">${pass} superati, ${fail} falliti</span>`;
 
     window.__selftest = { pass, fail };
   </script>

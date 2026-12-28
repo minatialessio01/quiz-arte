@@ -3,17 +3,19 @@
 //
 // Un quadro è «conosciuto» se l'ultima risposta data era giusta: indovinarlo aggiunge uno,
 // sbagliarne uno che si conosceva toglie uno, sbagliarne uno mai indovinato non cambia nulla.
+// Ogni selezione (Celebri, Tutti gli stili, un singolo stile) conta solo le partite giocate lì:
+// finché non la si prova resta a 0.
 
 import { poolFor } from './scheduler.js';
+import { dotText } from './dots.js';
 
 const MAX_MARKS = 40;
 
-/** Dopo un errore l'opera torna alla scatola 0; dopo una risposta giusta è almeno alla 1. */
-export const isKnown = (state, work) => Boolean(state.works[work.id] && state.works[work.id].box > 0);
+export const isKnown = (state, work, movement) => Boolean(state.known[movement] && state.known[movement][work.id]);
 
 export function knownIn(catalog, state, movement) {
   const pool = poolFor(catalog, movement);
-  return { known: pool.filter((w) => isKnown(state, w)).length, total: pool.length };
+  return { known: pool.filter((w) => isKnown(state, w, movement)).length, total: pool.length };
 }
 
 export function createKnownBar(bar, count, reducedMotion) {
@@ -29,7 +31,10 @@ export function createKnownBar(bar, count, reducedMotion) {
     }
     const at = (k) => (k / total) * n;
     marks.forEach((m, i) => m.style.setProperty('--f', String(Math.max(0, Math.min(1, at(known) - i)))));
-    count.textContent = `${known}/${total}`;
+    const value = document.createElement('span');
+    value.className = 'known-value';
+    value.appendChild(dotText(known, { pitch: 1.6, fixed: true, dot: 0.92 }));
+    count.replaceChildren(value, dotText(`/${total}`, { pitch: 1.6, fixed: true, dot: 0.92 }));
 
     if (animate && shown.total === total && !reducedMotion.matches) {
       // il trattino toccato si accende d'ambra: cresce se il quadro è conquistato, cade se è perso
@@ -39,7 +44,7 @@ export function createKnownBar(bar, count, reducedMotion) {
         ? [{ background: 'var(--amber)', transform: 'scaleY(1)' }, { background: 'var(--amber)', transform: 'scale(1.6, 3.4)', offset: 0.3 }, { background: 'var(--amber)', transform: 'none', offset: 0.75 }, { transform: 'none' }]
         : [{ background: 'var(--amber)', transform: 'none', opacity: 1 }, { background: 'var(--amber)', transform: 'translateY(9px)', opacity: 0, offset: 0.55 }, { transform: 'none', opacity: 0, offset: 0.56 }, { transform: 'none', opacity: 1 }],
       { duration: up ? 900 : 800, easing: 'ease-out' });
-      count.animate([{ color: 'var(--amber-ink)' }, { color: 'var(--amber-ink)', offset: 0.6 }, {}], { duration: 1100 });
+      value.animate([{ color: 'var(--amber-ink)' }, { color: 'var(--amber-ink)', offset: 0.6 }, {}], { duration: 1100 });
     }
     shown = { known, total };
   }

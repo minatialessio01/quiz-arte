@@ -1,5 +1,5 @@
 // Avvio dell'app.
-import { load, save, requestPersistence, migrateToCatalog, resetProgress } from './store.js';
+import { load, save, requestPersistence, migrateToCatalog, resetProgress, resetStreak } from './store.js';
 import { createQuiz } from './quiz.js';
 import { createDotNumber } from './dotnum.js';
 import { createPallino } from './pallino.js';
@@ -10,6 +10,8 @@ import { createViewer } from './viewer.js';
 import { createIntro } from './intro.js';
 import { applyTheme, themeStatusBar } from './theme.js';
 import { isMix, mixName } from './famous.js';
+import { watchKeyboard } from './keyboard.js';
+import { guardExit } from './exit.js';
 import { createKnownBar, knownIn } from './known.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -153,10 +155,15 @@ async function main() {
   await quiz.ready;
   const router = setupRouter({ catalog, state, els, quiz, pallino, intro, header });
 
-  // Mentre si scrive la risposta la barra delle sezioni sparisce e lascia spazio alla tastiera.
+  // Con la tastiera aperta la barra delle sezioni le lascia il posto, e sotto la casella compaiono
+  // il suggerimento e INVIA; con la tastiera chiusa resta solo la casella.
   const app = $('.app');
-  els.input.addEventListener('focus', () => app.classList.add('typing'));
-  els.input.addEventListener('blur', () => app.classList.remove('typing'));
+  watchKeyboard(els.input, ({ open, writing }) => {
+    app.classList.toggle('typing', open);
+    app.classList.toggle('writing', writing);
+    if (router.route() === 'quiz') quiz.relayout();
+  });
+  guardExit({ isQuiz: () => router.route() === 'quiz', toast: createToast($('#toast')) });
 
   // Gesti a riposo solo nel quiz, con la vista a tutto schermo chiusa.
   pallino.startIdle(() => router.route() === 'quiz' && !viewer.isOpen());
@@ -168,6 +175,14 @@ async function main() {
   if (new URLSearchParams(location.search).has('prova')) {
     import('../tools/prova.js').then((m) => m.mountProva({ state, els, quiz, pallino }));
   }
+}
+
+/** Un avviso breve sopra la barra; toast(null) lo toglie. */
+function createToast(node) {
+  return (text) => {
+    if (text) node.textContent = text;
+    node.classList.toggle('in', Boolean(text));
+  };
 }
 
 /** Dimensione del testo scelta in Impostazioni: tutte le scritte usano calc(… * var(--fs)). */
@@ -280,10 +295,15 @@ function setupRouter({ catalog, state, els, quiz, pallino, intro, header }) {
   }
 
   function onStart({ mode, movement }) {
-    if (mode !== state.settings.mode) pendingRestart = true;
+    const changed = mode !== state.settings.mode || movement !== state.settings.movement;
     state.settings.mode = mode;
-    if (movement !== state.settings.movement) pendingRestart = true;
     state.settings.movement = movement;
+    if (changed) {
+      // una modalità nuova è una serie nuova
+      pendingRestart = true;
+      resetStreak(state);
+      els.streak.set(0, { animate: false });
+    }
     save(state);
     go('quiz');
   }

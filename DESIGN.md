@@ -42,7 +42,7 @@ Tutti i font sono open source (Google Fonts), da includere in locale per l’uso
 | --- | --- | --- |
 | Nomi degli artisti, risposte, titoli di scheda | Cinzel | 400/500, 12–14 px, maiuscolo, spaziatura 0,1 em |
 | Etichette, pulsanti, metadati | DM Mono | 400/500, 11 px, maiuscolo, spaziatura 0,08–0,2 em |
-| Numeri (streak, statistiche, percentuali) | Doto (peso 700) | 14–20 px per i numeri piccoli, 44–46 px per i grandi; non sotto i 14 px |
+| Numeri (streak, statistiche, percentuali) | cifre a pallini tondi (`js/dots.js`), uguali ovunque | A pallini solo i numeri che misurano come vai (streak, record, quadri indovinati, percentuali); quelli dentro una frase restano nel carattere del testo |
 | Testo discorsivo (spiegazioni nella scheda) | sans leggibile, per esempio Inter | 12–13 px, interlinea 1,5, colore testo secondario; il testo «Perché non…» in corsivo |
 
 ## Componenti
@@ -50,7 +50,7 @@ Tutti i font sono open source (Google Fonts), da includere in locale per l’uso
 **Barra superiore**
 
 - A sinistra l’etichetta della modalità in DM Mono (per esempio `TUTTI GLI STILI`, oppure `IMPRESSIONISMO · SCRITTA`).
-- A destra lo streak: un pallino ambra di 6 px e il numero in Doto 20 px.
+- A destra lo streak: un pallino ambra di 6 px e il numero a pallini.
 - Streak = numero di risposte corrette consecutive; si azzera al primo errore. Il record si vede nelle statistiche.
 - Nessun contatore di progresso: il quiz è un loop infinito.
 
@@ -88,15 +88,15 @@ Tutti i font sono open source (Google Fonts), da includere in locale per l’uso
 
 **Barre di precisione**
 
-- Linea sottile da 2 px su traccia `#16233F`, riempimento avorio; il movimento più debole è in ambra. Numero in Doto a destra.
+- Linea sottile da 2 px su traccia `#16233F`, riempimento avorio; il movimento più debole è in ambra. Numero a pallini a destra.
 
 ## Schermate
 
 1. **Quiz a opzioni**: barra superiore, dipinto grande al centro, quattro risposte sotto. Niente domanda scritta: bastano le opzioni.
 2. **Quiz scritto**: dipinto più piccolo (larghezza circa 132 px), campo di testo, `INVIA`, tastiera di sistema.
 3. **Scheda dopo la risposta**: descritta sopra; lo streak mostra già il nuovo valore (azzerato dopo un errore).
-4. **Allenati**: titolo `ALLENATI`; interruttore a due voci `OPZIONI | SCRITTA` (voce attiva avorio con testo navy); elenco `STILE` con `TUTTI GLI STILI` (mix) e un riga per movimento con nome in Cinzel, precisione in Doto e barra sottile; la riga selezionata ha filetto ambra a sinistra e testo ambra; in fondo `INIZIA`. Scegliendo uno stile il loop continua solo con opere di quel movimento.
-5. **Statistiche**: due numeri grandi in Doto (`STREAK` in ambra e `RECORD`), poi precisione sulle ultime 100 risposte, dipinti visti, precisione per movimento a barre, e in fondo `DA RIPASSARE` con il conteggio in ambra. Niente calendario dei giorni.
+4. **Allenati**: titolo `ALLENATI`; interruttore a due voci `OPZIONI | SCRITTA` (voce attiva avorio con testo navy); elenco `STILE` con `TUTTI GLI STILI` (mix) e un riga per movimento con nome in Cinzel, quadri indovinati in quella selezione (`7/19`, 0 finché non la si gioca) e barra sottile; la riga selezionata ha filetto ambra a sinistra e testo ambra; in fondo `INIZIA`. Scegliendo uno stile il loop continua solo con opere di quel movimento.
+5. **Statistiche**: due numeri grandi a pallini (`STREAK` in ambra e `RECORD`), poi precisione sulle ultime 100 risposte, dipinti visti, precisione per movimento a barre, e in fondo `DA RIPASSARE` con il conteggio in ambra. Niente calendario dei giorni.
 
 ## Animazioni (morbide e cinematografiche)
 
@@ -120,5 +120,5 @@ Tutti i font sono open source (Google Fonts), da includere in locale per l’uso
 - Confrontare le cinque schermate costruite con le anteprime approvate in chat (quiz, scritto, scheda, allenati, statistiche).
 - Provare dipinti orizzontali, verticali e quasi quadrati: il passe-partout deve avere sempre lo stesso spessore e nulla deve uscire dallo schermo.
 - Controllare lo streak: sale con ogni risposta giusta, si azzera con l’errore, il record si aggiorna.
-- Controllare il contrasto del testo spento e la leggibilità dei numeri Doto sul telefono reale.
+- Controllare il contrasto del testo spento e la leggibilità dei numeri a pallini sul telefono reale.
 - Installare la PWA e verificare colori della barra di stato e della schermata di avvio.

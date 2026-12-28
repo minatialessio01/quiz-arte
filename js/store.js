@@ -20,6 +20,7 @@ function defaults() {
     tick: 0,               // contatore globale delle domande
     works: {},             // { workId: { box, due, seen, ok, ko, last } }
     artists: {},           // { artistId: { box, due, seen, ok, ko } }
+    known: {},             // { selezione: { workId: 1 } } quadri indovinati giocando quella selezione
     confusions: {},        // { "giusto>scelto": conteggio }
     history: [],           // ultime 100 risposte { w, ok }
     byMovement: {},        // { movementId: [1, 0, ...] } ultime 50
@@ -38,6 +39,11 @@ export function load() {
       if (saved && saved.version === VERSION) {
         const base = defaults();
         const merged = { ...base, ...saved, settings: { ...base.settings, ...saved.settings } };
+        // Prima i quadri conosciuti non dicevano in quale selezione: restano a «Tutti gli stili».
+        if (!saved.known) {
+          merged.known = { all: {} };
+          for (const [id, w] of Object.entries(merged.works)) if (w.box > 0) merged.known.all[id] = 1;
+        }
         if (saved.recordSeen === undefined) merged.recordSeen = merged.record;
         return merged;
       }
@@ -71,6 +77,18 @@ export function markShown(state, work) {
   save(state);
 }
 
+/** Nella selezione che si sta giocando: indovinato si aggiunge, sbagliato si toglie. */
+function markKnown(state, selection, work, ok) {
+  const set = state.known[selection] || (state.known[selection] = {});
+  if (ok) set[work.id] = 1; else delete set[work.id];
+}
+
+/** Si cambia modalità o stile: la serie riparte da zero (il record resta). */
+export function resetStreak(state) {
+  state.streak = 0;
+  save(state);
+}
+
 export function recordAnswer(state, work, chosenArtistId, ok) {
   state.tick += 1;
   state.streak = ok ? state.streak + 1 : 0;
@@ -86,6 +104,7 @@ export function recordAnswer(state, work, chosenArtistId, ok) {
   if (ok) a.ok += 1; else a.ko += 1;
 
   review(state, work, ok);
+  markKnown(state, state.settings.movement, work, ok);
 
   if (!ok && chosenArtistId && chosenArtistId !== work.artist) {
     const k = `${work.artist}>${chosenArtistId}`;

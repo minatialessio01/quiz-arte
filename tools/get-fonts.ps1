@@ -11,7 +11,7 @@ foreach ($d in @($fontDir, $cssDir)) { if (-not (Test-Path $d)) { New-Item -Item
 
 # Un browser moderno riceve i woff2.
 $ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36'
-$api = 'https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500&family=DM+Mono:wght@400;500&family=Doto:wght@700&family=Inter:ital,wght@0,400;0,500;1,400&display=swap'
+$api = 'https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500&family=DM+Mono:wght@400;500&family=Inter:ital,wght@0,400;0,500;1,400&display=swap'
 $css = (Invoke-WebRequest -Uri $api -UserAgent $ua -UseBasicParsing).Content
 
 $out = New-Object System.Text.StringBuilder
