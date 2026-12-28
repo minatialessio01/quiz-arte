@@ -1,8 +1,11 @@
-// Schermate ALLENATI, PROGRESSI (statistiche) e IMPOSTAZIONI.
-import { computeStats } from './stats.js';
+// Schermate MODALITÀ, COLLEZIONE e IMPOSTAZIONI.
+import { topConfusions, reviewWorks } from './stats.js';
+import { PRIZES, prizesFor, stageOf } from './prizes.js';
+import { pictureSvg } from './emblems.js';
+import { ask } from './dialog.js';
 import { save } from './store.js';
 import { FAMOUS } from './famous.js';
-import { knownIn } from './known.js';
+import { knownIn, fillMarks, marksFor } from './known.js';
 import { dotText } from './dots.js';
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -35,27 +38,19 @@ function numberEl(value, { size = 'sm', unit = '', total = null, amber = false }
   return wrap;
 }
 
-function barEl(percent, weak) {
-  const bar = el('div', `bar${weak ? ' is-weak' : ''}`);
-  const fill = el('div', 'bar-fill');
-  fill.dataset.w = percent === null ? '0' : String(percent);
-  bar.appendChild(fill);
+/** La barra a trattini, la stessa in alto nel quiz: n trattini, accesi fino a part (0–1). */
+function barEl(part, n) {
+  const bar = el('div', 'known-bar row-bar');
+  bar.dataset.part = String(part || 0);
+  bar.dataset.n = String(n);
+  fillMarks(bar, n, 0);
   return bar;
 }
 
-/** Riempie le barre con l'animazione di 600 ms quando la schermata compare. */
+/** I trattini si accendono uno dopo l'altro quando la schermata compare. */
 function animateBars(root) {
-  const fills = root.querySelectorAll('.bar-fill');
-  fills.forEach((f) => { f.style.transition = 'none'; f.style.width = '0'; });
-  const go = () => fills.forEach((f) => {
-    f.style.transition = '';
-    f.style.width = `${f.dataset.w}%`;
-  });
-  if (reducedMotion.matches) {
-    fills.forEach((f) => { f.style.width = `${f.dataset.w}%`; });
-    return;
-  }
-  requestAnimationFrame(() => requestAnimationFrame(go));
+  const go = () => root.querySelectorAll('.row-bar').forEach((b) => fillMarks(b, Number(b.dataset.n), Number(b.dataset.part)));
+  if (reducedMotion.matches) go(); else requestAnimationFrame(() => requestAnimationFrame(go));
 }
 
 // ---------------------------------------------------------------- MODALITÀ (prima «Allenati»)
@@ -70,7 +65,7 @@ export function renderTrain(root, catalog, state, onStart, pallino) {
 
   // Come rispondere
   scroll.appendChild(el('p', 'label', 'Rispondi'));
-  scroll.appendChild(choices([['options', 'Opzioni'], ['written', 'Scritta']], mode, (v) => { mode = v; refreshNote(); }));
+  scroll.appendChild(choices([['options', 'Opzioni'], ['written', 'Scritta']], mode, (v) => { mode = v; rows.forEach(([, , count]) => count()); }));
 
   // Stile
   const styleHead = el('div', 'label-row');
@@ -79,21 +74,32 @@ export function renderTrain(root, catalog, state, onStart, pallino) {
   const list = el('ul', 'style-list');
   const rows = [];
   const addRow = (id, name, note = '') => {
-    const { known, total } = knownIn(catalog, state, id);
     const li = el('li');
     const b = el('button', 'style-row');
     b.type = 'button';
     const head = el('div', 'row-head');
     const title = el('span', 'row-name', name);
     head.appendChild(title);
-    head.appendChild(numberEl(known, { total }));
     b.appendChild(head);
     if (note) b.appendChild(el('span', 'row-note', note));
-    b.appendChild(barEl((100 * known) / total, false));
+    // Opzioni e Scritta hanno conteggi separati: si aggiornano quando si cambia in alto
+    const { total } = knownIn(catalog, state, id, mode);
+    const bar = barEl(0, marksFor(total));
+    b.appendChild(bar);
+    let value = null;
+    const count = () => {
+      const { known } = knownIn(catalog, state, id, mode);
+      const next = numberEl(known, { total });
+      if (value) value.replaceWith(next); else head.appendChild(next);
+      value = next;
+      bar.dataset.part = String(known / total);
+      if (root.contains(bar)) fillMarks(bar, marksFor(total), known / total);
+    };
+    count();
     b.addEventListener('click', () => { movement = id; refresh(); });
     li.appendChild(b);
     list.appendChild(li);
-    rows.push([id, b]);
+    rows.push([id, b, count]);
   };
   addRow('famous', 'Celebri', `${FAMOUS.size} artisti`);
   addRow('all', 'Tutti gli stili', `${catalog.artists.length} artisti`);
@@ -103,20 +109,22 @@ export function renderTrain(root, catalog, state, onStart, pallino) {
 
   // INIZIA
   const footer = el('div', 'page-footer');
-  const note = el('p', 'start-note', 'Cambiando, lo streak riparte da 0');
-  footer.appendChild(note);
-  const refreshNote = () => {
-    const changed = mode !== state.settings.mode || movement !== state.settings.movement;
-    note.hidden = !(changed && state.streak > 0);
-  };
   const start = el('button', 'btn', 'Inizia');
   start.type = 'button';
-  start.addEventListener('click', () => onStart({ mode, movement }));
+  start.addEventListener('click', async () => {
+    const changed = mode !== state.settings.mode || movement !== state.settings.movement;
+    if (changed && state.streak > 0 && !(await ask({
+      title: `Perdi lo streak di ${state.streak}?`,
+      text: `Cambiando modalità la serie riparte da 0. Il record resta ${state.records[state.settings.mode]}.`,
+      yes: 'Cambia e ricomincia',
+      no: 'Annulla',
+    }))) return;
+    onStart({ mode, movement });
+  });
   footer.appendChild(start);
   root.appendChild(footer);
 
   function refresh() {
-    refreshNote();
     let selected = null;
     rows.forEach(([id, b]) => {
       b.classList.toggle('is-selected', id === movement);
@@ -138,69 +146,131 @@ export function renderTrain(root, catalog, state, onStart, pallino) {
   animateBars(root);
 }
 
-// ---------------------------------------------------------------- STATISTICHE
+// ---------------------------------------------------------------- COLLEZIONE (prima «Progressi»)
 
-export function renderStats(root, catalog, state, pallino) {
-  const s = computeStats(catalog, state);
+const openDrawers = new Set();   // tendine lasciate aperte (finché l'app resta aperta)
+const MODE_NAMES = { options: 'Opzioni', written: 'Scritta' };
+const STAGE_NAMES = ['cornice vuota', 'disegno conquistato', 'a colori'];
+const day = (t) => new Date(t).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+
+/** La scheda di un quadro: cosa si è conquistato, quando, e cosa manca. */
+function showPicture(p, mode) {
+  const art = el('div', 'ask-art');
+  art.appendChild(pictureSvg(p.id, stageOf(p.won), mode));
+  const steps = el('ul', 'steps');
+  const step = (stage, name, how, when, extra = null) => {
+    const li = el('li', when ? 'step is-won' : 'step');
+    const text = el('div', 'step-text');
+    text.append(el('p', 'step-name', name), el('p', 'step-how', how));
+    if (when) text.appendChild(el('p', 'step-when', `Conquistato il ${day(when)}`));
+    else {
+      const missing = el('p', 'step-when', 'Da conquistare');
+      text.appendChild(missing);
+      if (extra) missing.append(' · ', extra);
+    }
+    li.append(pictureSvg(p.id, when ? stage : 0, mode), text);
+    steps.appendChild(li);
+  };
+  step(1, 'Il disegno', `Indovina tutti e ${p.total} i quadri dello stile`, p.won.known, numberEl(p.known, { total: p.total }));
+  step(2, 'I colori', 'Indovinali tutti al primo colpo, nello stesso giro', p.won.first);
+  return ask({ title: p.name, text: MODE_NAMES[mode], art, body: steps, no: 'Chiudi' });
+}
+
+/** Una tendina con i quadri di un modo di rispondere, uno per stile. */
+function pictureDrawer(catalog, state, mode) {
+  const styles = prizesFor(catalog, state, mode);
+  const count = styles.reduce((n, p) => n + PRIZES.filter((t) => p.won[t]).length, 0);
+  const box = el('div', `drawer is-${mode}`);
+  const head = el('button', 'drawer-head');
+  head.type = 'button';
+  head.append(pictureSvg('', 0, mode), el('span', 'row-name', MODE_NAMES[mode]), numberEl(count, { total: styles.length * PRIZES.length }), el('span', 'chev', '›'));
+  const grid = el('ul', 'wall');
+  const hang = () => styles.forEach((p) => {
+    const li = el('li');
+    const b = el('button', 'wall-item');
+    b.type = 'button';
+    const stage = stageOf(p.won);
+    b.append(pictureSvg(p.id, stage, mode), el('span', 'wall-name', p.name));
+    if (stage === 0) b.appendChild(numberEl(p.known, { total: p.total }));
+    b.setAttribute('aria-label', `${p.name}: ${STAGE_NAMES[stage]}`);
+    b.addEventListener('click', () => showPicture(p, mode));
+    li.appendChild(b);
+    grid.appendChild(li);
+  });
+  const set = (open) => {
+    if (open && !grid.firstChild) hang();       // i disegni si preparano solo quando servono
+    grid.hidden = !open;
+    head.setAttribute('aria-expanded', String(open));
+    if (open) openDrawers.add(mode); else openDrawers.delete(mode);
+  };
+  head.addEventListener('click', () => set(grid.hidden));
+  set(openDrawers.has(mode));
+  box.append(head, grid);
+  return box;
+}
+
+/** onReview(quadri) fa partire il ripasso; false se non si può (offline). */
+export function renderCollection(root, catalog, state, { pallino, onReview }) {
   root.innerHTML = '';
   const scroll = el('div', 'page-scroll');
-  scroll.appendChild(el('h1', 'page-title', 'Progressi'));
+  scroll.appendChild(el('h1', 'page-title', 'Collezione'));
 
-  // Due numeri grandi
+  // I due record: Giallo si siede accanto a quello del modo in cui si sta giocando
   const big = el('div', 'big-row');
-  const bigCell = (label, value, amber) => {
-    const c = el('div', amber ? 'big big-streak' : 'big');
-    c.appendChild(el('p', 'label', label));
-    c.appendChild(numberEl(value, { size: 'lg', amber }));
+  for (const [mode, label] of [['options', 'Record opzioni'], ['written', 'Record scritta']]) {
+    const c = el('div', mode === state.settings.mode ? 'big big-home' : 'big');
+    c.append(el('p', 'label', label), numberEl(state.records[mode], { size: 'lg' }));
     big.appendChild(c);
-  };
-  bigCell('Streak', s.streak, true);
-  bigCell('Record', s.record, false);
+  }
   scroll.appendChild(big);
 
-  // Righe
-  const row = (label, valueNode) => {
-    const r = el('div', 'stat-row');
-    r.appendChild(el('span', 'label label-inline', label));
-    r.appendChild(valueNode);
-    scroll.appendChild(r);
-  };
-  row(`Precisione · ultime ${Math.min(100, s.recentTotal) || 100}`, numberEl(s.recentPct, { size: 'md', unit: s.recentPct === null ? '' : '%' }));
-  row('Dipinti visti', numberEl(s.seen, { size: 'md', total: s.totalWorks }));
+  // Quadri conquistati
+  scroll.appendChild(el('p', 'label label-section', 'I tuoi quadri'));
+  scroll.appendChild(el('p', 'prose section-note', 'Quando indovini tutti i quadri di uno stile, nella cornice compare il disegno. Se li indovini tutti al primo colpo, prende i colori.'));
+  const drawers = el('div', 'drawers');
+  drawers.append(pictureDrawer(catalog, state, 'options'), pictureDrawer(catalog, state, 'written'));
+  scroll.appendChild(drawers);
 
-  // Precisione per movimento (tutte le partite; in ambra quello che va peggio)
-  scroll.appendChild(el('p', 'label label-section', 'Precisione per movimento'));
-  const list = el('div', 'mov-list');
-  for (const m of s.movements) {
-    const weak = m.id === s.weakestId;
-    const item = el('div', `mov-row${weak ? ' is-weak' : ''}`);
-    const head = el('div', 'row-head');
-    head.appendChild(el('span', 'row-name row-name-sm', m.name));
-    if (weak) head.appendChild(el('span', 'row-note', 'il più debole'));
-    head.appendChild(numberEl(m.pct, { unit: m.pct === null ? '' : '%', amber: weak }));
-    item.appendChild(head);
-    item.appendChild(barEl(m.pct, weak));
-    list.appendChild(item);
+  // Confondi spesso
+  scroll.appendChild(el('p', 'label label-section', 'Confondi spesso'));
+  const pairs = topConfusions(catalog, state);
+  if (pairs.length === 0) scroll.appendChild(el('p', 'prose', 'Nessuno scambio ripetuto, per ora.'));
+  else {
+    const list = el('div', 'mix-list');
+    for (const { names, times } of pairs) {
+      const r = el('div', 'stat-row');
+      r.append(el('span', 'mix-names', names.join(' e ')), numberEl(times, { size: 'md' }));
+      list.appendChild(r);
+    }
+    scroll.appendChild(list);
   }
-  scroll.appendChild(list);
 
   // Da ripassare
-  const last = el('div', 'stat-row stat-row-last');
-  last.appendChild(el('span', 'label label-inline', 'Da ripassare'));
-  last.appendChild(numberEl(s.review, { size: 'md', amber: true }));
-  scroll.appendChild(last);
+  const works = reviewWorks(catalog, state);
+  const head = el('div', 'review-head');
+  head.append(el('p', 'label label-inline', 'Da ripassare'), numberEl(works.length, { size: 'md', amber: works.length > 0 }));
+  scroll.appendChild(head);
+  const text = el('p', 'prose section-note', works.length
+    ? 'I quadri che hai sbagliato l’ultima volta. Il ripasso non tocca lo streak.'
+    : 'Niente da ripassare: qui arrivano i quadri che sbagli.');
+  scroll.appendChild(text);
+  if (works.length) {
+    const b = el('button', 'btn', 'Ripassa ora');
+    b.type = 'button';
+    b.addEventListener('click', () => {
+      if (!onReview(works)) text.textContent = 'Senza rete questi quadri non si possono mostrare: riprova quando sei online.';
+    });
+    scroll.appendChild(b);
+  }
 
   root.appendChild(scroll);
-  animateBars(root);
 
-  // Il pallino si posa accanto al numero grande dello streak, come il suo pallino in alto;
-  // se dall'ultima visita il record è salito, lo dice.
-  // Giallo si siede dentro la pagina, nel posto lasciato a sinistra del numero (come in alto).
-  const streakNum = big.querySelector('.big-streak .value');
-  if (pallino && streakNum) {
-    const beaten = state.record > (state.recordSeen || 0);
-    if (beaten) { state.recordSeen = state.record; save(state); }
-    pallino.perch(streakNum, {
+  // Se dall'ultima visita un record è salito, Giallo lo dice.
+  if (pallino) {
+    const sum = state.records.options + state.records.written;
+    const beaten = sum > (state.recordSeen || 0);
+    if (beaten) { state.recordSeen = sum; save(state); }
+    pallino.perch(big.querySelector('.big-home .value'), {
       clip: scroll,
       rs: 1.5,
       word: beaten ? 'RECORD!' : null,
@@ -272,7 +342,7 @@ export function renderSettings(root, catalog, state, { onChange, onReset, versio
     [['s', 'A', 'Piccolo'], ['m', 'A', 'Normale'], ['l', 'A', 'Grande'], ['xl', 'A', 'Molto grande']],
     state.settings.textSize, (v) => set('textSize', v), 'text-size',
   ));
-  scroll.appendChild(el('p', 'text-preview', 'Così appaiono le scritte dell’app: le risposte, la scheda del dipinto, le statistiche.'));
+  scroll.appendChild(el('p', 'text-preview', 'Così appaiono le scritte dell’app: le risposte, la scheda del dipinto, la collezione.'));
 
   // Suoni e vibrazione
   scroll.appendChild(el('p', 'label label-section', 'Suoni e vibrazione'));
@@ -315,7 +385,7 @@ export function renderSettings(root, catalog, state, { onChange, onReset, versio
   const reset = el('button', 'set-row set-danger');
   reset.type = 'button';
   const resetName = el('span', 'set-name', 'Azzera progressi');
-  const resetNote = el('span', 'set-note', 'Streak, record e statistiche');
+  const resetNote = el('span', 'set-note', 'Streak, record e collezione');
   const resetText = el('span');
   resetText.append(resetName, resetNote);
   reset.appendChild(resetText);
@@ -329,7 +399,7 @@ export function renderSettings(root, catalog, state, { onChange, onReset, versio
         armed = null;
         reset.classList.remove('confirm');
         resetName.textContent = 'Azzera progressi';
-        resetNote.textContent = 'Streak, record e statistiche';
+        resetNote.textContent = 'Streak, record e collezione';
       }, 4000);
       return;
     }

@@ -3,7 +3,7 @@ import { load, save, requestPersistence, migrateToCatalog, resetProgress, resetS
 import { createQuiz } from './quiz.js';
 import { createDotNumber } from './dotnum.js';
 import { createPallino } from './pallino.js';
-import { renderTrain, renderStats, renderSettings, TEXT_SIZES } from './screens.js';
+import { renderTrain, renderCollection, renderSettings, TEXT_SIZES } from './screens.js';
 import { createTabbar } from './tabbar.js';
 import { useSettings } from './feedback.js';
 import { createViewer } from './viewer.js';
@@ -11,8 +11,11 @@ import { createIntro } from './intro.js';
 import { applyTheme, themeStatusBar } from './theme.js';
 import { isMix, mixName } from './famous.js';
 import { watchKeyboard } from './keyboard.js';
+import { syncPrizes, stageOf } from './prizes.js';
+import { pictureSvg } from './emblems.js';
+import { ask } from './dialog.js';
 import { guardExit } from './exit.js';
-import { createKnownBar, knownIn } from './known.js';
+import { createKnownBar, knownIn, selectionKey } from './known.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -65,9 +68,16 @@ function applyUrlSettings(state, catalog) {
 }
 
 /** In alto a sinistra: il nome della selezione e, sotto, la barra dei quadri conosciuti. */
-function createHeader(state, catalog, reducedMotion) {
+function createHeader(state, catalog, reducedMotion, reviewing) {
   const bar = createKnownBar($('#knownBar'), $('#knownCount'), reducedMotion);
   return (animate = false) => {
+    const review = reviewing();
+    if (review) {
+      $('#modeLabel').textContent = 'Ripasso';
+      $('#modeBlock').setAttribute('aria-label', `Ripasso: ${review.done} quadri su ${review.total}. Cambia modalità`);
+      bar.set(review.done, review.total, { animate });
+      return;
+    }
     const { movement } = state.settings;
     const mov = catalog.movementById[movement];
     const name = mov ? mov.name : mixName(movement);
@@ -138,11 +148,13 @@ async function main() {
   }
 
   migrateToCatalog(state, catalog);
+  syncPrizes(catalog, state);
   applyUrlSettings(state, catalog);
   if (!isMix(state.settings.movement) && !catalog.movementById[state.settings.movement]) {
     state.settings.movement = 'all';
   }
-  const header = createHeader(state, catalog, reducedMotion);
+  let quiz = null;
+  const header = createHeader(state, catalog, reducedMotion, () => quiz && quiz.reviewing());
   header();
 
   // Le misure della cornice dipendono dall'altezza delle risposte: si aspettano i font.
@@ -151,9 +163,41 @@ async function main() {
   }
 
   const viewer = createViewer({ pallino });
-  const quiz = createQuiz({ catalog, state, els, viewer, pallino, intro, onScore: header });
+  const toast = createToast($('#toast'));
+  // Lo streak si chiude a fine giro: non è una serie persa, il record è già salvato.
+  const closeStreak = () => { resetStreak(state); els.streak.set(0, { animate: false }); };
+  let router = null;
+  async function onLapEnd({ perfect, fresh }) {
+    const { movement, mode } = state.settings;
+    const { total } = knownIn(catalog, state, movement);
+    const won = state.prizes[selectionKey(movement, mode)];
+    // Il quadro della collezione, se questo giro lo ha fatto avanzare
+    const art = document.createElement('div');
+    art.className = 'ask-art';
+    if (fresh.length) art.appendChild(pictureSvg(movement, stageOf(won), mode));
+    const news = fresh.includes('first') ? ' Il suo quadro è nella collezione, a colori.'
+      : fresh.includes('known') ? ' Il suo disegno è nella collezione.' : '';
+    const next = won.first ? '' : ' Senza errori in un solo giro prende i colori.';
+    const again = await ask({
+      title: `${catalog.movementById[movement].name}: giro ${perfect ? 'perfetto' : 'completo'}`,
+      text: (perfect ? `Tutti e ${total} i quadri al primo colpo.` : `Hai indovinato tutti e ${total} i quadri.`) + news + next,
+      yes: 'Un altro giro',
+      no: 'Cambia stile',
+      art: fresh.length ? art : null,
+    });
+    if (again !== null) closeStreak();
+    if (again === false) router.go('train');
+    return again;
+  }
+  quiz = createQuiz({
+    catalog, state, els, viewer, pallino, intro,
+    onScore: header,
+    onLapEnd,
+    onNewLap: () => { closeStreak(); header(); },
+    onReviewEnd: () => { header(); toast('Ripasso finito'); setTimeout(() => toast(null), 2200); },
+  });
   await quiz.ready;
-  const router = setupRouter({ catalog, state, els, quiz, pallino, intro, header });
+  router = setupRouter({ catalog, state, els, quiz, pallino, intro, header });
 
   // Con la tastiera aperta la barra delle sezioni le lascia il posto, e sotto la casella compaiono
   // il suggerimento e INVIA; con la tastiera chiusa resta solo la casella.
@@ -163,7 +207,7 @@ async function main() {
     app.classList.toggle('writing', writing);
     if (router.route() === 'quiz') quiz.relayout();
   });
-  guardExit({ isQuiz: () => router.route() === 'quiz', toast: createToast($('#toast')) });
+  guardExit({ isQuiz: () => router.route() === 'quiz', toast });
 
   // Gesti a riposo solo nel quiz, con la vista a tutto schermo chiusa.
   pallino.startIdle(() => router.route() === 'quiz' && !viewer.isOpen());
@@ -230,16 +274,17 @@ function greet(state, pallino) {
 }
 
 // ---------------------------------------------------------------- navigazione
-// Quattro sezioni nella barra in basso. #modalita, #statistiche e #impostazioni sono voci della
+// Quattro sezioni nella barra in basso. #modalita, #collezione e #impostazioni sono voci della
 // cronologia: il gesto «indietro» torna al quiz. Ogni cambio passa da Giallo (pallino.nav), che
 // cade come una goccia sulla scheda e ne colora la pod.
 
 function setupRouter({ catalog, state, els, quiz, pallino, intro, header }) {
   const screens = { quiz: els.screen, train: $('#screenTrain'), stats: $('#screenStats'), settings: $('#screenSettings') };
-  const HASH = { train: '#modalita', stats: '#statistiche', settings: '#impostazioni' };
+  const HASH = { train: '#modalita', stats: '#collezione', settings: '#impostazioni' };
   let currentRoute = null;
   let pushedFromQuiz = false;
-  let pendingRestart = false;
+  let pendingRestart = false;   // alla prossima apertura del quiz si riparte…
+  let pendingReview = null;     // …con questi quadri da ripassare
   let version = null;
 
   const tabbar = createTabbar($('#tabbar'), { reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)'), onSelect: (r) => go(r) });
@@ -282,7 +327,7 @@ function setupRouter({ catalog, state, els, quiz, pallino, intro, header }) {
     header();
 
     if (route === 'train') renderTrain(screens.train, catalog, state, onStart, pallino);
-    if (route === 'stats') renderStats(screens.stats, catalog, state, pallino);
+    if (route === 'stats') renderCollection(screens.stats, catalog, state, { pallino, onReview });
     if (route === 'settings') {
       if (!version) version = appVersion();
       if (first) pallino.goHome();
@@ -290,7 +335,13 @@ function setupRouter({ catalog, state, els, quiz, pallino, intro, header }) {
     }
     if (route === 'quiz') {
       if (!first) pallino.goHome();
-      if (pendingRestart) { pendingRestart = false; quiz.restart(); } else quiz.onShow();
+      if (pendingRestart) {
+        const review = pendingReview;
+        pendingRestart = false;
+        pendingReview = null;
+        quiz.restart(review);
+        header();
+      } else quiz.onShow();
     }
   }
 
@@ -298,6 +349,7 @@ function setupRouter({ catalog, state, els, quiz, pallino, intro, header }) {
     const changed = mode !== state.settings.mode || movement !== state.settings.movement;
     state.settings.mode = mode;
     state.settings.movement = movement;
+    if (quiz.reviewing()) pendingRestart = true;           // INIZIA chiude il ripasso
     if (changed) {
       // una modalità nuova è una serie nuova
       pendingRestart = true;
@@ -306,6 +358,16 @@ function setupRouter({ catalog, state, els, quiz, pallino, intro, header }) {
     }
     save(state);
     go('quiz');
+  }
+
+  /** Ripassa ora: parte la coda dei quadri sbagliati, senza toccare lo streak. */
+  function onReview(works) {
+    const review = quiz.showable(works);
+    if (review.length === 0) return false;
+    pendingReview = review;
+    pendingRestart = true;
+    go('quiz');
+    return true;
   }
 
   function onChange(key) {
@@ -322,7 +384,7 @@ function setupRouter({ catalog, state, els, quiz, pallino, intro, header }) {
     header();
   }
 
-  // scorciatoie in alto: lo stile apre MODALITÀ, lo streak i PROGRESSI
+  // scorciatoie in alto: lo stile apre MODALITÀ, lo streak la COLLEZIONE
   $('#modeBlock').addEventListener('click', () => go('train'));
   $('#streak').addEventListener('click', () => go('stats'));
   window.addEventListener('hashchange', render);

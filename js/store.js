@@ -1,5 +1,7 @@
 // Progressi e statistiche salvati solo sul telefono (localStorage).
 import { review } from './scheduler.js';
+import { selectionKey } from './known.js';
+import { isMix } from './famous.js';
 
 const KEY = 'quizArte.v1';
 const VERSION = 1;
@@ -16,18 +18,20 @@ function defaults() {
     // movement: famous (celebri, per chi comincia) | all | id di uno stile
     settings: { mode: 'options', movement: 'famous', textSize: 'm', sound: true, vibration: true, theme: 'auto' },
     streak: 0,
-    record: 0,
+    records: { options: 0, written: 0 },   // serie più lunga, per modo di rispondere
+    slips: {},             // { selezione: errori } nel giro in corso (js/prizes.js)
+    prizes: {},            // { selezione: { known: quando, first: quando } } premi vinti
     tick: 0,               // contatore globale delle domande
     works: {},             // { workId: { box, due, seen, ok, ko, last } }
     artists: {},           // { artistId: { box, due, seen, ok, ko } }
-    known: {},             // { selezione: { workId: 1 } } quadri indovinati giocando quella selezione
+    known: {},             // { selezione: { workId: 1 } } quadri indovinati giocando quella selezione (con la scritta: «selezione+scritta»)
     confusions: {},        // { "giusto>scelto": conteggio }
     history: [],           // ultime 100 risposte { w, ok }
     byMovement: {},        // { movementId: [1, 0, ...] } ultime 50
     recentWorks: [],       // ultime opere mostrate
     lastArtist: null,
     lastVisit: 0,          // ultima volta che l'app è stata aperta (per il «CIAO!» del pallino)
-    recordSeen: 0,         // record mostrato l'ultima volta in STATISTICHE (per il «RECORD!»)
+    recordSeen: 0,         // somma dei record vista l'ultima volta in Collezione (per il «RECORD!»)
   };
 }
 
@@ -44,7 +48,12 @@ export function load() {
           merged.known = { all: {} };
           for (const [id, w] of Object.entries(merged.works)) if (w.box > 0) merged.known.all[id] = 1;
         }
-        if (saved.recordSeen === undefined) merged.recordSeen = merged.record;
+        // Prima il record era uno solo: resta a Opzioni, la modalità con cui si comincia.
+        if (!saved.records) {
+          merged.records = { options: saved.record || 0, written: 0 };
+          merged.recordSeen = saved.recordSeen === undefined ? merged.records.options : saved.recordSeen;
+        }
+        delete merged.record;
         return merged;
       }
     }
@@ -77,10 +86,19 @@ export function markShown(state, work) {
   save(state);
 }
 
-/** Nella selezione che si sta giocando: indovinato si aggiunge, sbagliato si toglie. */
-function markKnown(state, selection, work, ok) {
+/**
+ * Nella selezione che si sta giocando un quadro indovinato si aggiunge. Se poi si sbaglia, si toglie
+ * solo in Celebri e Tutti gli stili: in un giro quello che è indovinato resta fino alla fine.
+ */
+function markKnown(state, work, ok) {
+  const { movement, mode } = state.settings;
+  const selection = selectionKey(movement, mode);
   const set = state.known[selection] || (state.known[selection] = {});
-  if (ok) set[work.id] = 1; else delete set[work.id];
+  // Un conteggio cominciato prima dei giri non sa quanti errori ci sono stati: non vale «al primo colpo».
+  if (state.slips[selection] === undefined) state.slips[selection] = Object.keys(set).length ? 1 : 0;
+  if (ok) set[work.id] = 1;
+  else if (isMix(movement)) delete set[work.id];
+  else if (!set[work.id]) state.slips[selection] += 1;
 }
 
 /** Si cambia modalità o stile: la serie riparte da zero (il record resta). */
@@ -89,10 +107,14 @@ export function resetStreak(state) {
   save(state);
 }
 
-export function recordAnswer(state, work, chosenArtistId, ok) {
+/** training: nel ripasso lo streak, il record e i quadri indovinati non si muovono. */
+export function recordAnswer(state, work, chosenArtistId, ok, { training = false } = {}) {
   state.tick += 1;
-  state.streak = ok ? state.streak + 1 : 0;
-  if (state.streak > state.record) state.record = state.streak;
+  if (!training) {
+    const { mode } = state.settings;
+    state.streak = ok ? state.streak + 1 : 0;
+    if (state.streak > state.records[mode]) state.records[mode] = state.streak;
+  }
 
   const w = state.works[work.id] || (state.works[work.id] = { box: 0, due: 0, seen: 0, ok: 0, ko: 0, last: 0 });
   w.seen += 1;
@@ -104,7 +126,7 @@ export function recordAnswer(state, work, chosenArtistId, ok) {
   if (ok) a.ok += 1; else a.ko += 1;
 
   review(state, work, ok);
-  markKnown(state, state.settings.movement, work, ok);
+  if (!training) markKnown(state, work, ok);
 
   if (!ok && chosenArtistId && chosenArtistId !== work.artist) {
     const k = `${work.artist}>${chosenArtistId}`;

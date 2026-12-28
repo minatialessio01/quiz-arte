@@ -18,6 +18,9 @@
     import { pickDistractors } from '../js/distractors.js';
     import { pickNext, INTERVALS } from '../js/scheduler.js';
     import { FAMOUS } from '../js/famous.js';
+    import { awardPrizes, isLapOver, lapDone, newLap, prizesFor } from '../js/prizes.js';
+    import { reviewWorks, topConfusions } from '../js/stats.js';
+    import { STYLES, pictureSvg } from '../js/emblems.js';
     import { GLYPHS } from '../js/dots.js';
     import { isKnown, knownIn } from '../js/known.js';
     import { setPersistence, freshState, recordAnswer, resetStreak, markShown } from '../js/store.js';
@@ -179,16 +182,64 @@
     const kn = () => knownIn(catalog, ks, 'gotico').known;
     const seq = [kn()];
     for (const ok of [false, true, true, false, false, true]) { recordAnswer(ks, kw, ok ? kw.artist : null, ok); seq.push(kn()); }
-    check(seq.join() === '0,0,1,1,0,0,1' && isKnown(ks, kw, 'gotico'), `quadro conosciuto: +1 se indovinato, −1 se poi sbagliato (${seq.join()})`);
+    check(seq.join() === '0,0,1,1,1,1,1' && isKnown(ks, kw, 'gotico'), `in un giro un quadro indovinato resta, la barra non scende (${seq.join()})`);
+    const mix = freshState();
+    mix.settings.movement = 'all';
+    const mixSeq = [true, false, true].map((ok) => { recordAnswer(mix, kw, ok ? kw.artist : null, ok); return knownIn(catalog, mix, 'all').known; });
+    check(mixSeq.join() === '1,0,1', `in Tutti gli stili: +1 se indovinato, −1 se poi sbagliato (${mixSeq.join()})`);
 
     check(knownIn(catalog, ks, 'all').known === 0 && knownIn(catalog, ks, 'famous').known === 0, 'indovinare in Gotico non riempie le altre selezioni');
     ks.settings.movement = 'all';
     recordAnswer(ks, kw, null, false);
     check(kn() === 1 && ks.streak === 0, 'sbagliare in «Tutti gli stili» non toglie nulla a Gotico');
     recordAnswer(ks, kw, kw.artist, true);
-    const rec = ks.record;
+    const rec = ks.records.options;
     resetStreak(ks);
-    check(ks.streak === 0 && ks.record === rec && rec > 0, 'cambiare modalità azzera lo streak ma non il record');
+    check(ks.streak === 0 && ks.records.options === rec && rec > 0, 'cambiare modalità azzera lo streak ma non il record');
+    ks.settings.mode = 'written';
+    recordAnswer(ks, kw, kw.artist, true);
+    check(knownIn(catalog, ks, 'gotico').known === 0 && ks.records.written === 1 && ks.records.options === rec, 'Opzioni e Scritta hanno conteggi e record separati');
+    ks.settings.movement = 'gotico';
+    const got = catalog.works.filter((w) => w.movement === 'gotico');
+    const wins = got.map((w) => { recordAnswer(ks, w, w.artist, true); return isLapOver(catalog, ks) ? awardPrizes(ks).join('+') : ''; });
+    const first = (mode) => prizesFor(catalog, ks, mode)[0].won;
+    check(wins.slice(0, -1).every((x) => !x) && wins[got.length - 1] === 'known+first' && first('written').first && !first('options').known, 'giro senza errori: arrivano i due premi con l\'ultimo quadro, solo per quel modo di rispondere');
+    recordAnswer(ks, kw, null, false);
+    check(first('written').known && knownIn(catalog, ks, 'gotico').known === got.length, 'sbagliando dopo, restano sia il conteggio sia i premi');
+    // giri: anche con quadri già incontrati altrove, nessuna ripetizione finché il giro non è finito
+    const laps = Array.from({ length: 20 }, () => {
+      const g = freshState();
+      g.settings.movement = 'all';
+      for (let i = 0; i < 250; i++) { const w = pickNext(catalog, g, 'all'); markShown(g, w); recordAnswer(g, w, w.artist, Math.random() < 0.8); }
+      g.settings.movement = 'gotico';
+      resetStreak(g);
+      let n = 0;
+      while (!isLapOver(catalog, g) && n < 200) { const w = pickNext(catalog, g, 'gotico', null, lapDone(g)); markShown(g, w); recordAnswer(g, w, w.artist, true); n += 1; }
+      return n === got.length && g.streak === got.length;
+    });
+    check(laps.every(Boolean), `giro di ${got.length} quadri: esattamente ${got.length} domande, streak ${got.length}`);
+    const e = freshState();
+    e.settings.movement = 'gotico';
+    let missed = 0, repeats = 0, asked = 0;
+    while (!isLapOver(catalog, e) && asked < 300) {
+      const w = pickNext(catalog, e, 'gotico', null, lapDone(e));
+      if (lapDone(e)[w.id]) repeats += 1;
+      const ok = !(asked % 4 === 1);
+      if (!ok) missed += 1;
+      markShown(e, w); recordAnswer(e, w, ok ? w.artist : null, ok); asked += 1;
+    }
+    check(repeats === 0 && asked === got.length + missed && awardPrizes(e).join() === 'known', 'giro con errori: tornano solo i quadri sbagliati, e arriva solo il primo premio');
+    newLap(e);
+    check(knownIn(catalog, e, 'gotico').known === 0 && prizesFor(catalog, e, 'options')[0].won.known, 'giro nuovo: conteggio da 0, premio conservato');
+    check(reviewWorks(catalog, ks).map((w) => w.id).join() === kw.id, 'da ripassare: solo i quadri sbagliati l\'ultima volta');
+    ks.streak = 5;
+    recordAnswer(ks, kw, null, false, { training: true });
+    recordAnswer(ks, kw, kw.artist, true, { training: true });
+    check(ks.streak === 5 && knownIn(catalog, ks, 'gotico').known === got.length && reviewWorks(catalog, ks).length === 0, 'il ripasso non tocca streak e conteggi, ma svuota la lista');
+    ks.confusions = { 'monet>manet': 2, 'manet>monet': 1, 'giotto>monet': 1 };
+    check(topConfusions(catalog, ks).length === 1 && topConfusions(catalog, ks)[0].times === 3, 'pittori confusi: i due versi si sommano, quelli isolati non contano');
+    const drawn = catalog.movements.every((m) => STYLES.includes(m.id) && [1, 2].every((k) => pictureSvg(m.id, k, 'written').querySelectorAll('g[clip-path] path').length > 8));
+    check(drawn && !document.createElement('div').appendChild(pictureSvg('gotico', 0, 'options')).querySelector('g[clip-path] path'), 'ogni stile ha il suo quadro, a due toni e a colori; la cornice vuota è vuota');
     check(Object.values(GLYPHS).every((g) => g.length === 7 && g.every((r) => r.length === 5)), 'cifre a pallini: griglia 5×7 completa');
     document.getElementById('summary').innerHTML =
       `<span class="${fail ? 'ko' : 'ok'}">${pass} superati, ${fail} falliti</span>`;

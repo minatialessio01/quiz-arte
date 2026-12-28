@@ -11,11 +11,29 @@ import { dotText } from './dots.js';
 
 const MAX_MARKS = 40;
 
-export const isKnown = (state, work, movement) => Boolean(state.known[movement] && state.known[movement][work.id]);
+/** Riempie un elemento .known-bar con n trattini, accesi fino a `part` (0–1). È l'unica barra dell'app. */
+export function fillMarks(bar, n, part) {
+  if (bar.children.length !== n) bar.replaceChildren(...Array.from({ length: n }, () => document.createElement('i')));
+  const marks = [...bar.children];
+  marks.forEach((m, i) => {
+    m.style.setProperty('--i', String(i));
+    m.style.setProperty('--f', String(Math.max(0, Math.min(1, part * n - i))));
+  });
+  return marks;
+}
+export const marksFor = (total) => Math.min(total, MAX_MARKS);
 
-export function knownIn(catalog, state, movement) {
+/** Dove si contano i quadri di una selezione: Opzioni e Scritta hanno conteggi separati. */
+export const selectionKey = (movement, mode) => (mode === 'written' ? `${movement}+scritta` : movement);
+
+export function isKnown(state, work, movement, mode = state.settings.mode) {
+  const set = state.known[selectionKey(movement, mode)];
+  return Boolean(set && set[work.id]);
+}
+
+export function knownIn(catalog, state, movement, mode = state.settings.mode) {
   const pool = poolFor(catalog, movement);
-  return { known: pool.filter((w) => isKnown(state, w, movement)).length, total: pool.length };
+  return { known: pool.filter((w) => isKnown(state, w, movement, mode)).length, total: pool.length };
 }
 
 export function createKnownBar(bar, count, reducedMotion) {
@@ -24,13 +42,9 @@ export function createKnownBar(bar, count, reducedMotion) {
 
   function set(known, total, { animate = false } = {}) {
     if (known === shown.known && total === shown.total) return;
-    const n = Math.min(total, MAX_MARKS);
-    if (marks.length !== n) {
-      bar.replaceChildren(...Array.from({ length: n }, () => document.createElement('i')));
-      marks = [...bar.children];
-    }
+    const n = marksFor(total);
     const at = (k) => (k / total) * n;
-    marks.forEach((m, i) => m.style.setProperty('--f', String(Math.max(0, Math.min(1, at(known) - i)))));
+    marks = fillMarks(bar, n, known / total);
     const value = document.createElement('span');
     value.className = 'known-value';
     value.appendChild(dotText(known, { pitch: 1.6, fixed: true, dot: 0.92 }));

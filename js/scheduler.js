@@ -85,9 +85,15 @@ function styleWeights(catalog, state) {
  * Sceglie il prossimo dipinto tra le opere del movimento (o tutte).
  * canShow (facoltativo) esclude le opere che ora non si possono mostrare, per esempio
  * quelle con l'immagine non ancora salvata quando si è offline.
+ * done (facoltativo): i quadri già indovinati nel giro in corso, che non tornano finché non è finito.
  */
-export function pickNext(catalog, state, movement = 'all', canShow = null) {
+export function pickNext(catalog, state, movement = 'all', canShow = null, done = null) {
   let pool = poolFor(catalog, movement);
+  if (done) {
+    // Offline può non restare niente da mostrare del giro: allora si ripetono quadri già indovinati.
+    const left = pool.filter((w) => !done[w.id]);
+    if (left.length > 0 && (!canShow || left.some(canShow) || !pool.some(canShow))) pool = left;
+  }
   if (canShow) {
     const available = pool.filter(canShow);
     if (available.length > 0) pool = available;
@@ -174,10 +180,4 @@ export function pickNext(catalog, state, movement = 'all', canShow = null) {
     return nearest[Math.floor(Math.random() * nearest.length)];
   }
   return eligible[Math.floor(Math.random() * eligible.length)];
-}
-
-/** Elementi da ripassare: opere viste e artisti incontrati ancora in scatola 0-1. */
-export function reviewCount(state) {
-  const weak = (rec) => seenOf(rec) && rec.box <= 1;
-  return Object.values(state.works).filter(weak).length + Object.values(state.artists).filter(weak).length;
 }

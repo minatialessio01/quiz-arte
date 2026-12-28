@@ -1,45 +1,27 @@
-// Calcolo delle statistiche mostrate in ALLENATI e STATISTICHE.
-import { reviewCount } from './scheduler.js';
+// Quello che Collezione mostra oltre a record e premi: i pittori scambiati e i quadri da ripassare.
 
-const MIN_FOR_WEAKEST = 5; // risposte minime perché un movimento possa essere il «più debole»
+const MIN_TIMES = 2;         // uno scambio capitato una volta sola è un caso
 
-function pct(values) {
-  if (!values || values.length === 0) return null;
-  const ok = values.reduce((s, v) => s + (v ? 1 : 0), 0);
-  return Math.round((100 * ok) / values.length);
+/** Le coppie di pittori scambiate più spesso, in un verso o nell'altro. */
+export function topConfusions(catalog, state, max = 3) {
+  const pairs = new Map();
+  for (const [key, n] of Object.entries(state.confusions)) {
+    const ids = key.split('>');
+    if (!ids.every((id) => catalog.artistById[id])) continue;
+    const id = ids.slice().sort().join('>');
+    pairs.set(id, (pairs.get(id) || 0) + n);
+  }
+  return [...pairs]
+    .filter(([, n]) => n >= MIN_TIMES)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, max)
+    .map(([key, times]) => ({ names: key.split('>').map((id) => catalog.artistById[id].surname || catalog.artistById[id].name), times }));
 }
 
-export function computeStats(catalog, state) {
-  const movements = catalog.movements
-    .slice()
-    .sort((a, b) => a.order - b.order)
-    .map((m) => {
-      const answers = state.byMovement[m.id] || [];
-      return { id: m.id, name: m.name, total: answers.length, pct: pct(answers) };
-    });
-
-  let weakestId = null;
-  let weakestPct = Infinity;
-  for (const m of movements) {
-    if (m.total >= MIN_FOR_WEAKEST && m.pct < weakestPct) {
-      weakestPct = m.pct;
-      weakestId = m.id;
-    }
-  }
-  // Con un solo movimento valutabile non ha senso indicarlo come «più debole».
-  if (movements.filter((m) => m.total >= MIN_FOR_WEAKEST).length < 2) weakestId = null;
-
-  const seen = catalog.works.filter((w) => state.works[w.id] && state.works[w.id].seen > 0).length;
-
-  return {
-    streak: state.streak,
-    record: state.record,
-    recentPct: pct(state.history.map((h) => h.ok)),
-    recentTotal: state.history.length,
-    seen,
-    totalWorks: catalog.works.length,
-    movements,
-    weakestId,
-    review: reviewCount(state),
-  };
+/** I quadri sbagliati l'ultima volta che sono usciti, dal più vecchio. */
+export function reviewWorks(catalog, state) {
+  const rec = (w) => state.works[w.id];
+  return catalog.works
+    .filter((w) => rec(w) && rec(w).seen > 0 && rec(w).box === 0)
+    .sort((a, b) => rec(a).last - rec(b).last);
 }

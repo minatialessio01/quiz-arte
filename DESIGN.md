@@ -51,7 +51,7 @@ Tutti i font sono open source (Google Fonts), da includere in locale per l’uso
 
 - A sinistra l’etichetta della modalità in DM Mono (per esempio `TUTTI GLI STILI`, oppure `IMPRESSIONISMO · SCRITTA`).
 - A destra lo streak: un pallino ambra di 6 px e il numero a pallini.
-- Streak = numero di risposte corrette consecutive; si azzera al primo errore. Il record si vede nelle statistiche.
+- Streak = numero di risposte corrette consecutive; si azzera al primo errore. Nei singoli stili si gioca a giri: un quadro indovinato non torna finché non si sono indovinati tutti, poi lo streak si chiude (il record resta) e si sceglie fra un altro giro e un altro stile. In Celebri e Tutti gli stili non ha limite. I due record si vedono in Collezione.
 - Nessun contatore di progresso: il quiz è un loop infinito.
 
 **Dipinto con cornice**
@@ -88,15 +88,15 @@ Tutti i font sono open source (Google Fonts), da includere in locale per l’uso
 
 **Barre di precisione**
 
-- Linea sottile da 2 px su traccia `#16233F`, riempimento avorio; il movimento più debole è in ambra. Numero a pallini a destra.
+- La stessa barra a trattini ovunque (`fillMarks` in `js/known.js`): un trattino per quadro, al massimo 40; per le percentuali 20 trattini da 5%. Numero a pallini a destra, con `/` e `%` lisci.
 
 ## Schermate
 
 1. **Quiz a opzioni**: barra superiore, dipinto grande al centro, quattro risposte sotto. Niente domanda scritta: bastano le opzioni.
 2. **Quiz scritto**: dipinto più piccolo (larghezza circa 132 px), campo di testo, `INVIA`, tastiera di sistema.
 3. **Scheda dopo la risposta**: descritta sopra; lo streak mostra già il nuovo valore (azzerato dopo un errore).
-4. **Allenati**: titolo `ALLENATI`; interruttore a due voci `OPZIONI | SCRITTA` (voce attiva avorio con testo navy); elenco `STILE` con `TUTTI GLI STILI` (mix) e un riga per movimento con nome in Cinzel, quadri indovinati in quella selezione (`7/19`, 0 finché non la si gioca) e barra sottile; la riga selezionata ha filetto ambra a sinistra e testo ambra; in fondo `INIZIA`. Scegliendo uno stile il loop continua solo con opere di quel movimento.
-5. **Statistiche**: due numeri grandi a pallini (`STREAK` in ambra e `RECORD`), poi precisione sulle ultime 100 risposte, dipinti visti, precisione per movimento a barre, e in fondo `DA RIPASSARE` con il conteggio in ambra. Niente calendario dei giorni.
+4. **Allenati**: titolo `ALLENATI`; interruttore a due voci `OPZIONI | SCRITTA` (voce attiva avorio con testo navy); elenco `STILE` con `TUTTI GLI STILI` (mix) e un riga per movimento con nome in Cinzel, quadri indovinati in quella selezione (`7/19`, 0 finché non la si gioca) e barra a trattini; la riga selezionata ha filetto ambra a sinistra e testo ambra; in fondo `INIZIA`; se la scelta è cambiata e lo streak non è 0 chiede conferma. Scegliendo uno stile il loop continua solo con opere di quel movimento.
+5. **Collezione** (prima «Progressi»): due record a pallini (opzioni e scritta); due pareti di quadri in due tendine, una per le opzioni (cornice avorio liscia) e una per la scritta (cornice dorata e intagliata con targhetta). Ogni stile ha un disegno originale (`js/emblems.js`) che si completa: cornice vuota, disegno a due toni (tutti i quadri indovinati), colori (tutti al primo colpo nello stesso giro); quello che è vinto resta. Toccando un quadro si apre la scheda con le conquiste, le date e cosa manca. «Confondi spesso» con le coppie di pittori scambiate; «Da ripassare» con `RIPASSA ORA`, che non tocca streak e conteggi.
 
 ## Animazioni (morbide e cinematografiche)
 
