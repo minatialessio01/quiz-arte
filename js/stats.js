@@ -1,4 +1,4 @@
-// Quello che Collezione mostra oltre a record e premi: i pittori scambiati e i quadri da ripassare.
+// I pittori scambiati e i quadri da ripassare, mostrati in Modalità.
 
 const MIN_TIMES = 2;         // uno scambio capitato una volta sola è un caso
 
@@ -18,10 +18,10 @@ export function topConfusions(catalog, state, max = 3) {
     .map(([key, times]) => ({ names: key.split('>').map((id) => catalog.artistById[id].surname || catalog.artistById[id].name), times }));
 }
 
-/** I quadri sbagliati l'ultima volta che sono usciti, dal più vecchio. */
-export function reviewWorks(catalog, state) {
-  const rec = (w) => state.works[w.id];
-  return catalog.works
-    .filter((w) => rec(w) && rec(w).seen > 0 && rec(w).box === 0)
-    .sort((a, b) => rec(a).last - rec(b).last);
+export const REVIEW_SIZES = [10, 30, 50];
+
+/** Gli ultimi quadri sbagliati, dal più recente (max: quanti). Ci restano anche dopo averli indovinati. */
+export function reviewWorks(catalog, state, max = Infinity) {
+  const byId = new Map(catalog.works.map((w) => [w.id, w]));
+  return state.mistakes.map((id) => byId.get(id)).filter(Boolean).slice(0, max);
 }

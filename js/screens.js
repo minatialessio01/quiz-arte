@@ -1,9 +1,9 @@
 // Schermate MODALITÀ, COLLEZIONE e IMPOSTAZIONI.
-import { topConfusions, reviewWorks } from './stats.js';
+import { topConfusions, reviewWorks, REVIEW_SIZES } from './stats.js';
 import { PRIZES, prizesFor, stageOf } from './prizes.js';
 import { pictureSvg } from './emblems.js';
 import { ask } from './dialog.js';
-import { save } from './store.js';
+import { save, MAX_MISTAKES } from './store.js';
 import { FAMOUS } from './famous.js';
 import { knownIn, fillMarks, marksFor } from './known.js';
 import { dotText } from './dots.js';
@@ -55,7 +55,7 @@ function animateBars(root) {
 
 // ---------------------------------------------------------------- MODALITÀ (prima «Allenati»)
 
-export function renderTrain(root, catalog, state, onStart, pallino) {
+export function renderTrain(root, catalog, state, { onStart, onReview, pallino, reviewing }) {
   let movement = state.settings.movement;
   let mode = state.settings.mode;
 
@@ -66,6 +66,37 @@ export function renderTrain(root, catalog, state, onStart, pallino) {
   // Come rispondere
   scroll.appendChild(el('p', 'label', 'Rispondi'));
   scroll.appendChild(choices([['options', 'Opzioni'], ['written', 'Scritta']], mode, (v) => { mode = v; rows.forEach(([, , count]) => count()); }));
+
+  // Ripasso: una riga che si sceglie come uno stile, con quanti quadri rivedere
+  const REVIEW = 'review';
+  const wrong = reviewWorks(catalog, state).length;
+  const reviewHead = el('div', 'label-row');
+  reviewHead.append(el('p', 'label', 'Ripasso'), el('p', 'label', 'Ultimi sbagliati'));
+  scroll.appendChild(reviewHead);
+  const reviewBox = el('div', 'review-box');
+  const reviewRow = el('button', 'style-row');
+  reviewRow.type = 'button';
+  reviewRow.disabled = wrong === 0;
+  const reviewNote = el('span', 'row-text', wrong ? `Ne hai ${wrong}${wrong === MAX_MISTAKES ? ', il massimo' : ''}` : 'Qui arrivano i quadri che sbagli');
+  reviewRow.append(el('span', 'row-name', 'Quadri sbagliati'), reviewNote);
+  reviewRow.addEventListener('click', () => { movement = REVIEW; refresh(); });
+  reviewBox.appendChild(reviewRow);
+  if (wrong) reviewBox.appendChild(sizeChoice(state, () => { movement = REVIEW; refresh(); }));
+  scroll.appendChild(reviewBox);
+
+  // Confondi spesso
+  const pairs = topConfusions(catalog, state);
+  if (pairs.length) {
+    const mixHead = el('div', 'label-row');
+    mixHead.append(el('p', 'label', 'Confondi spesso'), el('p', 'label', 'Volte'));
+    const mix = el('div', 'mix-list');
+    for (const { names, times } of pairs) {
+      const r = el('div', 'mix-row');
+      r.append(el('span', 'mix-names', names.join(' e ')), numberEl(times));
+      mix.appendChild(r);
+    }
+    scroll.append(mixHead, mix);
+  }
 
   // Stile
   const styleHead = el('div', 'label-row');
@@ -112,6 +143,10 @@ export function renderTrain(root, catalog, state, onStart, pallino) {
   const start = el('button', 'btn', 'Inizia');
   start.type = 'button';
   start.addEventListener('click', async () => {
+    if (movement === REVIEW) {
+      if (!onReview(mode)) reviewNote.textContent = 'Senza rete questi quadri non si possono mostrare: riprova quando sei online.';
+      return;
+    }
     const changed = mode !== state.settings.mode || movement !== state.settings.movement;
     if (changed && state.streak > 0 && !(await ask({
       title: `Perdi lo streak di ${state.streak}?`,
@@ -125,7 +160,9 @@ export function renderTrain(root, catalog, state, onStart, pallino) {
   root.appendChild(footer);
 
   function refresh() {
-    let selected = null;
+    let selected = movement === REVIEW ? reviewRow : null;
+    reviewRow.classList.toggle('is-selected', movement === REVIEW);
+    reviewRow.setAttribute('aria-pressed', String(movement === REVIEW));
     rows.forEach(([id, b]) => {
       b.classList.toggle('is-selected', id === movement);
       b.setAttribute('aria-pressed', String(id === movement));
@@ -142,13 +179,35 @@ export function renderTrain(root, catalog, state, onStart, pallino) {
       });
     }
   }
+  if (reviewing && wrong) movement = REVIEW;
   refresh();
   animateBars(root);
 }
 
+/** Quanti quadri ripassare: gli ultimi 10, 30 o 50 sbagliati (la scelta resta). */
+function sizeChoice(state, onPick) {
+  return choices(REVIEW_SIZES.map((n) => [n, String(n), `Ultimi ${n}`]), state.settings.reviewSize, (n) => {
+    state.settings.reviewSize = n;
+    save(state);
+    onPick();
+  }, 'size-choice');
+}
+
+/** La stessa scelta nel riquadro di fine ripasso; count: quanti ce ne sono in tutto. */
+export function reviewSizePicker(state, count) {
+  const box = el('div', 'size-pick');
+  const note = el('p', 'row-text');
+  const tell = () => {
+    const n = state.settings.reviewSize;
+    note.textContent = count >= n ? `Gli ultimi ${n} sbagliati` : count === 1 ? 'Per ora ne hai uno solo' : `Per ora ne hai ${count}: li rivedi tutti`;
+  };
+  box.append(sizeChoice(state, tell), note);
+  tell();
+  return box;
+}
+
 // ---------------------------------------------------------------- COLLEZIONE (prima «Progressi»)
 
-const openDrawers = new Set();   // tendine lasciate aperte (finché l'app resta aperta)
 const MODE_NAMES = { options: 'Opzioni', written: 'Scritta' };
 const STAGE_NAMES = ['cornice vuota', 'disegno conquistato', 'a colori'];
 const day = (t) => new Date(t).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -176,16 +235,10 @@ function showPicture(p, mode) {
   return ask({ title: p.name, text: MODE_NAMES[mode], art, body: steps, no: 'Chiudi' });
 }
 
-/** Una tendina con i quadri di un modo di rispondere, uno per stile. */
-function pictureDrawer(catalog, state, mode) {
-  const styles = prizesFor(catalog, state, mode);
-  const count = styles.reduce((n, p) => n + PRIZES.filter((t) => p.won[t]).length, 0);
-  const box = el('div', `drawer is-${mode}`);
-  const head = el('button', 'drawer-head');
-  head.type = 'button';
-  head.append(pictureSvg('', 0, mode), el('span', 'row-name', MODE_NAMES[mode]), numberEl(count, { total: styles.length * PRIZES.length }), el('span', 'chev', '›'));
-  const grid = el('ul', 'wall');
-  const hang = () => styles.forEach((p) => {
+/** La parete di un modo di rispondere: un quadro per stile. */
+function hangWall(wall, styles, mode) {
+  if (wall.firstChild) return;
+  for (const p of styles) {
     const li = el('li');
     const b = el('button', 'wall-item');
     b.type = 'button';
@@ -195,22 +248,11 @@ function pictureDrawer(catalog, state, mode) {
     b.setAttribute('aria-label', `${p.name}: ${STAGE_NAMES[stage]}`);
     b.addEventListener('click', () => showPicture(p, mode));
     li.appendChild(b);
-    grid.appendChild(li);
-  });
-  const set = (open) => {
-    if (open && !grid.firstChild) hang();       // i disegni si preparano solo quando servono
-    grid.hidden = !open;
-    head.setAttribute('aria-expanded', String(open));
-    if (open) openDrawers.add(mode); else openDrawers.delete(mode);
-  };
-  head.addEventListener('click', () => set(grid.hidden));
-  set(openDrawers.has(mode));
-  box.append(head, grid);
-  return box;
+    wall.appendChild(li);
+  }
 }
 
-/** onReview(quadri) fa partire il ripasso; false se non si può (offline). */
-export function renderCollection(root, catalog, state, { pallino, onReview }) {
+export function renderCollection(root, catalog, state, { pallino }) {
   root.innerHTML = '';
   const scroll = el('div', 'page-scroll');
   scroll.appendChild(el('h1', 'page-title', 'Collezione'));
@@ -224,46 +266,41 @@ export function renderCollection(root, catalog, state, { pallino, onReview }) {
   }
   scroll.appendChild(big);
 
-  // Quadri conquistati
-  scroll.appendChild(el('p', 'label label-section', 'I tuoi quadri'));
-  scroll.appendChild(el('p', 'prose section-note', 'Quando indovini tutti i quadri di uno stile, nella cornice compare il disegno. Se li indovini tutti al primo colpo, prende i colori.'));
-  const drawers = el('div', 'drawers');
-  drawers.append(pictureDrawer(catalog, state, 'options'), pictureDrawer(catalog, state, 'written'));
-  scroll.appendChild(drawers);
-
-  // Confondi spesso
-  scroll.appendChild(el('p', 'label label-section', 'Confondi spesso'));
-  const pairs = topConfusions(catalog, state);
-  if (pairs.length === 0) scroll.appendChild(el('p', 'prose', 'Nessuno scambio ripetuto, per ora.'));
-  else {
-    const list = el('div', 'mix-list');
-    for (const { names, times } of pairs) {
-      const r = el('div', 'stat-row');
-      r.append(el('span', 'mix-names', names.join(' e ')), numberEl(times, { size: 'md' }));
-      list.appendChild(r);
-    }
-    scroll.appendChild(list);
-  }
-
-  // Da ripassare
-  const works = reviewWorks(catalog, state);
-  const head = el('div', 'review-head');
-  head.append(el('p', 'label label-inline', 'Da ripassare'), numberEl(works.length, { size: 'md', amber: works.length > 0 }));
-  scroll.appendChild(head);
-  const text = el('p', 'prose section-note', works.length
-    ? 'I quadri che hai sbagliato l’ultima volta. Il ripasso non tocca lo streak.'
-    : 'Niente da ripassare: qui arrivano i quadri che sbagli.');
-  scroll.appendChild(text);
-  if (works.length) {
-    const b = el('button', 'btn', 'Ripassa ora');
-    b.type = 'button';
-    b.addEventListener('click', () => {
-      if (!onReview(works)) text.textContent = 'Senza rete questi quadri non si possono mostrare: riprova quando sei online.';
-    });
-    scroll.appendChild(b);
-  }
-
+  // Le due pareti, una accanto all'altra: si passa dall'una all'altra scorrendo di lato o con i due bottoni
+  const MODES = ['options', 'written'];
+  const styles = Object.fromEntries(MODES.map((m) => [m, prizesFor(catalog, state, m)]));
+  const slides = el('div', 'slides');
+  const walls = MODES.map((m) => {
+    const wall = el('ul', 'wall');
+    wall.setAttribute('aria-label', `Quadri vinti con ${MODE_NAMES[m]}`);
+    slides.appendChild(wall);
+    return wall;
+  });
+  const hang = (i) => hangWall(walls[i], styles[MODES[i]], MODES[i]);
+  const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let heading = 0;       // tra il tocco su un bottone e l'arrivo, lo scorrimento non cambia il bottone acceso
+  const show = (m, animate = true) => {
+    const i = MODES.indexOf(m);
+    hang(i);
+    clearTimeout(heading);
+    heading = setTimeout(() => { heading = 0; }, 700);
+    slides.scrollTo({ left: walls[i].offsetLeft - walls[0].offsetLeft, behavior: animate && smooth ? 'smooth' : 'instant' });
+  };
+  const pick = choices(MODES.map((m) => [m, MODE_NAMES[m]]), state.settings.mode, (m) => show(m), 'wall-choice');
+  [...pick.children].forEach((b, i) => {
+    const list = styles[MODES[i]];
+    const won = list.reduce((n, p) => n + PRIZES.filter((t) => p.won[t]).length, 0);
+    b.appendChild(numberEl(won, { total: list.length * PRIZES.length }));
+  });
+  slides.addEventListener('pointerdown', () => { clearTimeout(heading); heading = 0; walls.forEach((_, i) => hang(i)); });
+  slides.addEventListener('scroll', () => {
+    if (!heading) pick.paint(MODES[Math.round(slides.scrollLeft / (slides.clientWidth || 1)) ? 1 : 0]);
+  }, { passive: true });
+  scroll.append(pick, slides, el('p', 'prose wall-note', 'Quando indovini tutti i quadri di uno stile, nella cornice compare il disegno. Se li indovini tutti al primo colpo, prende i colori.'));
   root.appendChild(scroll);
+  show(state.settings.mode, false);
+  // l'altra parete si prepara appena la schermata è comparsa
+  setTimeout(() => { if (root.contains(slides)) walls.forEach((_, i) => hang(i)); }, 900);
 
   // Se dall'ultima visita un record è salito, Giallo lo dice.
   if (pallino) {
@@ -297,6 +334,7 @@ function choices(options, current, onPick, className = '') {
   });
   const paint = (v) => buttons.forEach(([value, b]) => b.setAttribute('aria-pressed', String(value === v)));
   paint(current);
+  seg.paint = paint;
   return seg;
 }
 

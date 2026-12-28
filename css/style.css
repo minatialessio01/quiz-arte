@@ -158,6 +158,18 @@ a { color: inherit; }
   justify-content: flex-end;
 }
 
+/* Nel ripasso lo streak non conta: al posto del numero c'è l'uscita */
+.streak-exit {
+  display: none;
+  font-family: var(--f-mono);
+  font-size: calc(11px * var(--fs));
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.reviewing .streak-exit { display: block; }
+.reviewing .streak-num { display: none; }
+
 /* Casa di Giallo (il pallino): un posto vuoto da 11 px accanto al numero (il pallino vero è in .pallino-layer). */
 .streak-home {
   width: 11px;
@@ -787,37 +799,71 @@ a { color: inherit; }
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
-  padding-bottom: 26px;
-  border-bottom: 0.5px solid var(--rule);
+  padding-bottom: 20px;
 }
 .big .label { margin-bottom: 14px; letter-spacing: 0.08em; }
 .big-home .value { padding-left: 26px; }   /* il posto di Giallo (16 px) più lo spazio */
-.section-note { margin-bottom: 14px; }
+/* Collezione: due bottoni sempre in vista e, sotto, le due pareti affiancate */
+.wall-choice {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  box-shadow: 0 -8px 0 var(--wall);   /* niente quadri che spuntano sopra i bottoni */
+  background: var(--wall);
+}
+.wall-choice button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 54px;
+}
+.wall-choice [aria-pressed="true"] .num { color: var(--on-fill); }
+.slides {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.slides::-webkit-scrollbar { display: none; }
+.slides > .wall { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+.wall-note { padding: 4px 0 12px; }
 
-.stat-row {
+/* Modalità: ripasso e pittori scambiati */
+#screenTrain .label-row { margin-top: 24px; }
+/* il nome si sceglie come uno stile; di fianco, quanti rivederne */
+.review-box { display: flex; align-items: center; gap: 12px; border-top: 0.5px solid var(--rule); border-bottom: 0.5px solid var(--rule); }
+.review-box .style-row { flex: 1 1 0; width: auto; min-width: 0; padding: 12px 0 12px 14px; border-bottom: 0; }
+.review-box .size-choice { flex: 0 0 auto; }
+.review-box .size-choice button { width: 44px; }
+.row-text { overflow-wrap: break-word; }
+.review-box .style-row:disabled { opacity: 1; }
+.row-text {
+  display: block;
+  margin: 6px 0 0;
+  font-family: var(--f-text);
+  font-size: calc(12px * var(--fs));
+  line-height: 1.4;
+  color: var(--text-2);
+}
+.size-choice button { min-height: 44px; font-family: var(--f-text); font-size: calc(15px * var(--fs)); letter-spacing: 0.02em; }
+.ask .size-pick { margin: 18px 0 4px; padding: 0; }
+.mix-list { border-top: 0.5px solid var(--rule); }
+.mix-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 52px;
+  min-height: 42px;
   border-bottom: 0.5px solid var(--rule);
 }
-.mix-list { border-top: 0.5px solid var(--rule); }
 .mix-names { font-family: var(--f-text); font-size: calc(14px * var(--fs)); color: var(--text); }
-.review-head { display: flex; align-items: center; justify-content: space-between; margin: 32px 0 8px; }
 
-/* le due tendine dei quadri: cornice avorio per le opzioni, dorata per la scritta */
-.drawers { border-top: 0.5px solid var(--rule); }
-.drawer { border-bottom: 0.5px solid var(--rule); }
-.drawer-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 64px;
-  text-align: left;
-}
-.drawer-head .picture { width: 32px; }
 .chev { color: var(--muted); font-family: var(--f-mono); transition: transform 200ms ease; }
 [aria-expanded="true"] > .chev { transform: rotate(90deg); }
 .picture { display: block; flex: none; }
@@ -829,7 +875,7 @@ a { color: inherit; }
   grid-template-columns: repeat(auto-fill, minmax(calc(86px * min(var(--fs), 1.15)), 1fr));
   gap: 18px 10px;
   margin: 0;
-  padding: 8px 0 24px;
+  padding: 20px 0 24px;
   list-style: none;
 }
 .wall-item {

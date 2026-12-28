@@ -20,9 +20,10 @@ export function createQuiz({ catalog, state, els, viewer, pallino, intro, onScor
   let frameEl = null;
   let answered = false;
   let busy = false;
-  // Ripasso: i quadri sbagliati l'ultima volta, uno dopo l'altro; chi sbaglia ancora torna in coda.
-  // Non tocca lo streak né i conteggi. null = quiz normale.
-  let training = null;       // { queue, done, total }
+  // Ripasso: gli ultimi quadri sbagliati, mescolati; quelli che si sbagliano ancora tornano in coda.
+  // Non tocca lo streak né i conteggi e ha il suo modo di rispondere. null = quiz normale.
+  let training = null;       // { queue, done, total, mode, missed }
+  const newTraining = ({ works, mode }) => ({ queue: shuffle(works.slice()), done: 0, total: works.length, mode, missed: new Set() });
 
   // ------------------------------------------------------------ offline
   // Senza rete si scelgono solo i dipinti con l'immagine già salvata dal service worker.
@@ -51,7 +52,7 @@ export function createQuiz({ catalog, state, els, viewer, pallino, intro, onScor
   const movement = () => state.settings.movement;
   /** Il prossimo quadro: dalla coda del ripasso, se c'è, altrimenti lo sceglie il quiz. */
   const nextWork = () => (training ? training.queue[0] || null : pickNext(catalog, state, movement(), canShow, lapDone(state)));
-  const isWritten = () => state.settings.mode === 'written';
+  const isWritten = () => (training ? training.mode : state.settings.mode) === 'written';
 
   // ------------------------------------------------------------ cornice
 
@@ -131,11 +132,8 @@ export function createQuiz({ catalog, state, els, viewer, pallino, intro, onScor
   // ------------------------------------------------------------ domanda
 
   function showQuestion() {
-    if (training && training.queue.length === 0) {
-      training = null;
-      upcoming = null;
-      onReviewEnd();
-    }
+    // le immagini del ripasso non si caricano (rete caduta): si torna al quiz normale
+    if (training && training.queue.length === 0) { training = null; upcoming = null; onScore(false); }
     if (!training && isLapOver(catalog, state)) {    // giro nuovo: si riparte da zero, anche con lo streak
       newLap(state);
       upcoming = null;
@@ -218,7 +216,8 @@ export function createQuiz({ catalog, state, els, viewer, pallino, intro, onScor
       : null;
     if (training) {
       training.queue = training.queue.filter((w) => w !== current.work);
-      if (ok) training.done += 1; else training.queue.push(current.work);
+      if (ok) training.done += 1;
+      else { training.queue.push(current.work); training.missed.add(current.work.id); }
     }
     upcoming = lap ? null : nextWork();
     if (upcoming) preload(upcoming);
@@ -436,6 +435,15 @@ export function createQuiz({ catalog, state, els, viewer, pallino, intro, onScor
       if (again !== true) { busy = false; return; }
       lap = null;
     }
+    if (training && training.queue.length === 0) {
+      // ripasso finito: un altro giro ({ works, mode }), fuori (false) o, chiudendo, si resta sulla scheda (null)
+      const next = await onReviewEnd({ total: training.total, clean: training.total - training.missed.size, mode: training.mode });
+      if (next === null) { busy = false; return; }
+      upcoming = null;
+      training = next && newTraining(next);
+      if (!training) { training = null; busy = false; return; }
+      onScore(false);
+    }
     // Su iPhone la tastiera si apre solo se il focus arriva durante il tocco: per questo il campo
     // resta nel documento anche mentre si legge la scheda.
     if (isWritten()) {
@@ -485,9 +493,9 @@ export function createQuiz({ catalog, state, els, viewer, pallino, intro, onScor
       showQuestion();
     },
     /** Nuove impostazioni da ALLENATI: si riparte con un dipinto della nuova selezione. */
-    restart(review = null) {   // review: i quadri del ripasso
+    restart(review = null) {   // review: { works, mode } per il ripasso
       lap = null;
-      training = review && { queue: review, done: 0, total: review.length };
+      training = review && newTraining(review);
       started = true;
       upcoming = null;
       busy = false;
@@ -497,6 +505,8 @@ export function createQuiz({ catalog, state, els, viewer, pallino, intro, onScor
     },
     /** Di questi quadri, quelli che adesso si possono mostrare (offline: solo i già scaricati). */
     showable: (works) => works.filter(canShow),
+    /** Fuori dal ripasso a metà: chi chiama fa ripartire il quiz con restart(). */
+    stopReview() { training = null; upcoming = null; },
     /** null oppure { done, total }: a che punto è il ripasso. */
     reviewing: () => training && { done: training.done, total: training.total },
     /** Lo spazio sotto il quadro è cambiato (tastiera aperta o chiusa). */

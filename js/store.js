@@ -5,6 +5,8 @@ import { isMix } from './famous.js';
 
 const KEY = 'quizArte.v1';
 const VERSION = 1;
+export const MAX_MISTAKES = 50;
+
 let persist = true;
 
 /** Gli autotest lavorano su uno stato finto e non devono toccare i progressi veri. */
@@ -16,7 +18,7 @@ function defaults() {
     version: VERSION,
     // textSize: s | m | l | xl · theme: auto | dark | light
     // movement: famous (celebri, per chi comincia) | all | id di uno stile
-    settings: { mode: 'options', movement: 'famous', textSize: 'm', sound: true, vibration: true, theme: 'auto' },
+    settings: { mode: 'options', movement: 'famous', textSize: 'm', sound: true, vibration: true, theme: 'auto', reviewSize: 10 },
     streak: 0,
     records: { options: 0, written: 0 },   // serie più lunga, per modo di rispondere
     slips: {},             // { selezione: errori } nel giro in corso (js/prizes.js)
@@ -26,6 +28,7 @@ function defaults() {
     artists: {},           // { artistId: { box, due, seen, ok, ko } }
     known: {},             // { selezione: { workId: 1 } } quadri indovinati giocando quella selezione (con la scritta: «selezione+scritta»)
     confusions: {},        // { "giusto>scelto": conteggio }
+    mistakes: [],          // ultimi quadri sbagliati, dal più recente: è la lista del ripasso
     history: [],           // ultime 100 risposte { w, ok }
     byMovement: {},        // { movementId: [1, 0, ...] } ultime 50
     recentWorks: [],       // ultime opere mostrate
@@ -54,6 +57,12 @@ export function load() {
           merged.recordSeen = saved.recordSeen === undefined ? merged.records.options : saved.recordSeen;
         }
         delete merged.record;
+        // La lista degli sbagliati non c'era: prima quelli sbagliati l'ultima volta, poi gli altri con almeno un errore.
+        if (!saved.mistakes) {
+          merged.mistakes = Object.entries(merged.works).filter(([, w]) => w.ko > 0)
+            .sort(([, a], [, b]) => (a.box > 0) - (b.box > 0) || b.last - a.last)
+            .slice(0, MAX_MISTAKES).map(([id]) => id);
+        }
         return merged;
       }
     }
@@ -107,6 +116,11 @@ export function resetStreak(state) {
   save(state);
 }
 
+/** Un quadro sbagliato va in testa alla lista del ripasso; ne esce solo quando altri 50 lo spingono fuori. */
+function noteMistake(state, work) {
+  state.mistakes = [work.id, ...state.mistakes.filter((id) => id !== work.id)].slice(0, MAX_MISTAKES);
+}
+
 /** training: nel ripasso lo streak, il record e i quadri indovinati non si muovono. */
 export function recordAnswer(state, work, chosenArtistId, ok, { training = false } = {}) {
   state.tick += 1;
@@ -127,6 +141,7 @@ export function recordAnswer(state, work, chosenArtistId, ok, { training = false
 
   review(state, work, ok);
   if (!training) markKnown(state, work, ok);
+  if (!ok) noteMistake(state, work);
 
   if (!ok && chosenArtistId && chosenArtistId !== work.artist) {
     const k = `${work.artist}>${chosenArtistId}`;

@@ -3,7 +3,7 @@ import { load, save, requestPersistence, migrateToCatalog, resetProgress, resetS
 import { createQuiz } from './quiz.js';
 import { createDotNumber } from './dotnum.js';
 import { createPallino } from './pallino.js';
-import { renderTrain, renderCollection, renderSettings, TEXT_SIZES } from './screens.js';
+import { renderTrain, renderCollection, reviewSizePicker, renderSettings, TEXT_SIZES } from './screens.js';
 import { createTabbar } from './tabbar.js';
 import { useSettings } from './feedback.js';
 import { createViewer } from './viewer.js';
@@ -15,6 +15,7 @@ import { syncPrizes, stageOf } from './prizes.js';
 import { pictureSvg } from './emblems.js';
 import { ask } from './dialog.js';
 import { guardExit } from './exit.js';
+import { reviewWorks } from './stats.js';
 import { createKnownBar, knownIn, selectionKey } from './known.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -72,6 +73,9 @@ function createHeader(state, catalog, reducedMotion, reviewing) {
   const bar = createKnownBar($('#knownBar'), $('#knownCount'), reducedMotion);
   return (animate = false) => {
     const review = reviewing();
+    // Nel ripasso lo streak non c'è: al suo posto, accanto a Giallo, si legge «Esci»
+    $('.app').classList.toggle('reviewing', Boolean(review));
+    $('#streak').setAttribute('aria-label', review ? 'Esci dal ripasso' : 'Streak');
     if (review) {
       $('#modeLabel').textContent = 'Ripasso';
       $('#modeBlock').setAttribute('aria-label', `Ripasso: ${review.done} quadri su ${review.total}. Cambia modalità`);
@@ -189,12 +193,26 @@ async function main() {
     if (again === false) router.go('train');
     return again;
   }
+  async function onReviewEnd({ total, clean, mode }) {
+    const again = await ask({
+      title: 'Ripasso finito',
+      text: `${total === 1 ? 'Un quadro rivisto' : `${total} quadri rivisti`}, ${clean} al primo colpo.`,
+      body: reviewSizePicker(state, reviewWorks(catalog, state).length),
+      yes: 'Un altro giro',
+      no: 'Esci',
+    });
+    if (again === null) return null;
+    const works = again ? quiz.showable(reviewWorks(catalog, state, state.settings.reviewSize)) : [];
+    if (works.length) return { works, mode };
+    router.leaveReview();
+    return false;
+  }
   quiz = createQuiz({
     catalog, state, els, viewer, pallino, intro,
     onScore: header,
     onLapEnd,
     onNewLap: () => { closeStreak(); header(); },
-    onReviewEnd: () => { header(); toast('Ripasso finito'); setTimeout(() => toast(null), 2200); },
+    onReviewEnd,
   });
   await quiz.ready;
   router = setupRouter({ catalog, state, els, quiz, pallino, intro, header });
@@ -326,8 +344,8 @@ function setupRouter({ catalog, state, els, quiz, pallino, intro, header }) {
     for (const [name, node] of Object.entries(screens)) node.hidden = name !== route;
     header();
 
-    if (route === 'train') renderTrain(screens.train, catalog, state, onStart, pallino);
-    if (route === 'stats') renderCollection(screens.stats, catalog, state, { pallino, onReview });
+    if (route === 'train') showTrain();
+    if (route === 'stats') renderCollection(screens.stats, catalog, state, { pallino });
     if (route === 'settings') {
       if (!version) version = appVersion();
       if (first) pallino.goHome();
@@ -345,6 +363,10 @@ function setupRouter({ catalog, state, els, quiz, pallino, intro, header }) {
     }
   }
 
+  function showTrain() {
+    renderTrain(screens.train, catalog, state, { onStart, onReview, pallino, reviewing: Boolean(quiz.reviewing()) });
+  }
+
   function onStart({ mode, movement }) {
     const changed = mode !== state.settings.mode || movement !== state.settings.movement;
     state.settings.mode = mode;
@@ -360,14 +382,22 @@ function setupRouter({ catalog, state, els, quiz, pallino, intro, header }) {
     go('quiz');
   }
 
-  /** Ripassa ora: parte la coda dei quadri sbagliati, senza toccare lo streak. */
-  function onReview(works) {
-    const review = quiz.showable(works);
-    if (review.length === 0) return false;
-    pendingReview = review;
+  /** Ripasso degli ultimi quadri sbagliati, senza toccare lo streak; false se offline non se ne può mostrare nessuno. */
+  function onReview(mode) {
+    const works = quiz.showable(reviewWorks(catalog, state, state.settings.reviewSize));
+    if (works.length === 0) return false;
+    pendingReview = { works, mode };
     pendingRestart = true;
     go('quiz');
     return true;
+  }
+
+  /** Fuori dal ripasso: si torna in Modalità, da dove era partito; il quiz riprende con lo streak di prima. */
+  function leaveReview() {
+    quiz.stopReview();
+    pendingReview = null;
+    pendingRestart = true;
+    if (currentRoute === 'train') { header(); showTrain(); } else go('train');
   }
 
   function onChange(key) {
@@ -379,6 +409,7 @@ function setupRouter({ catalog, state, els, quiz, pallino, intro, header }) {
 
   function onReset() {
     resetProgress(state);
+    quiz.stopReview();
     els.streak.set(0, { animate: false });
     pendingRestart = true;
     header();
@@ -386,11 +417,11 @@ function setupRouter({ catalog, state, els, quiz, pallino, intro, header }) {
 
   // scorciatoie in alto: lo stile apre MODALITÀ, lo streak la COLLEZIONE
   $('#modeBlock').addEventListener('click', () => go('train'));
-  $('#streak').addEventListener('click', () => go('stats'));
+  $('#streak').addEventListener('click', () => (quiz.reviewing() ? leaveReview() : go('stats')));
   window.addEventListener('hashchange', render);
 
   render();
-  return { route: () => currentRoute, go };
+  return { route: () => currentRoute, go, leaveReview };
 }
 
 main();
