@@ -1,6 +1,7 @@
 // Schermate ALLENATI, PROGRESSI (statistiche) e IMPOSTAZIONI.
 import { computeStats } from './stats.js';
 import { save } from './store.js';
+import { FAMOUS } from './famous.js';
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -69,14 +70,14 @@ export function renderTrain(root, catalog, state, onStart, pallino) {
   scroll.appendChild(el('p', 'label label-section', 'Stile'));
   const list = el('ul', 'style-list');
   const rows = [];
-  const addRow = (id, name, percent, weak, mix) => {
+  const addRow = (id, name, percent, weak, note = '') => {
     const li = el('li');
     const b = el('button', 'style-row');
     b.type = 'button';
     const head = el('div', 'row-head');
     const title = el('span', 'row-name', name);
     head.appendChild(title);
-    if (mix) head.appendChild(el('span', 'row-note', 'Mix'));
+    if (note) head.appendChild(el('span', 'row-note', note));
     head.appendChild(numberEl(percent, { unit: percent === null ? '' : '%' }));
     b.appendChild(head);
     b.appendChild(barEl(percent, weak));
@@ -85,8 +86,9 @@ export function renderTrain(root, catalog, state, onStart, pallino) {
     list.appendChild(li);
     rows.push([id, b]);
   };
-  addRow('all', 'Tutti gli stili', stats.recentPct, false, true);
-  for (const m of stats.movements) addRow(m.id, m.name, m.pct, m.id === stats.weakestId, false);
+  addRow('famous', 'Celebri', stats.famousPct, false, `${FAMOUS.size} artisti`);
+  addRow('all', 'Tutti gli stili', stats.recentPct, false, `${catalog.artists.length} artisti`);
+  for (const m of stats.movements) addRow(m.id, m.name, m.pct, m.id === stats.weakestId);
   scroll.appendChild(list);
   root.appendChild(scroll);
 

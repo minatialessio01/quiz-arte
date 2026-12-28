@@ -5,6 +5,8 @@
 // alla scatola 0 e ricompare dopo 3 domande; l'artista scende di 2 scatole e torna presto con
 // un'altra sua opera.
 
+import { FAMOUS, isMix } from './famous.js';
+
 export const INTERVALS = [2, 5, 12, 30, 70, 160, 350];
 const MAX_BOX = INTERVALS.length - 1;
 const WRONG_WORK_DELAY = 3;      // l'opera sbagliata ricompare dopo 3 domande
@@ -37,7 +39,8 @@ export function review(state, work, ok) {
 }
 
 export function poolFor(catalog, movement) {
-  if (!movement || movement === 'all') return catalog.works;
+  if (movement === 'famous') return catalog.works.filter((w) => FAMOUS.has(w.artist));
+  if (isMix(movement)) return catalog.works;
   return catalog.works.filter((w) => w.movement === movement);
 }
 
@@ -102,7 +105,7 @@ export function pickNext(catalog, state, movement = 'all', canShow = null) {
   const aRec = (w) => state.artists[w.artist];
 
   // In «tutti gli stili» si preferiscono gli stili che non si vedono da più domande.
-  const allStyles = !movement || movement === 'all';
+  const allStyles = isMix(movement);
   const style = allStyles ? styleWeights(catalog, state) : () => 1;
   const varied = (entries) => entries.map(([w, x]) => [w, x * style(w)]);
 

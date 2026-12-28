@@ -13,7 +13,8 @@ function defaults() {
   return {
     version: VERSION,
     // textSize: s | m | l | xl · theme: auto | dark | light
-    settings: { mode: 'options', movement: 'all', textSize: 'm', sound: true, vibration: true, theme: 'auto' },
+    // movement: famous (celebri, per chi comincia) | all | id di uno stile
+    settings: { mode: 'options', movement: 'famous', textSize: 'm', sound: true, vibration: true, theme: 'auto' },
     streak: 0,
     record: 0,
     tick: 0,               // contatore globale delle domande

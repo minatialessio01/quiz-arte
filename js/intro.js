@@ -1,15 +1,19 @@
 // Schermata iniziale: il logo e il nome dell'app. Il pallino al centro del logo è Giallo in persona.
+//
+// Android, prima di aprire la pagina, mostra per conto suo l'icona al centro dello schermo su fondo
+// scuro (maskable-512.png: la cornice è alta 138 px). Il nostro primo fotogramma è identico, poi il
+// logo cresce da lì (css/style.css, intro-grow): così sembra una sola apertura e non due.
 // Quando il primo dipinto è pronto il nome svanisce, la cornice del logo diventa la cornice del
 // dipinto (stesso posto, stessa misura) e Giallo, che sta al centro, lo apre da lì.
 
 import { sizeFrame } from './frame.js';
 
-const MIN_MS = 1500;         // quanto resta almeno il logo
+const STAY_MS = 750;         // quanto resta il logo dopo essere cresciuto
 const MAX_IMAGE_MS = 2500;   // quanto si aspetta il primo dipinto prima di partire comunque
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export function createIntro(pallino, reducedMotion) {
+export function createIntro(pallino, reducedMotion, onLeave) {
   const root = document.getElementById('intro');
   const frame = root.querySelector('.intro-frame');
   const dot = root.querySelector('.intro-dot');
@@ -18,9 +22,16 @@ export function createIntro(pallino, reducedMotion) {
   const done = new Promise((r) => { finished = r; });
   const tapped = new Promise((r) => root.addEventListener('pointerdown', r, { once: true }));
 
-  // da qui il pallino disegnato nella pagina è Giallo, nello stesso punto e della stessa grandezza
+  // Finché il logo cresce il pallino è quello disegnato nella pagina; poi è Giallo, nello stesso
+  // punto e della stessa grandezza.
   pallino.sit(dot, dot.offsetWidth);
-  dot.style.visibility = 'hidden';
+  pallino.hide(true);
+  const grown = Promise.race([Promise.all(frame.getAnimations().map((a) => a.finished.catch(() => {}))), wait(1600)]).then(() => {
+    pallino.sync();
+    pallino.hide(false);
+    dot.style.visibility = 'hidden';
+  });
+  const leave = () => { root.classList.add('leaving'); onLeave(); };
 
   function end() {
     if (over) return;
@@ -32,13 +43,14 @@ export function createIntro(pallino, reducedMotion) {
   return {
     done,
     isOver: () => over,
-    /** Il logo resta almeno un momento (un tocco lo salta). */
-    hold: () => Promise.race([wait(Math.max(0, MIN_MS - performance.now())), tapped]),
+    /** Il logo finisce di crescere e resta un momento (un tocco salta l'attesa). */
+    hold: () => grown.then(() => Promise.race([wait(STAY_MS), tapped])),
 
     /** Si apre su una schermata che non è il quiz: il logo svanisce e basta. */
     async fade() {
       if (over) return;
-      root.classList.add('leaving');
+      await grown;
+      leave();
       frame.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' });
       await wait(480);
       end();
@@ -59,11 +71,11 @@ export function createIntro(pallino, reducedMotion) {
       }
       const a = frame.getBoundingClientRect();
       const b = target.getBoundingClientRect();
-      root.classList.add('leaving');
-      const box = (r, pad) => ({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, padding: pad });
+      leave();
+      const box = (r, pad, backgroundColor) => ({ backgroundColor, left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, padding: pad });
       const pad = getComputedStyle(target).paddingLeft;
       frame.querySelector('.frame-line').animate([{ opacity: 1 }, { opacity: 0, offset: 0.4 }, { opacity: 0 }], { duration: 620, fill: 'forwards' });
-      const move = frame.animate([box(a, getComputedStyle(frame).paddingLeft), box(b, pad)], { duration: 620, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
+      const move = frame.animate([box(a, getComputedStyle(frame).paddingLeft, getComputedStyle(frame).backgroundColor), box(b, pad, getComputedStyle(target).backgroundColor)], { duration: 620, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
       pallino.follow(move.finished);
       await move.finished.catch(() => {});
       // la cornice vuota passa dietro al dipinto, nella pagina vera

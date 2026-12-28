@@ -102,8 +102,23 @@ a { color: inherit; }
   padding: 0 var(--side);
 }
 
-.mode-label {
+.mode-block {
+  flex: 1 1 auto;
+  min-width: 0;
   min-height: 48px;
+  margin-right: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  text-align: left;
+}
+
+.mode-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.1;
   font-family: var(--f-mono);
   font-size: 11px;               /* fissa, come la barra in basso: è la cornice dell'app */
   font-weight: 400;
@@ -112,7 +127,25 @@ a { color: inherit; }
   color: var(--muted);
 }
 
+/* Quadri conosciuti (js/known.js): trattini che si riempiono e il conteggio. */
+.known { display: flex; align-items: center; gap: 10px; }
+.known-bar { flex: 1 1 auto; display: flex; gap: 2px; height: 3px; }
+.known-bar i {
+  --f: 0;
+  flex: 1 1 0;
+  min-width: 0;
+  border-radius: 1px;
+  background: linear-gradient(90deg, var(--fill) calc(var(--f) * 100%), var(--rule-strong) 0);
+}
+.known-count {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  line-height: 1;
+  color: var(--text-2);
+}
+
 .streak {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -789,15 +822,16 @@ a { color: inherit; }
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: var(--wall);
+  background-color: transparent;
   overflow: hidden;
   touch-action: none;          /* i gesti li gestisce viewer.js */
-  opacity: 0;
-  transition: opacity 250ms ease;
+  transition: background-color 320ms ease;
   -webkit-user-select: none;
   user-select: none;
 }
-.viewer.is-open { opacity: 1; }
+.viewer.is-open { background-color: var(--wall); }
+.viewer-close { opacity: 0; transition: opacity 250ms ease; }
+.viewer.is-open .viewer-close { opacity: 1; }
 
 .viewer-frame {
   --pad: 12px;
@@ -1059,26 +1093,38 @@ a { color: inherit; }
   inset: 0;
   z-index: 39;                /* sopra l'app, sotto Giallo: il pallino del logo è lui */
 }
+/* Sempre scura, come lo sfondo con cui Android apre l'app: col tema chiaro si schiarisce uscendo. */
+.intro {
+  --wall: #060E1F;
+  --mat: #E9E6DD;
+  --logo: #16233F;
+  --steel: #9AA3AE;
+  --h: 250px;                 /* altezza della cornice; le proporzioni sono quelle dell'icona */
+}
 .intro-wall { position: absolute; inset: 0; background: var(--wall); transition: opacity 500ms ease; }
 .intro-frame {
-  --pad: 17px;
+  --pad: calc(var(--h) * 0.085);
   position: absolute;
-  left: calc(50% - 78px);
-  top: calc(44% - 100px);
-  width: 156px;
-  height: 200px;
+  left: calc(50% - var(--h) * 0.39);
+  top: calc(44% - var(--h) / 2);
+  width: calc(var(--h) * 0.78);
+  height: var(--h);
   padding: var(--pad);
   background: var(--mat);
-  box-shadow: var(--frame-shadow);
+  animation: intro-grow 640ms cubic-bezier(.4, 0, .15, 1) 320ms backwards;
+}
+/* Dal logo di Android (138 px, centro dello schermo) a quello grande. */
+@keyframes intro-grow {
+  from { transform: translateY(calc(6vh + var(--splash-dy, 0px))) scale(0.552); }
 }
 .intro-window { width: 100%; height: 100%; background: var(--logo); }
 .intro-dot {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 22px;
-  height: 22px;
-  margin: -11px 0 0 -11px;
+  width: calc(var(--h) * 0.146);
+  height: calc(var(--h) * 0.146);
+  transform: translate(-50%, -50%);
   border-radius: 50%;
   background: var(--amber);
 }
@@ -1086,16 +1132,21 @@ a { color: inherit; }
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(44% + 136px);
+  top: calc(44% + 160px);
   margin: 0;
   font-family: var(--f-display);
-  font-size: 30px;
+  font-size: 34px;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-align: center;
-  color: var(--text);
-  animation: fade-in 500ms ease;
+  color: #ECEEF3;
+  animation: intro-name 480ms ease 620ms backwards;
   transition: opacity 260ms ease;
+}
+@keyframes intro-name { from { opacity: 0; transform: translateY(14px); } }
+@media (prefers-reduced-motion: reduce) {
+  .intro-frame { animation: none; }
+  .intro-name { animation: fade-in 200ms ease; }
 }
 .intro.leaving .intro-wall,
 .intro.leaving .intro-name { opacity: 0; }

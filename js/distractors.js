@@ -3,6 +3,8 @@
 //   · movimento vicino o stessa epoca: 2 in tutto, divisi fra tutti i candidati vicini.
 // Un artista che hai confuso con quello giusto ha in più un posto quasi assicurato fra le opzioni.
 
+import { FAMOUS, isMix } from './famous.js';
+
 const W_PERSONAL = 6;
 const W_CURATED = 5;
 const W_SAME_MOVEMENT = 3;
@@ -37,7 +39,7 @@ function weightedSample(weights, n) {
  * @param catalog   catalogo con artistById e movementById
  * @param artist    artista giusto
  * @param state     stato salvato (per le confusioni personali)
- * @param movement  'all' oppure l'id del movimento su cui ci si allena
+ * @param movement  'all', 'famous' (solo artisti celebri, anche fra le risposte) oppure l'id del movimento su cui ci si allena
  * @returns array di id di artisti (n elementi se possibile)
  */
 export function pickDistractors(catalog, artist, state, movement = 'all', n = 3) {
@@ -76,13 +78,15 @@ export function pickDistractors(catalog, artist, state, movement = 'all', n = 3)
   for (const id of near) add(id, (W_NEAR * NEAR_SHARE) / near.length);
 
   // Allenamento su un solo movimento: si resta nel movimento finché bastano gli artisti.
-  if (movement !== 'all') {
+  if (!isMix(movement)) {
     const inMovement = new Map([...weights].filter(([id]) => catalog.artistById[id].movement === movement));
     if (inMovement.size >= n) return pick(inMovement);
     const picked = [...inMovement.keys()];
     for (const id of picked) weights.delete(id);
     return picked.concat(weightedSample(weights, n - picked.length));
   }
+
+  if (movement === 'famous') for (const id of [...weights.keys()]) if (!FAMOUS.has(id)) weights.delete(id);
 
   // Tutti gli stili: i riempitivi servono solo se mancano candidati veri.
   const strong = new Map([...weights].filter(([id]) => !fill.has(id)));

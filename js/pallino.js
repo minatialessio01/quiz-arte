@@ -313,9 +313,10 @@ export function createPallino({ home, number, reducedMotion }) {
     // Di solito la parola esce sopra il pallino; se sopra non c'è spazio (in casa, in cima allo
     // schermo) esce alla sua sinistra, o sotto se a sinistra c'è già la scritta dello stile.
     const above = pos.y - 12 - wh >= 16;
-    const label = document.querySelector('.mode-label');
-    const beside = !above && pos.x - 12 - ww > (label ? label.getBoundingClientRect().right : 0) + 8;
-    const left = beside ? pos.x - 12 - ww : Math.max(8, Math.min(window.innerWidth - ww - 12, pos.x - ww / 2));
+    const label = document.querySelector('.mode-block');
+    const edge = label ? label.getBoundingClientRect().right : 0;
+    const beside = !above && pos.x - 12 - ww > edge + 8;
+    const left = beside ? pos.x - 12 - ww : Math.min(window.innerWidth - ww - 12, Math.max(above ? 8 : edge + 6, pos.x - ww / 2));
     const top = above ? pos.y - 12 - wh : beside ? pos.y - wh / 2 + 2 : pos.y + 16;
     w.style.left = `${left}px`;
     w.style.top = `${top}px`;
@@ -724,6 +725,9 @@ export function createPallino({ home, number, reducedMotion }) {
     say,
     sync,
 
+    /** Nasconde Giallo (finché nella schermata iniziale c'è il pallino disegnato nel logo). */
+    hide(on) { layer.style.visibility = on ? 'hidden' : ''; },
+
     /** Sta fermo su un elemento, largo `size` px (il pallino del logo nella schermata iniziale). */
     sit(target, size) {
       mode = { kind: 'perch', el: target, pt: centerOf };
@@ -956,6 +960,7 @@ export function createPallino({ home, number, reducedMotion }) {
       let gathered;
       const gatheredP = new Promise((r) => { gathered = r; });
       let closed = false;
+      let spreading = false;
       let last = { ...base };
       const top = {
         kind: 'visit', el: document.documentElement,
@@ -983,17 +988,38 @@ export function createPallino({ home, number, reducedMotion }) {
           gold.forEach((p) => { p.style.visibility = 'visible'; });
           el.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(2.6, .3)', opacity: 1, offset: 0.7 }, { transform: 'scale(3.4, .27)', opacity: 0 }],
             { duration: 200, easing: 'ease-out', fill: 'forwards' });
-          await guard(tok, draw(1, 0, 620, 'cubic-bezier(.35,0,.25,1)'));
+          spreading = true;
+          await guard(tok, Promise.race([draw(1, 0, 620, 'cubic-bezier(.35,0,.25,1)'), closing]));
           await guard(tok, closing);
-          await guard(tok, draw(0, 1, 240, 'cubic-bezier(.5,0,.7,.4)'));
+          // Il filo risale dai due lati e lui si gonfia man mano che gli torna addosso.
+          const from = parseFloat(getComputedStyle(gold[0]).strokeDashoffset) || 0;
+          const G = Math.round(160 + 360 * (1 - from));
+          draw(from, 1, G, 'cubic-bezier(.45,0,.8,.55)').then(() => { show(false); gathered(); });
           el.getAnimations().forEach((a) => a.cancel());
-          show(false);
-          el.animate([{ transform: 'scale(2.4, .3)' }, { transform: 'scale(.85, 1.2)', offset: 0.6 }, { transform: 'none' }], { duration: 200, easing: 'ease-out' });
+          await done(tok, el.animate([
+            { transform: 'scale(3.2, .28)', opacity: 0 },
+            { transform: 'scale(3, .32)', opacity: 1, offset: 0.12 },
+            { transform: 'scale(2.3, .62)', offset: 0.6, easing: 'ease-in' },
+            { transform: 'scale(1.5, 1.3)', opacity: 1 },
+          ], { duration: G, easing: 'linear' }));
+          await done(tok, body([                  // tutto intero: traballa come gelatina
+            { t: 0, sx: 1.5, sy: 1.3, easing: 'ease-out' },
+            { t: 110, y: -3, sx: 0.82, sy: 1.42, easing: 'ease-in-out' },
+            { t: 230, sx: 1.28, sy: 0.8, easing: 'ease-in-out' },
+            { t: 330, sx: 0.94, sy: 1.07, easing: 'ease-in-out' },
+            { t: 410 },
+          ], 410));
         }
         gathered();
-        await travel(tok, HOME, { hops: 1, dur: 460, h: 26 });
+        // si carica e vola a casa come una goccia, con un atterraggio morbido
+        await done(tok, body([{ t: 0 }, { t: 130, y: 2, sx: 1.4, sy: 0.62, easing: 'ease-out' }, { t: 170, y: 2, sx: 1.4, sy: 0.62 }], 170));
+        await dropTo(tok, HOME, here());
+        await done(tok, body([
+          { t: 0, sx: 1.3, sy: 0.74, easing: 'ease-out' }, { t: 100, y: -3, sx: 0.88, sy: 1.14, easing: 'ease-in' },
+          { t: 200, sx: 1.14, sy: 0.87, easing: 'ease-out' }, { t: 290 },
+        ], 290));
       }, NAV, { sticky: true });
-      return () => { closed = true; close(); return gatheredP; };
+      return () => { closed = true; close(); if (!spreading) gathered(); return gatheredP; };
     },
 
     /** Un gesto a riposo, se non sta facendo altro: a volte uno piccolo, a volte una scena. */

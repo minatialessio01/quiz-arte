@@ -13,7 +13,7 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-export function createQuiz({ catalog, state, els, viewer, pallino, intro }) {
+export function createQuiz({ catalog, state, els, viewer, pallino, intro, onScore }) {
   let current = null;   // { work, artist, options, chosen, ok, written }
   let upcoming = null;  // opera già scelta (e precaricata) per la domanda successiva
   let frameEl = null;
@@ -66,7 +66,7 @@ export function createQuiz({ catalog, state, els, viewer, pallino, intro }) {
   async function swapFrame(work) {
     const old = frameEl;
     frameEl = createFrame(work, onImageError);
-    if (viewer) frameEl.addEventListener('click', () => viewer.show(work.image.src));
+    if (viewer) { const own = frameEl; own.addEventListener('click', () => viewer.show(work.image.src, own)); }
     frameEl.classList.add('no-anim');
     els.stage.appendChild(frameEl);
     applyLayout(frameEl, work);
@@ -225,7 +225,7 @@ export function createQuiz({ catalog, state, els, viewer, pallino, intro }) {
       after: ok ? reactionFor(n, prevRecord) : (wasZero ? { kind: 'sorry', text: SORRY[sorryTurn++ % SORRY.length] } : null),
       onLeave,
       onMarked,
-      onHome: (animate) => els.streak.set(ok ? n : 0, { animate }),
+      onHome: (animate) => { onScore(animate); return els.streak.set(ok ? n : 0, { animate }); },
     });
   }
 

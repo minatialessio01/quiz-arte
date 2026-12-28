@@ -1,4 +1,5 @@
 // Vista a tutto schermo del dipinto: zoom a due dita, doppio tocco, trascinamento.
+// Il quadro cresce dal suo posto nel quiz e alla chiusura ci rientra.
 // Un tocco singolo, la X o il gesto «indietro» chiudono.
 // Giallo scende dal suo posto e si spalma attorno alla cornice, come un filo giallo (pallino.spread).
 
@@ -8,6 +9,7 @@ const MAX_SCALE = 5;
 const DOUBLE_TAP_SCALE = 2.5;
 const TAP_SLOP = 10;        // px di movimento ammessi per un tocco
 const DOUBLE_TAP_MS = 280;
+const SHIELD_MS = 450;        // dopo la chiusura lo schermo ignora ancora i tocchi, per non rispondere per sbaglio
 const FRAME_PAD = 12;      // passe-partout della cornice (px)
 
 const ICON_CLOSE = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="square"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>';
@@ -107,6 +109,7 @@ export function createViewer({ pallino } = {}) {
   };
 
   function onDown(e) {
+    if (!open) return;         // si sta chiudendo: il tocco si ferma qui
     if (e.target === closeBtn || closeBtn.contains(e.target)) return;
     try { root.setPointerCapture(e.pointerId); } catch (err) { /* puntatore non catturabile: si continua */ }
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -178,6 +181,7 @@ export function createViewer({ pallino } = {}) {
 
   function onWheel(e) {
     e.preventDefault();
+    if (!open) return;
     zoomAt(s * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY, false);
   }
 
@@ -193,18 +197,47 @@ export function createViewer({ pallino } = {}) {
 
   // ------------------------------------------------------------ apertura e chiusura
 
-  function show(src) {
-    if (open) return;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  let source = null;         // la cornice del quiz da cui il quadro è partito
+  let turn = 0;              // distingue una chiusura da un'apertura successiva
+
+  /** La trasformazione che porta la cornice grande esattamente sopra quella del quiz (null se non si può). */
+  function onSource() {
+    const r = !reduced.matches && source && source.isConnected ? source.getBoundingClientRect() : null;
+    if (!r || !r.width || !base.w) return null;
+    return `translate(${r.left - base.x}px, ${r.top - base.y}px) scale(${r.width / base.w}, ${r.height / base.h})`;
+  }
+  const fly = (from, to, dur) => frame.animate([{ transform: from }, { transform: to }], { duration: dur, easing: 'cubic-bezier(.4,0,.15,1)', fill: 'forwards' });
+  const giveBack = () => { if (source) source.style.visibility = ''; source = null; };
+
+  /** from: la cornice nel quiz su cui si è toccato. */
+  function show(src, from = null) {
+    if (open || !root.hidden) return;
     open = true;
-    root.style.pointerEvents = '';
+    turn += 1;
+    source = from;
     pointers.clear();
     gesture = null;
     s = 1; tx = 0; ty = 0;
+    frame.getAnimations().forEach((a) => a.cancel());
     frame.style.transform = '';
     frame.style.visibility = 'hidden';
     setSource(img, src);
     root.hidden = false;
-    const ready = () => { fitBase(); apply(false); frame.style.visibility = ''; if (open && pallino) gather = pallino.spread(frame, gold); };
+    const mine = turn;
+    const ready = () => {
+      if (!open || mine !== turn) return;
+      fitBase();
+      apply(false);
+      const start = onSource();
+      if (start) {
+        fly(start, 'translate(0px, 0px) scale(1, 1)', 380).finished.then((a) => a.cancel(), () => {});
+        source.style.visibility = 'hidden';
+      }
+      frame.style.visibility = '';
+      if (pallino) gather = pallino.spread(frame, gold);
+    };
     if (img.complete && img.naturalWidth) ready(); else img.addEventListener('load', ready, { once: true });
     requestAnimationFrame(() => root.classList.add('is-open'));
     // Una voce nella cronologia: il gesto «indietro» chiude la vista invece di uscire.
@@ -212,21 +245,28 @@ export function createViewer({ pallino } = {}) {
     pushed = true;
   }
 
-  function close() {
+  async function close() {
     if (!open) return;
     open = false;
+    const mine = turn;
     clearTimeout(tapTimer);
-    if (s > 1) reset(true);
-    // prima Giallo si raccoglie, poi la vista svanisce mentre lui torna a casa
-    const gone = gather ? Promise.race([gather(), new Promise((r) => setTimeout(r, 320))]) : Promise.resolve();
+    pointers.clear();
+    gesture = null;
+    const gathered = gather ? gather() : Promise.resolve();   // Giallo si raccoglie dalla cornice
     gather = null;
-    root.style.pointerEvents = 'none';
-    gone.then(() => {
-      if (open) return;
-      root.classList.remove('is-open');
-      setTimeout(() => { if (!open) root.hidden = true; }, 250);
-    });
     if (pushed) { pushed = false; history.back(); }
+    root.classList.remove('is-open');                         // la parete svanisce
+    const now = getComputedStyle(frame).transform;
+    const end = onSource();
+    const back = end
+      ? fly(now === 'none' ? 'translate(0px, 0px) scale(1, 1)' : now, end, 380)
+      : frame.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' });
+    await Promise.race([Promise.all([back.finished.catch(() => {}), gathered]), wait(1100)]);
+    giveBack();
+    frame.style.visibility = 'hidden';
+    // Trasparente ma ancora sopra tutto: i tocchi non arrivano alle risposte finché non si toglie.
+    await wait(SHIELD_MS);
+    if (!open && mine === turn) root.hidden = true;
   }
 
   return { show, close, isOpen: () => open };

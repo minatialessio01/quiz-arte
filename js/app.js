@@ -8,7 +8,9 @@ import { createTabbar } from './tabbar.js';
 import { useSettings } from './feedback.js';
 import { createViewer } from './viewer.js';
 import { createIntro } from './intro.js';
-import { applyTheme } from './theme.js';
+import { applyTheme, themeStatusBar } from './theme.js';
+import { isMix, mixName } from './famous.js';
+import { createKnownBar, knownIn } from './known.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -43,7 +45,7 @@ function syncViewport() {
 
 /**
  * Finché non c'è la schermata ALLENATI (fase 3) modalità e stile si scelgono dall'indirizzo:
- *   ?modo=scritta | ?modo=opzioni     ?stile=impressionismo | ?stile=tutti
+ *   ?modo=scritta | ?modo=opzioni     ?stile=impressionismo | ?stile=tutti | ?stile=celebri
  * La scelta resta salvata.
  */
 function applyUrlSettings(state, catalog) {
@@ -54,16 +56,24 @@ function applyUrlSettings(state, catalog) {
   if (modo === 'opzioni') state.settings.mode = 'options';
   const stile = params.get('stile');
   if (stile === 'tutti') state.settings.movement = 'all';
+  else if (stile === 'celebri') state.settings.movement = 'famous';
   else if (stile && catalog.movementById[stile]) state.settings.movement = stile;
   save(state);
   history.replaceState(null, '', location.pathname);
 }
 
-export function modeLabelText(state, catalog) {
-  const mov = catalog.movementById[state.settings.movement];
-  const parts = [mov ? mov.name : 'Tutti gli stili'];
-  if (state.settings.mode === 'written') parts.push('Scritta');
-  return parts.join(' · ');
+/** In alto a sinistra: il nome della selezione e, sotto, la barra dei quadri conosciuti. */
+function createHeader(state, catalog, reducedMotion) {
+  const bar = createKnownBar($('#knownBar'), $('#knownCount'), reducedMotion);
+  return (animate = false) => {
+    const { movement } = state.settings;
+    const mov = catalog.movementById[movement];
+    const name = mov ? mov.name : mixName(movement);
+    const { known, total } = knownIn(catalog, state, movement);
+    $('#modeLabel').textContent = name;
+    $('#modeBlock').setAttribute('aria-label', `${name}: conosci ${known} quadri su ${total}. Cambia modalità`);
+    bar.set(known, total, { animate });
+  };
 }
 
 /**
@@ -97,7 +107,6 @@ async function main() {
     streakNum: $('#streakNum'),
     footer: $('#quizFooter'),
     continueBtn: $('#continueBtn'),
-    modeLabel: $('#modeLabel'),
   };
 
   const state = load();
@@ -108,7 +117,7 @@ async function main() {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   // Il pallino ambra: un solo personaggio, che ha casa accanto allo streak.
   const pallino = createPallino({ home: $('.streak-home'), number: els.streakNum, reducedMotion });
-  const intro = createIntro(pallino, reducedMotion);   // all'inizio è il pallino al centro del logo
+  const intro = createIntro(pallino, reducedMotion, themeStatusBar);   // all'inizio è il pallino al centro del logo
   els.streak = createDotNumber(els.streakNum, { reducedMotion, character: pallino.el, say: pallino.say, onLayout: pallino.sync });
   pallino.onSettle(() => els.streak.finish());
   els.streak.set(state.streak, { animate: false });
@@ -128,10 +137,11 @@ async function main() {
 
   migrateToCatalog(state, catalog);
   applyUrlSettings(state, catalog);
-  if (state.settings.movement !== 'all' && !catalog.movementById[state.settings.movement]) {
+  if (!isMix(state.settings.movement) && !catalog.movementById[state.settings.movement]) {
     state.settings.movement = 'all';
   }
-  els.modeLabel.textContent = modeLabelText(state, catalog);
+  const header = createHeader(state, catalog, reducedMotion);
+  header();
 
   // Le misure della cornice dipendono dall'altezza delle risposte: si aspettano i font.
   if (document.fonts && document.fonts.ready) {
@@ -139,9 +149,9 @@ async function main() {
   }
 
   const viewer = createViewer({ pallino });
-  const quiz = createQuiz({ catalog, state, els, viewer, pallino, intro });
+  const quiz = createQuiz({ catalog, state, els, viewer, pallino, intro, onScore: header });
   await quiz.ready;
-  const router = setupRouter({ catalog, state, els, quiz, pallino, intro });
+  const router = setupRouter({ catalog, state, els, quiz, pallino, intro, header });
 
   // Mentre si scrive la risposta la barra delle sezioni sparisce e lascia spazio alla tastiera.
   const app = $('.app');
@@ -209,7 +219,7 @@ function greet(state, pallino) {
 // cronologia: il gesto «indietro» torna al quiz. Ogni cambio passa da Giallo (pallino.nav), che
 // cade come una goccia sulla scheda e ne colora la pod.
 
-function setupRouter({ catalog, state, els, quiz, pallino, intro }) {
+function setupRouter({ catalog, state, els, quiz, pallino, intro, header }) {
   const screens = { quiz: els.screen, train: $('#screenTrain'), stats: $('#screenStats'), settings: $('#screenSettings') };
   const HASH = { train: '#modalita', stats: '#statistiche', settings: '#impostazioni' };
   let currentRoute = null;
@@ -254,7 +264,7 @@ function setupRouter({ catalog, state, els, quiz, pallino, intro }) {
     if (first && route !== 'quiz') intro.fade();
 
     for (const [name, node] of Object.entries(screens)) node.hidden = name !== route;
-    els.modeLabel.textContent = modeLabelText(state, catalog);
+    header();
 
     if (route === 'train') renderTrain(screens.train, catalog, state, onStart, pallino);
     if (route === 'stats') renderStats(screens.stats, catalog, state, pallino);
@@ -282,17 +292,18 @@ function setupRouter({ catalog, state, els, quiz, pallino, intro }) {
     if (key === 'textSize') applyTextSize(state);
     if (key === 'theme') applyTheme(state.settings.theme);
     if (key === 'mode') pendingRestart = true;
-    els.modeLabel.textContent = modeLabelText(state, catalog);
+    header();
   }
 
   function onReset() {
     resetProgress(state);
     els.streak.set(0, { animate: false });
     pendingRestart = true;
+    header();
   }
 
   // scorciatoie in alto: lo stile apre MODALITÀ, lo streak i PROGRESSI
-  els.modeLabel.addEventListener('click', () => go('train'));
+  $('#modeBlock').addEventListener('click', () => go('train'));
   $('#streak').addEventListener('click', () => go('stats'));
   window.addEventListener('hashchange', render);
 

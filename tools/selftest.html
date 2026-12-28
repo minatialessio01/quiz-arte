@@ -17,6 +17,8 @@
     import { judge, distance } from '../js/match.js';
     import { pickDistractors } from '../js/distractors.js';
     import { pickNext, INTERVALS } from '../js/scheduler.js';
+    import { FAMOUS } from '../js/famous.js';
+    import { isKnown, knownIn } from '../js/known.js';
     import { setPersistence, freshState, recordAnswer, markShown } from '../js/store.js';
 
     setPersistence(false); // lo stato vero sul telefono non viene toccato
@@ -164,6 +166,19 @@
 
     document.getElementById('summary').innerHTML =
       `<span class="${fail ? 'ko' : 'ok'}">${pass} superati, ${fail} falliti</span>`;
+    // ---------------------------------------------------------------- celebri e quadri conosciuti
+    section('Celebri e quadri conosciuti (famous.js, known.js)');
+    check(FAMOUS.size === 45 && [...FAMOUS].every((id) => catalog.artistById[id]), '45 artisti celebri, tutti nel catalogo');
+    const { shown: shownFam } = simulate(200, () => Math.random() < 0.6, 'famous');
+    check(shownFam.every((id) => FAMOUS.has(WORK[id].artist)), 'in «Celebri» escono solo artisti celebri');
+    check([...FAMOUS].every((id) => { const d = pickDistractors(catalog, catalog.artistById[id], freshState(), 'famous'); return new Set(d).size === 3 && d.every((x) => FAMOUS.has(x) && x !== id); }), 'anche le risposte sbagliate sono celebri');
+    const ks = freshState();
+    const kw = catalog.works.find((w) => w.movement === 'gotico');
+    const kn = () => knownIn(catalog, ks, 'gotico').known;
+    const seq = [kn()];
+    for (const ok of [false, true, true, false, false, true]) { recordAnswer(ks, kw, ok ? kw.artist : null, ok); seq.push(kn()); }
+    check(seq.join() === '0,0,1,1,0,0,1' && isKnown(ks, kw), `quadro conosciuto: +1 se indovinato, −1 se poi sbagliato (${seq.join()})`);
+
     window.__selftest = { pass, fail };
   </script>
 </body>

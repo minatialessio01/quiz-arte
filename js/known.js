@@ -1,0 +1,47 @@
+// La barra dei quadri conosciuti, in alto sotto il nome dello stile: un trattino per quadro
+// (o per un gruppo di quadri, quando sono tanti) e il conteggio, per esempio 7/19.
+//
+// Un quadro è «conosciuto» se l'ultima risposta data era giusta: indovinarlo aggiunge uno,
+// sbagliarne uno che si conosceva toglie uno, sbagliarne uno mai indovinato non cambia nulla.
+
+import { poolFor } from './scheduler.js';
+
+const MAX_MARKS = 40;
+
+/** Dopo un errore l'opera torna alla scatola 0; dopo una risposta giusta è almeno alla 1. */
+export const isKnown = (state, work) => Boolean(state.works[work.id] && state.works[work.id].box > 0);
+
+export function knownIn(catalog, state, movement) {
+  const pool = poolFor(catalog, movement);
+  return { known: pool.filter((w) => isKnown(state, w)).length, total: pool.length };
+}
+
+export function createKnownBar(bar, count, reducedMotion) {
+  let marks = [];
+  let shown = { known: null, total: null };
+
+  function set(known, total, { animate = false } = {}) {
+    if (known === shown.known && total === shown.total) return;
+    const n = Math.min(total, MAX_MARKS);
+    if (marks.length !== n) {
+      bar.replaceChildren(...Array.from({ length: n }, () => document.createElement('i')));
+      marks = [...bar.children];
+    }
+    const at = (k) => (k / total) * n;
+    marks.forEach((m, i) => m.style.setProperty('--f', String(Math.max(0, Math.min(1, at(known) - i)))));
+    count.textContent = `${known}/${total}`;
+
+    if (animate && shown.total === total && !reducedMotion.matches) {
+      // il trattino toccato si accende d'ambra: cresce se il quadro è conquistato, cade se è perso
+      const up = known > shown.known;
+      const m = marks[Math.min(n - 1, Math.ceil(at(Math.max(known, shown.known)) - 1e-6) - 1)];
+      m.animate(up
+        ? [{ background: 'var(--amber)', transform: 'scaleY(1)' }, { background: 'var(--amber)', transform: 'scale(1.6, 3.4)', offset: 0.3 }, { background: 'var(--amber)', transform: 'none', offset: 0.75 }, { transform: 'none' }]
+        : [{ background: 'var(--amber)', transform: 'none', opacity: 1 }, { background: 'var(--amber)', transform: 'translateY(9px)', opacity: 0, offset: 0.55 }, { transform: 'none', opacity: 0, offset: 0.56 }, { transform: 'none', opacity: 1 }],
+      { duration: up ? 900 : 800, easing: 'ease-out' });
+      count.animate([{ color: 'var(--amber-ink)' }, { color: 'var(--amber-ink)', offset: 0.6 }, {}], { duration: 1100 });
+    }
+    shown = { known, total };
+  }
+  return { set };
+}

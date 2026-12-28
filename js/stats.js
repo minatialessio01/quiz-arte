@@ -1,5 +1,5 @@
 // Calcolo delle statistiche mostrate in ALLENATI e STATISTICHE.
-import { reviewCount } from './scheduler.js';
+import { reviewCount, poolFor } from './scheduler.js';
 
 const MIN_FOR_WEAKEST = 5; // risposte minime perché un movimento possa essere il «più debole»
 
@@ -31,10 +31,13 @@ export function computeStats(catalog, state) {
 
   const seen = catalog.works.filter((w) => state.works[w.id] && state.works[w.id].seen > 0).length;
 
+  const famousIds = new Set(poolFor(catalog, 'famous').map((w) => w.id));
+
   return {
     streak: state.streak,
     record: state.record,
     recentPct: pct(state.history.map((h) => h.ok)),
+    famousPct: pct(state.history.filter((h) => famousIds.has(h.w)).map((h) => h.ok)),
     recentTotal: state.history.length,
     seen,
     totalWorks: catalog.works.length,
