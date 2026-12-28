@@ -1,13 +1,23 @@
-/* Quiz Arte – stile da DESIGN.md: parete di museo di notte, un solo accento ambra. */
+/* GialloArt – stile da DESIGN.md: parete di museo di notte, un solo accento ambra. */
 
 :root {
-  --navy: #060E1F;          /* sfondo (parete) */
+  color-scheme: dark;
+  --wall: #060E1F;          /* sfondo (parete) */
+  --mat: #E9E6DD;           /* passe-partout */
+  --fill: #E9E6DD;          /* riempimenti e bordi forti: risposta giusta, pulsanti, barre */
+  --on-fill: #060E1F;       /* testo sopra --fill */
+  --fill-veil: rgba(233, 230, 221, 0.1);
+  --bar-bg: #0C1830;        /* barra delle sezioni */
+  --bar-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  --frame-shadow: none;
+  --logo: #16233F;          /* la tela vuota del logo */
+  --amber-ink: #F2A93B;     /* ambra per scritte e tratti sottili */
+  --on-amber: #060E1F;
   /* Bordo del telefono. Il web non può leggere la curvatura dello schermo (Android la dà solo alle
      app native): si usa quella tipica dei telefoni recenti, 48 px, e la pod le è concentrica. */
   --screen-r: 48px;
   --edge: 16px;             /* distanza della pod dai bordi sinistro, destro e inferiore */
   --pod-gap: 8px;           /* spazio tra la pod ambra e il bordo della barra, uguale su tutti i lati */
-  --ivory: #E9E6DD;         /* passe-partout, risposta giusta */
   --steel: #9AA3AE;         /* filo del passe-partout */
   --text: #ECEEF3;          /* testo principale */
   --text-2: #AEB8CC;        /* testo secondario (scheda) */
@@ -35,7 +45,7 @@
 html, body {
   margin: 0;
   height: 100%;
-  background: var(--navy);
+  background: var(--wall);
   color: var(--text);
 }
 
@@ -150,7 +160,7 @@ a { color: inherit; }
   width: 14px;
   height: 14px;
   overflow: visible;
-  stroke: var(--amber);
+  stroke: var(--amber-ink);
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -181,11 +191,11 @@ a { color: inherit; }
   position: absolute;
   z-index: 3;
   font-family: var(--f-mono);
-  font-size: calc(9px * var(--fs));
+  font-size: calc(10px * var(--fs));
   font-weight: 500;
   letter-spacing: 0.06em;
   line-height: 1;
-  color: var(--amber);
+  color: var(--amber-ink);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -204,7 +214,7 @@ a { color: inherit; }
   font-size: calc(11px * var(--fs));
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--amber);
+  color: var(--amber-ink);
 }
 
 /* ---------------------------------------------------------------- quiz */
@@ -231,21 +241,23 @@ a { color: inherit; }
   left: 50%;
   transform: translateX(-50%);
   padding: var(--pad);
-  background: var(--ivory);
+  background: var(--mat);
   opacity: 0;
   transition:
     opacity 500ms ease,
     width 400ms var(--ease-out),
     height 400ms var(--ease-out),
     top 400ms var(--ease-out),
-    padding 400ms var(--ease-out);
+    padding 400ms var(--ease-out),
+    box-shadow 300ms ease;
+  box-shadow: var(--frame-shadow);
 }
 .frame.shown { opacity: 1; }
 .frame.medium { --pad: 8px; }
 .frame.small { --pad: 7px; }
 .frame.no-anim { transition: opacity 500ms ease; }
 /* Giallo scopre il quadro nuovo correndo lungo il bordo (js/pallino.js, unveil): niente dissolvenza. */
-.frame.unveil { opacity: 1; transition: none; }
+.frame.unveil { opacity: 1; transition: none; box-shadow: none; }
 /* il riflesso che passa sul dipinto quando Giallo lucida la cornice */
 .frame-shine {
   position: absolute;
@@ -378,15 +390,15 @@ a { color: inherit; }
 .answer .mark svg { display: block; width: 14px; height: 14px; }
 
 .answer.correct {
-  background: var(--ivory);
-  border-color: var(--ivory);
-  color: var(--navy);
+  background: var(--fill);
+  border-color: var(--fill);
+  color: var(--on-fill);
 }
 .answer.correct .mark-ok { opacity: 1; }
 
 .answer.wrong {
-  border-color: var(--amber);
-  color: var(--amber);
+  border-color: var(--amber-ink);
+  color: var(--amber-ink);
 }
 .answer.wrong .mark-ko { opacity: 1; }
 
@@ -394,9 +406,9 @@ a { color: inherit; }
    la risposta giusta non si riempie d'avorio ma ha bordo e testo avorio su un velo leggero. */
 .answer.chosen .mark { visibility: hidden; }
 .answer.correct.chosen {
-  background: rgba(233, 230, 221, 0.1);
-  border-color: var(--ivory);
-  color: var(--ivory);
+  background: var(--fill-veil);
+  border-color: var(--fill);
+  color: var(--fill);
 }
 
 .answer.dim {
@@ -581,16 +593,16 @@ a { color: inherit; }
   width: 100%;
   min-height: 48px;
   margin-top: 28px;
-  border: 0.5px solid var(--ivory);
+  border: 0.5px solid var(--fill);
   border-radius: 1px;
   font-family: var(--f-mono);
   font-size: calc(11px * var(--fs));
   font-weight: 400;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--ivory);
+  color: var(--fill);
 }
-.btn:active { background: rgba(233, 230, 221, 0.06); }
+.btn:active { background: var(--fill-veil); }
 
 /* ---------------------------------------------------------------- ALLENATI e STATISTICHE */
 
@@ -645,8 +657,8 @@ a { color: inherit; }
 }
 .segmented button + button { border-left: 0.5px solid var(--rule-strong); }
 .segmented button[aria-pressed="true"] {
-  background: var(--ivory);
-  color: var(--navy);
+  background: var(--fill);
+  color: var(--on-fill);
 }
 
 /* Elenco degli stili */
@@ -668,7 +680,7 @@ a { color: inherit; }
   transition: border-color 200ms ease;
 }
 /* il segno sullo stile scelto è il pallino (js/pallino.js), che si posa al posto del filetto */
-.style-row.is-selected .row-name { color: var(--amber); }
+.style-row.is-selected .row-name { color: var(--amber-ink); }
 
 .row-head {
   display: flex;
@@ -712,7 +724,7 @@ a { color: inherit; }
 .num-sm { font-size: calc(14px * var(--fs)); }
 .num-md { font-size: calc(20px * var(--fs)); }
 .num-lg { font-size: calc(46px * var(--fs)); }
-.num.is-amber { color: var(--amber); }
+.num.is-amber { color: var(--amber-ink); }
 
 .unit,
 .value-none {
@@ -732,7 +744,7 @@ a { color: inherit; }
 .bar-fill {
   width: 0;
   height: 100%;
-  background: var(--ivory);
+  background: var(--fill);
   transition: width 600ms var(--ease-out);
 }
 .bar.is-weak .bar-fill { background: var(--amber); }
@@ -767,7 +779,7 @@ a { color: inherit; }
   padding: 14px 0;
   border-bottom: 0.5px solid var(--rule);
 }
-.mov-row.is-weak .row-name { color: var(--amber); }
+.mov-row.is-weak .row-name { color: var(--amber-ink); }
 
 /* ---------------------------------------------------------------- vista a tutto schermo */
 
@@ -777,7 +789,7 @@ a { color: inherit; }
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: var(--navy);
+  background: var(--wall);
   overflow: hidden;
   touch-action: none;          /* i gesti li gestisce viewer.js */
   opacity: 0;
@@ -791,7 +803,7 @@ a { color: inherit; }
   --pad: 12px;
   position: absolute;
   padding: var(--pad);
-  background: var(--ivory);
+  background: var(--mat);
   transform-origin: 0 0;
   will-change: transform;
   pointer-events: none;
@@ -847,9 +859,9 @@ a { color: inherit; }
      (bordo 0,5 + questo + i 3 px di INSET in tabbar.js), così le due curve sono concentriche */
   padding: 0 calc(var(--pod-gap) - 3.5px);
   border-radius: min(32px, calc(var(--screen-r) - var(--edge)));
-  background: #0C1830;
+  background: var(--bar-bg);
   border: 0.5px solid var(--rule-strong);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  box-shadow: var(--bar-shadow);
 }
 /* App installata su Android: Chrome non lascia disegnare sotto la fascia del gesto «home» e la
    colora del blu dello sfondo. La pod scende verso la fascia per sembrare equidistante dai bordi;
@@ -899,7 +911,7 @@ a { color: inherit; }
   transition: color 160ms ease;
 }
 .tab svg { width: 22px; height: 22px; flex: none; }
-.tab.on { color: var(--navy); }
+.tab.on { color: var(--on-amber); }
 
 /* le goccioline che schizzano quando Giallo-goccia tocca la barra */
 .p-splash {
@@ -937,8 +949,6 @@ a { color: inherit; }
   color: var(--muted);
 }
 .set-group { border-top: 0.5px solid var(--rule); }
-.set-row-stack { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px 0 14px; }
-.set-row-stack .segmented button { flex: 1 1 0; }
 .set-row .segmented button { min-height: 40px; padding: 0 12px; letter-spacing: 0.12em; }
 
 /* interruttore */
@@ -967,6 +977,7 @@ a { color: inherit; }
 .switch[aria-checked="true"]::after { transform: translateX(20px); background: var(--amber); }
 
 /* dimensione del testo: quattro passi e un'anteprima */
+.theme-choice button { letter-spacing: 0.1em; }
 .text-size { margin-top: 2px; }
 .text-size button { font-family: var(--f-display); letter-spacing: 0; }
 .text-size button:nth-child(1) { font-size: 12px; }
@@ -986,7 +997,7 @@ a { color: inherit; }
 .set-link[aria-expanded="true"] .chev { transform: rotate(90deg); }
 .credits { padding: 4px 0 16px; border-bottom: 0.5px solid var(--rule); }
 .credits p { margin: 10px 0 0; }
-.set-danger .set-name { color: var(--amber); }
+.set-danger .set-name { color: var(--amber-ink); }
 .set-danger.confirm .set-name { font-weight: 600; }
 
 /* Le sezioni scorrono senza mostrare la barra verticale di scorrimento. */
@@ -994,3 +1005,99 @@ a { color: inherit; }
 .screen-quiz.is-card { scrollbar-width: none; }
 .page-scroll::-webkit-scrollbar,
 .screen-quiz.is-card::-webkit-scrollbar { display: none; }
+
+/* ---------------------------------------------------------------- tema chiaro */
+
+/* La stessa galleria, di giorno: parete d'intonaco avorio al posto del blu, blu notte per scritte e
+   riempimenti, passe-partout quasi bianco con un'ombra leggera. Giallo resta ambra; per scritte e
+   tratti sottili si usa un'ambra più scura, leggibile sull'avorio (--amber-ink, contrasto ≥ 4,5:1).
+   data-theme lo mette js/theme.js (e lo script in index.html, prima che la pagina si disegni). */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --wall: #F1EDE3;
+  --mat: #FFFEFB;
+  --fill: #14213F;
+  --on-fill: #F6F3EB;
+  --fill-veil: rgba(20, 33, 63, 0.08);
+  --bar-bg: #FFFEFB;
+  --bar-shadow: 0 8px 24px rgba(60, 50, 25, 0.16);
+  --frame-shadow: 0 0 0 0.5px #D3CCBA, 0 8px 22px rgba(60, 50, 25, 0.16);
+  --logo: #14213F;
+  --amber-ink: #935400;
+  --steel: #A9AFB8;
+  --text: #14213F;
+  --text-2: #3C4966;
+  --muted: #5C6881;
+  --dim: #9097A5;
+  --dim-border: #DDD7C9;
+  --rule: #D6CFBF;
+  --rule-strong: #B9B2A0;
+  --track: #DCD6C8;
+  --input-line: #8D95A5;
+}
+:root[data-theme="light"] .switch[aria-checked="true"]::after { background: #DC8F1B; }
+
+/* ---------------------------------------------------------------- Giallo sulla cornice (zoom) */
+
+.pallino-layer.above { z-index: 55; }   /* sopra la vista a tutto schermo mentre va e viene dalla cornice */
+.viewer-gold {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--amber);
+  stroke-width: 3;
+}
+.viewer-gold path { stroke-dasharray: 1 1; stroke-dashoffset: 1; visibility: hidden; }
+
+/* ---------------------------------------------------------------- schermata iniziale (js/intro.js) */
+
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 39;                /* sopra l'app, sotto Giallo: il pallino del logo è lui */
+}
+.intro-wall { position: absolute; inset: 0; background: var(--wall); transition: opacity 500ms ease; }
+.intro-frame {
+  --pad: 17px;
+  position: absolute;
+  left: calc(50% - 78px);
+  top: calc(44% - 100px);
+  width: 156px;
+  height: 200px;
+  padding: var(--pad);
+  background: var(--mat);
+  box-shadow: var(--frame-shadow);
+}
+.intro-window { width: 100%; height: 100%; background: var(--logo); }
+.intro-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 50%;
+  background: var(--amber);
+}
+.intro-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(44% + 136px);
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-align: center;
+  color: var(--text);
+  animation: fade-in 500ms ease;
+  transition: opacity 260ms ease;
+}
+.intro.leaving .intro-wall,
+.intro.leaving .intro-name { opacity: 0; }
+.frame.intro-ghost { transition: none; }
+.intro-ghost .frame-window { background: var(--logo); }

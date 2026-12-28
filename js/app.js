@@ -7,6 +7,8 @@ import { renderTrain, renderStats, renderSettings, TEXT_SIZES } from './screens.
 import { createTabbar } from './tabbar.js';
 import { useSettings } from './feedback.js';
 import { createViewer } from './viewer.js';
+import { createIntro } from './intro.js';
+import { applyTheme } from './theme.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -101,11 +103,13 @@ async function main() {
   const state = load();
   useSettings(state.settings);
   applyTextSize(state);
+  applyTheme(state.settings.theme);
   markAndroidApp();
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   // Il pallino ambra: un solo personaggio, che ha casa accanto allo streak.
   const pallino = createPallino({ home: $('.streak-home'), number: els.streakNum, reducedMotion });
-  els.streak = createDotNumber(els.streakNum, { reducedMotion, character: pallino.el });
+  const intro = createIntro(pallino, reducedMotion);   // all'inizio è il pallino al centro del logo
+  els.streak = createDotNumber(els.streakNum, { reducedMotion, character: pallino.el, say: pallino.say, onLayout: pallino.sync });
   pallino.onSettle(() => els.streak.finish());
   els.streak.set(state.streak, { animate: false });
   requestPersistence();
@@ -117,6 +121,8 @@ async function main() {
     console.error(e);
     els.screen.hidden = true;
     $('#bootError').hidden = false;
+    pallino.goHome();
+    intro.fade();
     return;
   }
 
@@ -132,19 +138,19 @@ async function main() {
     await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]);
   }
 
-  const viewer = createViewer();
-  const quiz = createQuiz({ catalog, state, els, viewer, pallino });
+  const viewer = createViewer({ pallino });
+  const quiz = createQuiz({ catalog, state, els, viewer, pallino, intro });
   await quiz.ready;
-  const router = setupRouter({ catalog, state, els, quiz, pallino });
+  const router = setupRouter({ catalog, state, els, quiz, pallino, intro });
 
   // Mentre si scrive la risposta la barra delle sezioni sparisce e lascia spazio alla tastiera.
   const app = $('.app');
   els.input.addEventListener('focus', () => app.classList.add('typing'));
   els.input.addEventListener('blur', () => app.classList.remove('typing'));
 
-  // Gesti a riposo solo nel quiz, con la vista a tutto schermo chiusa, quanto spesso dice Impostazioni.
-  pallino.startIdle(() => router.route() === 'quiz' && !viewer.isOpen(), () => state.settings.scenes || 'all');
-  greet(state, pallino);
+  // Gesti a riposo solo nel quiz, con la vista a tutto schermo chiusa.
+  pallino.startIdle(() => router.route() === 'quiz' && !viewer.isOpen());
+  intro.done.then(() => greet(state, pallino));
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { state.lastVisit = Date.now(); save(state); } else greet(state, pallino);
   });
@@ -203,7 +209,7 @@ function greet(state, pallino) {
 // cronologia: il gesto «indietro» torna al quiz. Ogni cambio passa da Giallo (pallino.nav), che
 // cade come una goccia sulla scheda e ne colora la pod.
 
-function setupRouter({ catalog, state, els, quiz, pallino }) {
+function setupRouter({ catalog, state, els, quiz, pallino, intro }) {
   const screens = { quiz: els.screen, train: $('#screenTrain'), stats: $('#screenStats'), settings: $('#screenSettings') };
   const HASH = { train: '#modalita', stats: '#statistiche', settings: '#impostazioni' };
   let currentRoute = null;
@@ -245,6 +251,7 @@ function setupRouter({ catalog, state, els, quiz, pallino }) {
 
     // prima Giallo parte verso la barra; le schermate gli dicono poi dove posarsi (perch / goHome)
     if (first) tabbar.set(route); else pallino.nav(tabbar.tab(route), tabbar);
+    if (first && route !== 'quiz') intro.fade();
 
     for (const [name, node] of Object.entries(screens)) node.hidden = name !== route;
     els.modeLabel.textContent = modeLabelText(state, catalog);
@@ -253,10 +260,11 @@ function setupRouter({ catalog, state, els, quiz, pallino }) {
     if (route === 'stats') renderStats(screens.stats, catalog, state, pallino);
     if (route === 'settings') {
       if (!version) version = appVersion();
+      if (first) pallino.goHome();
       renderSettings(screens.settings, catalog, state, { onChange, onReset, version });
     }
     if (route === 'quiz') {
-      pallino.goHome();
+      if (!first) pallino.goHome();
       if (pendingRestart) { pendingRestart = false; quiz.restart(); } else quiz.onShow();
     }
   }
@@ -272,6 +280,7 @@ function setupRouter({ catalog, state, els, quiz, pallino }) {
 
   function onChange(key) {
     if (key === 'textSize') applyTextSize(state);
+    if (key === 'theme') applyTheme(state.settings.theme);
     if (key === 'mode') pendingRestart = true;
     els.modeLabel.textContent = modeLabelText(state, catalog);
   }

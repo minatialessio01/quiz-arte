@@ -6,6 +6,10 @@
 // Il pallino sta in un livello fisso sopra l'app. «Casa» è il segnaposto invisibile .streak-home
 // nella barra in alto; altrove può posarsi (ALLENATI, STATISTICHE) o fare una visita (una risposta).
 // Ogni movimento è un «atto»: uno alla volta; settle() chiude subito quello in corso.
+//
+// Giallo non si teletrasporta mai: se un atto viene interrotto a metà strada resta dove lo si vede
+// (modo «stray») e il movimento successivo parte da lì; se non ne parte nessuno, torna da solo al
+// suo posto.
 
 const SIZE = 11;              // Giallo è ben più grande dei pallini del numero (anche in CSS: .pallino, .streak-home)
 const CANCEL = Symbol('annullato');
@@ -37,12 +41,12 @@ export function createPallino({ home, number, reducedMotion }) {
   const strokes = { ok: [el.querySelector('.p-ok')], ko: [...el.querySelectorAll('.p-ko')] };
 
   const reduced = () => Boolean(reducedMotion && reducedMotion.matches);
-  let mode = HOME;              // HOME | { kind: 'perch' | 'visit', el, pt, clip, rs }
+  let mode = HOME;              // HOME | { kind: 'perch' | 'visit', el, pt, clip } | { kind: 'stray', x, y, dest }
   let base = { x: -99, y: -99 };
   let act = null;
   const settleHooks = [];
   // Cambio di sezione in corso (api.nav): il posto finale arriva dopo, con perch() o goHome().
-  const trip = { active: false, dest: null, dissolvedIn: null, replacing: false };
+  const trip = { active: false, dest: null, dissolvedIn: null, bar: null, replacing: false };
 
   // ------------------------------------------------------------ posizione
 
@@ -51,6 +55,7 @@ export function createPallino({ home, number, reducedMotion }) {
       const r = home.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height / 2, vis: r.width > 0 };
     }
+    if (mode.kind === 'stray') return { x: mode.x, y: mode.y, vis: true };
     const r = mode.el.getBoundingClientRect();
     if (!r.width && !r.height) return { x: base.x, y: base.y, vis: false };
     const p = mode.pt(mode.el, r);
@@ -98,6 +103,9 @@ export function createPallino({ home, number, reducedMotion }) {
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   }
 
+  /** Dove si trova Giallo adesso, anche quando è sciolto nella pod della barra. */
+  const here = () => (trip.dissolvedIn ? trip.bar.center(trip.dissolvedIn) : visualPos());
+
   function setRestScale(rs) {
     restScale = rs;
     el.style.setProperty('--rs', String(rs));
@@ -121,14 +129,14 @@ export function createPallino({ home, number, reducedMotion }) {
 
   /**
    * Avvia un atto. Un atto con priorità più bassa di quello in corso non parte;
-   * altrimenti quello in corso viene chiuso subito.
+   * altrimenti (o con force) quello in corso viene chiuso subito.
    */
-  function run(fn, priority = 1) {
+  function run(fn, priority = 1, { force = false, sticky = false } = {}) {
     if (act) {
-      if (priority < act.priority) return Promise.resolve(false);
+      if (!force && priority < act.priority) return Promise.resolve(false);
       settle();
     }
-    const tok = { cancelled: false, aborts: new Set(), finals: [], priority };
+    const tok = { cancelled: false, aborts: new Set(), finals: [], priority, sticky };
     act = tok;
     sync();
     kick();
@@ -147,8 +155,14 @@ export function createPallino({ home, number, reducedMotion }) {
     })();
   }
 
-  /** Chiude subito l'atto in corso: il pallino torna fermo (a casa, o dov'è posato). */
-  function settle() {
+  /**
+   * Chiude subito l'atto in corso. Giallo resta dove lo si vede in quel momento: di lì parte l'atto
+   * che ha chiesto la chiusura oppure, se non ce n'è uno, la strada verso il suo posto.
+   * Con snap ci va senza movimento (pagina nascosta, «riduci movimento»).
+   */
+  function settle({ snap = reduced() } = {}) {
+    const at = here();
+    const seen = el.style.visibility !== 'hidden';
     const tok = act;
     act = null;
     if (tok) tok.cancelled = true;
@@ -161,7 +175,18 @@ export function createPallino({ home, number, reducedMotion }) {
       tok.aborts.clear();
       tok.finals.splice(0).forEach((f) => f(true));
     }
+    if (mode.kind === 'stray') { if (snap) mode = mode.dest; sync(); return; }
     sync();
+    if (snap || !seen || Math.hypot(at.x - base.x, at.y - base.y) < 2) return;
+    mode = { kind: 'stray', x: at.x, y: at.y, dest: mode };
+    sync();
+    queueMicrotask(() => { if (!act && mode.kind === 'stray') run((t) => comeBack(t), 0); });
+  }
+
+  /** Se è rimasto a metà strada, raggiunge prima il suo posto. */
+  function comeBack(tok) {
+    if (mode.kind !== 'stray') return Promise.resolve();
+    return travel(tok, mode.dest, { hops: 1, dur: 380, h: 24, rs: restScale });
   }
 
   // ------------------------------------------------------------ mattoni del movimento
@@ -277,21 +302,21 @@ export function createPallino({ home, number, reducedMotion }) {
   }
 
   /** Una parola che esce dal pallino, sale e svanisce. Sta sempre dentro lo schermo. */
-  function say(text, { delay = 0, dur = 900, tilt = 0 } = {}) {
+  function say(text, { delay = 0, dur = 900, tilt = 0, at = null } = {}) {
     const w = document.createElement('span');
     w.className = 'say';
     w.textContent = text;
     layer.appendChild(w);
     const ww = w.offsetWidth;
     const wh = w.offsetHeight;
-    const pos = visualPos();
+    const pos = at || visualPos();
     // Di solito la parola esce sopra il pallino; se sopra non c'è spazio (in casa, in cima allo
-    // schermo) esce alla sua sinistra.
+    // schermo) esce alla sua sinistra, o sotto se a sinistra c'è già la scritta dello stile.
     const above = pos.y - 12 - wh >= 16;
-    const left = above
-      ? Math.max(4, Math.min(window.innerWidth - ww - 4, pos.x - ww / 2))
-      : Math.max(4, pos.x - 12 - ww);
-    const top = above ? pos.y - 12 - wh : pos.y - wh / 2 - 2;
+    const label = document.querySelector('.mode-label');
+    const beside = !above && pos.x - 12 - ww > (label ? label.getBoundingClientRect().right : 0) + 8;
+    const left = beside ? pos.x - 12 - ww : Math.max(8, Math.min(window.innerWidth - ww - 12, pos.x - ww / 2));
+    const top = above ? pos.y - 12 - wh : beside ? pos.y - wh / 2 + 2 : pos.y + 16;
     w.style.left = `${left}px`;
     w.style.top = `${top}px`;
     const rise = above ? 6 : 4;
@@ -443,6 +468,20 @@ export function createPallino({ home, number, reducedMotion }) {
       await done(tok, el.animate(frames, { duration: 950, easing: 'cubic-bezier(.45,0,.55,1)' }));
       await reactions.word(tok, 'RECORD!');
     },
+    /** Un altro errore con lo streak già a zero: scuote piano la testa, sospira e fa un cenno. */
+    async sorry(tok, text) {
+      say(text, { delay: 120, dur: 1300 });
+      await done(tok, body([
+        { t: 0 },
+        { t: 180, x: -2.2, rot: -14, sx: 0.92, sy: 1.1, easing: 'ease-in-out' },
+        { t: 380, x: 2.2, rot: 14, sx: 0.92, sy: 1.1, easing: 'ease-in-out' },
+        { t: 560, x: -1.3, rot: -9, sx: 0.94, sy: 1.08, easing: 'ease-in-out' },
+        { t: 720, sx: 1, easing: 'ease-in-out' },
+        { t: 1080, y: 2, sx: 1.26, sy: 0.7, easing: 'ease-in-out' },
+        { t: 1420, y: -1, sx: 0.95, sy: 1.07, easing: 'ease-in-out' },
+        { t: 1600 },
+      ], 1600));
+    },
     /** Tre giuste di fila dopo un errore: saltello di sollievo e un sospiro. */
     async relief(tok) {
       await done(tok, body([
@@ -501,6 +540,74 @@ export function createPallino({ home, number, reducedMotion }) {
       return { x: cx + d * Math.cos(th) + r * Math.sin(th), y: b.top + d * Math.sin(th) - r * Math.cos(th) };
     },
   });
+
+  /** Il punto al centro di un elemento. */
+  const centerOf = (_, r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+  const onFrame = (f, u, v, dy = 0) => ({
+    kind: 'visit', el: f,
+    pt: () => { const b = frameBox(f); return { x: b.left + u * b.width, y: b.top + v * b.height + dy }; },
+  });
+
+  /** L'immagine tarda: batte il piede davanti al posto del quadro, ma non oltre un secondo e mezzo. */
+  async function untilLoaded(tok, f) {
+    const img = f.querySelector('img');
+    for (let i = 0; img && !img.complete && i < 5; i++) await done(tok, hopInPlace(2, 3, 140));
+  }
+
+  // I tre modi in cui Giallo presenta un quadro nuovo, a rotazione.
+  let revealTurn = 0;
+  const CLOSED = { sipario: 'inset(0 100% 0 0)', iride: 'circle(0px at 50% 50%)', tendina: 'inset(0 0 100% 0)' };
+  const uncover = (f, to, from, dur, easing) => f.animate([{ clipPath: from }, { clipPath: to }], { duration: dur, easing, fill: 'forwards' });
+  const reveals = {
+    /** Corre lungo il bordo alto e il quadro si apre dietro di lui, come un sipario. */
+    async sipario(tok, f) {
+      await travel(tok, onFrame(f, 0, 0, 1 - SIZE / 2), { hops: 1, dur: 340, h: 24 });
+      await untilLoaded(tok, f);
+      const W = frameBox(f).width;
+      const D = Math.round(Math.max(380, Math.min(520, W * 1.4)));
+      // il posto passa subito all'angolo destro e la corsa parte dal sinistro (FLIP)
+      mode = onFrame(f, 1, 0, 1 - SIZE / 2);
+      sync();
+      const steps = 6;
+      const frames = [];
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const up = i % 2 === 1;
+        frames.push({ offset: u, transform: tf({ x: -W * (1 - u), y: up ? -3 : 0, sx: up ? 0.9 : 1.15, sy: up ? 1.12 : 0.86 }) });
+      }
+      frames[steps].transform = tf({});
+      const r = uncover(f, 'inset(0 0% 0 0)', CLOSED.sipario, D, 'linear');
+      await done(tok, el.animate(frames, { duration: D, easing: 'linear' }));
+      await done(tok, r);
+    },
+    /** Atterra al centro, si carica e il quadro si apre in cerchio attorno a lui. */
+    async iride(tok, f) {
+      await travel(tok, onFrame(f, 0.5, 0.5), { hops: 1, dur: 420, h: 34, rs: restScale });
+      await untilLoaded(tok, f);
+      const b = frameBox(f);
+      await done(tok, body([{ t: 0 }, { t: 170, sx: 0.62, sy: 0.62, easing: 'ease-in' }, { t: 180, sx: 0.62, sy: 0.62 }], 180));
+      setRestScale(1);
+      const r = uncover(f, `circle(${Math.ceil(Math.hypot(b.width, b.height) / 2)}px at 50% 50%)`, CLOSED.iride, 520, 'cubic-bezier(.3,.1,.3,1)');
+      body([{ t: 0, sx: 0.62, sy: 0.62, easing: 'ease-out' }, { t: 150, sx: 1.7, sy: 1.7, easing: 'ease-in-out' }, { t: 330, sx: 0.92, sy: 0.92 }, { t: 430 }], 430);
+      await done(tok, r);
+    },
+    /** Si appoggia sul bordo alto e scende tirando giù il quadro come una tendina. */
+    async tendina(tok, f) {
+      await travel(tok, onFrame(f, 0.5, 0, -SIZE / 2), { hops: 1, dur: 380, h: 26 });
+      await untilLoaded(tok, f);
+      const H = frameBox(f).height;
+      const D = Math.round(Math.max(420, Math.min(600, H * 1.5)));
+      const ease = 'cubic-bezier(.45,0,.35,1)';
+      mode = onFrame(f, 0.5, 1, 0);
+      sync();
+      const r = uncover(f, 'inset(0 0 0% 0)', CLOSED.tendina, D, ease);
+      await done(tok, el.animate([
+        { transform: tf({ y: -H, sx: 1.3, sy: 0.7 }) }, { transform: tf({ sx: 1.3, sy: 0.7 }) },
+      ], { duration: D, easing: ease }));
+      await done(tok, r);
+      await done(tok, body([{ t: 0, sx: 1.3, sy: 0.7 }, { t: 110, sx: 0.9, sy: 1.12, easing: 'ease-out' }, { t: 180 }], 180));
+    },
+  };
 
   let lastScene = null;
   /** Se la scena ha senso adesso: serve un dipinto, e per contare servono risposte ancora da dare. */
@@ -595,7 +702,7 @@ export function createPallino({ home, number, reducedMotion }) {
       tok.finals.push(() => boxes.forEach((b) => b.getAnimations().forEach((a) => a.cancel())));
       for (let i = 0; i < boxes.length; i++) {
         await travel(tok, spot(boxes[i]), i === 0 ? { hops: 1, dur: 420, h: 30 } : { hops: 1, dur: 240, h: 12 });
-        boxes[i].animate([{ borderColor: 'var(--rule)' }, { borderColor: 'var(--ivory)', offset: 0.25 }, { borderColor: 'var(--rule)' }], { duration: 520, easing: 'ease-out' });
+        boxes[i].animate([{ borderColor: 'var(--rule)' }, { borderColor: 'var(--fill)', offset: 0.25 }, { borderColor: 'var(--rule)' }], { duration: 520, easing: 'ease-out' });
       }
       await sleep(tok, 180);
       await done(tok, hopInPlace(1, 5, 200));                         // conto tornato
@@ -614,8 +721,17 @@ export function createPallino({ home, number, reducedMotion }) {
     /** L'elemento su cui è posato (ALLENATI, STATISTICHE), o null. */
     perchedOn: () => (mode.kind === 'perch' ? mode.el : null),
 
-    /** Chiude l'atto in corso solo se il pallino è lontano da casa per una visita. */
-    release() { if (mode.kind === 'visit') settle(); },
+    say,
+    sync,
+
+    /** Sta fermo su un elemento, largo `size` px (il pallino del logo nella schermata iniziale). */
+    sit(target, size) {
+      mode = { kind: 'perch', el: target, pt: centerOf };
+      setRestScale(size / SIZE);
+      sync();
+    },
+    /** Resta attaccato all'elemento su cui è posato mentre questo si muove, finché la promessa non si risolve. */
+    follow(promise) { return run((tok) => guard(tok, promise.catch(() => {})), 2); },
 
     /**
      * Risposta data: il pallino vola sul riquadro e diventa ✓ o ✗, poi torna a casa e lì
@@ -678,20 +794,13 @@ export function createPallino({ home, number, reducedMotion }) {
       return landedP;
     },
 
-    /** Spunta dal bordo destro, saluta con due saltelli e dice «CIAO!». */
-    hello() {
-      if (reduced()) { say('CIAO!'); return Promise.resolve(); }
-      return run(async (tok) => {
-        const off = window.innerWidth - base.x + 12;
-        await done(tok, body([
-          { t: 0, x: off },
-          { t: 170, x: off * 0.5, y: -12, sx: 0.85, sy: 1.18, easing: 'ease-in' },
-          { t: 340, x: off * 0.3, sx: 1.25, sy: 0.78, easing: 'ease-out' },
-          { t: 500, x: off * 0.1, y: -9, sx: 0.88, sy: 1.15, easing: 'ease-in' },
-          { t: 660, sx: 1.25, sy: 0.78, easing: 'ease-out' },
-          { t: 760 },
-        ], 760));
-        say('CIAO!', { delay: 60, dur: 1000 });
+    /** Appena è libero, saluta con due saltelli e dice «CIAO!». */
+    async hello() {
+      if (reduced()) { say('CIAO!'); return; }
+      for (let i = 0; act && i < 30; i++) await new Promise((r) => setTimeout(r, 200));
+      if (act || mode.kind !== 'home') return;
+      await run(async (tok) => {
+        say('CIAO!', { delay: 60, dur: 1100 });
         await done(tok, hopInPlace(2, 7, 200));
       }, 1);
     },
@@ -742,7 +851,8 @@ export function createPallino({ home, number, reducedMotion }) {
      */
     nav(tab, bar) {
       if (reduced()) { settle(); bar.set(tab.dataset.route); return; }
-      const start = trip.dissolvedIn ? bar.center(trip.dissolvedIn) : visualPos();
+      const start = here();
+      trip.bar = bar;
       trip.replacing = true;            // l'atto che sta per chiudersi non deve sistemare la barra
       const seat = { kind: 'perch', el: tab, pt: () => bar.seat(tab, SIZE) };
       run(async (tok) => {
@@ -755,6 +865,7 @@ export function createPallino({ home, number, reducedMotion }) {
           trip.active = false;
           layer.querySelectorAll('.p-splash').forEach((s) => s.remove());
           if (!cancelled) return;
+          if (trip.dest && trip.dest.cancel) trip.dest.cancel();
           if (!trip.replacing) {        // interrotto da altro: tutto subito al suo posto
             bar.finish(tab);
             const d = trip.dest;
@@ -778,11 +889,17 @@ export function createPallino({ home, number, reducedMotion }) {
         el.style.opacity = '';
         trip.dissolvedIn = null;
         bar.press();
+        if (trip.dest && trip.dest.play) {      // c'è un quadro nuovo da presentare: ci va direttamente dalla pod
+          trip.active = false;
+          await trip.dest.play(tok);
+          return;
+        }
         await travel(tok, seat, { hops: 1, dur: 220, h: 10 });
         trip.active = false;
         const d = trip.dest;
         if (!d) return;               // nessun posto nella schermata: resta sulla barra
         await sleep(tok, 100);
+        if (d.play) { await d.play(tok); return; }
         await travel(tok, d.mode, { hops: 1, dur: 460, h: 44, rs: d.rs });
         if (d.word) await reactions.word(tok, d.word);
       }, NAV);
@@ -797,41 +914,86 @@ export function createPallino({ home, number, reducedMotion }) {
     },
 
     /**
-     * Quadro nuovo: Giallo salta sull'angolo in alto a sinistra e corre lungo il bordo,
-     * scoprendo il dipinto come un sipario. Vale false se ora non può (allora il quadro
-     * compare da solo).
+     * Quadro nuovo: Giallo lo presenta, sempre, da dovunque si trovi (vedi reveals). Se sta passando
+     * dalla barra ci va da lì. Vale false con «riduci movimento»: allora il quadro compare da solo.
      */
-    unveil(f) {
-      if (reduced() || act || mode.kind !== 'home') return false;
+    unveil(f, { kind = null, onEnd = null } = {}) {
+      if (reduced()) { if (onEnd) onEnd(); return false; }
+      const how = kind || Object.keys(reveals)[revealTurn++ % Object.keys(reveals).length];
+      let over = false;
       f.classList.add('unveil');
-      const cover = f.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 100% 0 0)' }], { duration: 10000, fill: 'forwards' });
-      run(async (tok) => {
-        tok.finals.push(() => {
-          f.getAnimations().filter((a) => a.effect && a.effect.getKeyframes().some((k) => k.clipPath)).forEach((a) => a.cancel());
-          f.classList.remove('unveil');
-        });
-        const corner = (x) => ({ kind: 'visit', el: f, pt: () => { const b = frameBox(f); return { x: b.left + x * b.width, y: b.top - SIZE / 2 + 1 }; } });
-        await travel(tok, corner(0), { hops: 1, dur: 280, h: 24 });
-        const W = frameBox(f).width;
-        const D = Math.round(Math.max(380, Math.min(520, W * 1.4)));
-        // il posto passa subito all'angolo destro e la corsa parte dal sinistro (FLIP)
-        mode = corner(1);
-        sync();
-        const steps = 6;
-        const frames = [];
-        for (let i = 0; i <= steps; i++) {
-          const u = i / steps;
-          const up = i % 2 === 1;
-          frames.push({ offset: u, transform: tf({ x: -W * (1 - u), y: up ? -3 : 0, sx: up ? 0.9 : 1.15, sy: up ? 1.12 : 0.86 }) });
-        }
-        frames[steps].transform = tf({});
-        cover.cancel();
-        const reveal = f.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }], { duration: D, easing: 'linear', fill: 'forwards' });
-        await done(tok, el.animate(frames, { duration: D, easing: 'linear' }));
-        await done(tok, reveal);
+      f.style.clipPath = CLOSED[how];
+      const clear = () => {
+        if (over) return;
+        over = true;
+        f.getAnimations().filter((a) => a.effect && a.effect.getKeyframes().some((k) => k.clipPath)).forEach((a) => a.cancel());
+        f.style.clipPath = '';
+        f.classList.remove('unveil');
+        if (onEnd) onEnd();
+      };
+      const play = async (tok) => {
+        tok.finals.push(clear);
+        await reveals[how](tok, f);
+        clear();
         await travel(tok, HOME, { hops: 2, dur: 300, h: 22 });
-      }, 1);
+      };
+      if (trip.active) trip.dest = { mode: HOME, rs: 1, word: null, play, cancel: clear };
+      else run(play, 1, { force: true });
       return true;
+    },
+
+    /**
+     * Vista a tutto schermo: Giallo scende sulla cornice e ci si spalma tutto intorno (`gold` sono i
+     * due tratti, dal centro in alto a quello in basso). Alla chiusura si raccoglie e torna a casa.
+     * Restituisce la funzione da chiamare alla chiusura: dà una promessa, risolta quando la cornice
+     * gialla si è raccolta.
+     */
+    spread(frame, gold) {
+      const show = (v) => gold.forEach((p) => { p.style.visibility = v ? 'visible' : ''; p.style.strokeDashoffset = v ? '0' : ''; });
+      if (reduced()) { show(true); return () => { show(false); return Promise.resolve(); }; }
+      let close;
+      const closing = new Promise((r) => { close = r; });
+      let gathered;
+      const gatheredP = new Promise((r) => { gathered = r; });
+      let closed = false;
+      let last = { ...base };
+      const top = {
+        kind: 'visit', el: document.documentElement,
+        pt: () => {
+          const r = frame.getBoundingClientRect();
+          if (r.width) last = { x: r.left + r.width / 2, y: Math.max(-SIZE, r.top - 1.5) };
+          return last;
+        },
+      };
+      const draw = (from, to, dur, easing) => Promise.all(gold.map((p) => p.animate(
+        [{ strokeDashoffset: from }, { strokeDashoffset: to }], { duration: dur, easing, fill: 'forwards' },
+      ).finished.catch(() => {})));
+      run(async (tok) => {
+        layer.classList.add('above');
+        tok.finals.push(() => {
+          layer.classList.remove('above');
+          el.style.opacity = '';
+          gold.forEach((p) => p.getAnimations().forEach((a) => a.cancel()));
+          show(false);
+          gathered();
+        });
+        await travel(tok, top, { hops: 1, dur: 460, h: 18, land: 0.5 });
+        if (!closed) {
+          // si schiaccia sul bordo e scorre ai due lati finché le due metà si incontrano in basso
+          gold.forEach((p) => { p.style.visibility = 'visible'; });
+          el.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(2.6, .3)', opacity: 1, offset: 0.7 }, { transform: 'scale(3.4, .27)', opacity: 0 }],
+            { duration: 200, easing: 'ease-out', fill: 'forwards' });
+          await guard(tok, draw(1, 0, 620, 'cubic-bezier(.35,0,.25,1)'));
+          await guard(tok, closing);
+          await guard(tok, draw(0, 1, 240, 'cubic-bezier(.5,0,.7,.4)'));
+          el.getAnimations().forEach((a) => a.cancel());
+          show(false);
+          el.animate([{ transform: 'scale(2.4, .3)' }, { transform: 'scale(.85, 1.2)', offset: 0.6 }, { transform: 'none' }], { duration: 200, easing: 'ease-out' });
+        }
+        gathered();
+        await travel(tok, HOME, { hops: 1, dur: 460, h: 26 });
+      }, NAV, { sticky: true });
+      return () => { closed = true; close(); return gatheredP; };
     },
 
     /** Un gesto a riposo, se non sta facendo altro: a volte uno piccolo, a volte una scena. */
@@ -854,9 +1016,8 @@ export function createPallino({ home, number, reducedMotion }) {
 
     /**
      * Gesti a riposo dopo un po' che non si tocca nulla; canIdle() dice se è il momento.
-     * pace() viene da Impostazioni: 'all' (spesso), 'few' (di rado) o 'off'.
      */
-    startIdle(canIdle, pace = () => 'all') {
+    startIdle(canIdle) {
       let lastInput = Date.now();
       let lastIdle = 0;
       const touch = () => { lastInput = Date.now(); };
@@ -864,11 +1025,7 @@ export function createPallino({ home, number, reducedMotion }) {
       document.addEventListener('keydown', touch, true);
       setInterval(() => {
         const now = Date.now();
-        const p = pace();
-        if (p === 'off') return;
-        const after = p === 'few' ? 40000 : IDLE_AFTER;
-        const every = p === 'few' ? 90000 : IDLE_EVERY;
-        if (now - lastInput < after || now - lastIdle < every) return;
+        if (now - lastInput < IDLE_AFTER || now - lastIdle < IDLE_EVERY) return;
         if (document.hidden || !canIdle()) return;
         if (document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
         lastIdle = now;
@@ -878,10 +1035,10 @@ export function createPallino({ home, number, reducedMotion }) {
 
     reactions: Object.keys(reactions),
     /** Solo per la pagina di prova: fa partire una reazione. */
-    react(kind, text) { return run((tok) => reactions[kind](tok, text), 1); },
+    react(kind, text) { return run(async (tok) => { await comeBack(tok); await reactions[kind](tok, text); }, 1); },
   };
 
-  document.addEventListener('visibilitychange', () => { if (document.hidden) settle(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !(act && act.sticky)) settle({ snap: true }); });
   sync();
   return api;
 }

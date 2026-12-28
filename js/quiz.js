@@ -13,7 +13,7 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-export function createQuiz({ catalog, state, els, viewer, pallino }) {
+export function createQuiz({ catalog, state, els, viewer, pallino, intro }) {
   let current = null;   // { work, artist, options, chosen, ok, written }
   let upcoming = null;  // opera già scelta (e precaricata) per la domanda successiva
   let frameEl = null;
@@ -79,14 +79,22 @@ export function createQuiz({ catalog, state, els, viewer, pallino }) {
       }));
     }
 
+    const el = frameEl;
+    // Il primo dipinto dopo l'avvio nasce dal logo della schermata iniziale (js/intro.js).
+    if (!intro.isOver()) {
+      await intro.hold();
+      el.classList.remove('no-anim');
+      await intro.handoff(el);
+      if (el.classList.contains('shown')) return;
+    }
+
     if (old) {
       old.classList.remove('shown');
       setTimeout(() => old.remove(), 550);
     }
-    const el = frameEl;
     await nextFrame();
-    // Al cambio di domanda è Giallo a scoprire il quadro nuovo, se non sta facendo altro.
-    if (old && el === frameEl) pallino.unveil(el);
+    // È sempre Giallo a presentare il quadro nuovo.
+    if (el === frameEl) pallino.unveil(el);
     el.classList.add('shown');
     el.classList.remove('no-anim');
   }
@@ -172,10 +180,14 @@ export function createQuiz({ catalog, state, els, viewer, pallino }) {
 
   let recordCelebrated = false;   // il «RECORD!» si dice una volta per serie
   let hadError = false;
+  let wasZero = false;            // lo streak era già a zero prima di questa risposta
+  let sorryTurn = 0;
+  const SORRY = ['OH NO', 'PECCATO', 'CORAGGIO'];
 
   /** Registra la risposta e sceglie subito la prossima opera, così l'immagine si scarica mentre si legge la scheda. */
   function commit(ok, chosenId) {
     const prevRecord = state.record;
+    wasZero = state.streak === 0;
     current.ok = ok;
     current.chosen = chosenId ? catalog.artistById[chosenId] : null;
     recordAnswer(state, current.work, chosenId, ok);
@@ -209,7 +221,8 @@ export function createQuiz({ catalog, state, els, viewer, pallino }) {
     if (!ok) { hadError = true; recordCelebrated = false; }
     return pallino.answer(box, ok, {
       quasi,
-      after: ok ? reactionFor(n, prevRecord) : null,
+      // Se il numero era già a zero non c'è scenetta: a Giallo dispiace lo stesso.
+      after: ok ? reactionFor(n, prevRecord) : (wasZero ? { kind: 'sorry', text: SORRY[sorryTurn++ % SORRY.length] } : null),
       onLeave,
       onMarked,
       onHome: (animate) => els.streak.set(ok ? n : 0, { animate }),
@@ -388,7 +401,6 @@ export function createQuiz({ catalog, state, els, viewer, pallino }) {
       els.input.value = '';
       els.input.focus({ preventScroll: true });
     }
-    pallino.release();
     els.answers.classList.add('leaving');
     els.card.classList.add('leaving');
     els.footer.classList.add('leaving');

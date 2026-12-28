@@ -4,12 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#060E1F">
-  <meta name="color-scheme" content="dark">
+  <script>
+    // Aspetto (js/theme.js), deciso prima che la pagina si disegni
+    (function () {
+      var t = "auto";
+      try { t = JSON.parse(localStorage.getItem("quizArte.v1")).settings.theme || t; } catch (e) { /* primo avvio */ }
+      if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      document.documentElement.dataset.theme = t;
+      if (t === "light") document.querySelector("meta[name=theme-color]").content = "#F1EDE3";
+    })();
+  </script>
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Quiz Arte">
-  <title>Quiz Arte</title>
+  <meta name="apple-mobile-web-app-title" content="GialloArt">
+  <title>GialloArt</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -22,6 +31,11 @@
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
+  <div class="intro" id="intro">
+    <div class="intro-wall"></div>
+    <div class="intro-frame"><div class="frame-line"></div><div class="intro-window"></div><span class="intro-dot"></span></div>
+    <p class="intro-name">GialloArt</p>
+  </div>
   <div class="app">
     <header class="topbar">
       <button class="mode-label" id="modeLabel" type="button">Tutti gli stili</button>

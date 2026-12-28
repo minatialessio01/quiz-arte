@@ -1,4 +1,4 @@
-// Service worker di Quiz Arte.
+// Service worker di GialloArt.
 //
 // - L'app (html, css, js, font, icone, catalogo) è salvata tutta insieme in una cache con la versione
 //   nel nome: una nuova pubblicazione installa la versione nuova per intero, senza mescolare file vecchi e nuovi.
@@ -9,7 +9,7 @@
 // (aggiorna VERSION e l'elenco SHELL qui sotto).
 
 // @@VERSION
-const VERSION = '20261222-005913';
+const VERSION = '20261228-145454';
 const SHELL_CACHE = `quiz-arte-shell-${VERSION}`;
 const IMG_CACHE = 'quiz-arte-img-v1';
 
@@ -26,6 +26,7 @@ const SHELL = [
   'js/dotnum.js',
   'js/feedback.js',
   'js/frame.js',
+  'js/intro.js',
   'js/match.js',
   'js/pallino.js',
   'js/quiz.js',
@@ -34,6 +35,7 @@ const SHELL = [
   'js/stats.js',
   'js/store.js',
   'js/tabbar.js',
+  'js/theme.js',
   'js/viewer.js',
   'fonts/Cinzel-normal-400.woff2',
   'fonts/DMMono-normal-400.woff2',

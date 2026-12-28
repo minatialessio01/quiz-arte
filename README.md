@@ -1,4 +1,4 @@
-# Quiz Arte
+# GialloArt
 
 PWA personale per imparare ad associare i dipinti ai loro autori. Stile grafico: `DESIGN.md`.
 HTML, CSS e JavaScript puri (moduli ES), senza framework e senza build.
@@ -48,7 +48,7 @@ Le icone si rigenerano con `tools\make-icons.ps1`.
 ## Pubblicare su GitHub Pages
 
 ```powershell
-git init; git add .; git commit -m "Quiz Arte"
+git init; git add .; git commit -m "GialloArt"
 gh repo create quiz-arte --public --source . --push
 gh api repos/<utente>/quiz-arte/pages -X POST -f "source[branch]=main" -f "source[path]=/"
 ```

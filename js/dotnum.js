@@ -1,11 +1,11 @@
-// Numero a pallini dello streak (griglia 5×7, nello stile di Doto) e le scenette del pallino ambra.
+// Numero a pallini dello streak (griglia 5×7, nello stile di Doto) e le scenette di Giallo.
 //
-// Risposta giusta («Lamelle»): ogni riga della cifra fa mezzo giro attorno all'asse verticale;
-// i pallini si stringono al centro e si riaprono nella forma nuova, una riga dopo l'altra.
+// Risposta giusta: è Giallo a far salire il numero. Tre modi a rotazione (SUCCESSES): una spintarella
+// che fa girare le righe della cifra («Lamelle»), un salto sopra, una passata da parte a parte.
 //
-// Errore: il pallino ambra diventa un personaggio (solo movimenti e qualche parola, niente
-// faccia). Prende la rincorsa, schiaccia il numero a fisarmonica contro il bordo destro e lo zero
-// ne esce a molla. Tre scenette si alternano a ogni errore, ripartendo da dove si era rimasti.
+// Errore: Giallo è un maestro a cui dispiace, non prende in giro (solo movimenti e qualche parola,
+// niente faccia). Tre scenette a rotazione (SCENES): cancella il numero, ci si appoggia sconsolato,
+// lo guarda cadere. L'ordine riparte da dove si era rimasti, anche dopo aver chiuso l'app.
 
 const GLYPHS = {
   0: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
@@ -24,6 +24,7 @@ const ROWS = 7;
 const PITCH = 3;          // distanza tra i centri dei pallini (px)
 const SIZE = 2.4;         // diametro di un pallino (px)
 const SCENE_KEY = 'quizArte.scena';
+const SUCCESS_KEY = 'quizArte.scenaOk';
 
 const on = (d, c, r) => d !== null && GLYPHS[d][r][c] === '#';
 const cellsOf = (d) => {
@@ -34,16 +35,17 @@ const cellsOf = (d) => {
 };
 const digitsOf = (n) => String(Math.max(0, Math.floor(n))).split('').reverse().map(Number);   // dalle unità in su
 
-/** La prossima scenetta di errore; l'ordine continua anche dopo aver chiuso l'app. */
-function nextScene() {
+/** La prossima scenetta della lista; l'ordine continua anche dopo aver chiuso l'app. */
+function nextOf(list, key) {
   let i = 0;
-  try { i = parseInt(localStorage.getItem(SCENE_KEY), 10) || 0; } catch (e) { /* niente localStorage */ }
-  const scene = SCENES[i % SCENES.length];
-  try { localStorage.setItem(SCENE_KEY, String((i + 1) % SCENES.length)); } catch (e) { /* pazienza */ }
+  try { i = parseInt(localStorage.getItem(key), 10) || 0; } catch (e) { /* niente localStorage */ }
+  const scene = list[i % list.length];
+  try { localStorage.setItem(key, String((i + 1) % list.length)); } catch (e) { /* pazienza */ }
   return scene;
 }
 
-export function createDotNumber(container, { reducedMotion, character = null } = {}) {
+/** say(testo, { at, delay, dur, tilt }) e onLayout() li dà Giallo (js/pallino.js). */
+export function createDotNumber(container, { reducedMotion, character = null, say = null, onLayout = null } = {}) {
   const dotEl = character || container.parentElement?.querySelector('.streak-dot');
   const DW = (COLS - 1) * PITCH + SIZE;
   const GAP = PITCH;
@@ -54,6 +56,7 @@ export function createDotNumber(container, { reducedMotion, character = null } =
   let slots = [];       // una per cifra, dalle unità: { el, digit, dots: Map "c:r" -> <i> }
   let value = null;
   let pending = [];     // timer della scenetta in corso
+  let walk = null;      // il movimento di Giallo nella scenetta in corso
 
   ctx.add = (slot, c, r) => {
     const e = document.createElement('i');
@@ -79,8 +82,8 @@ export function createDotNumber(container, { reducedMotion, character = null } =
     const todo = pending;
     pending = [];
     todo.forEach((p) => { clearTimeout(p.id); p.fn(); });
-    [container, dotEl].forEach((e) => e && e.getAnimations({ subtree: true }).forEach((a) => a.finish()));
-    container.querySelectorAll('.say').forEach((w) => w.remove());
+    container.getAnimations({ subtree: true }).forEach((a) => a.finish());
+    if (walk) { walk.cancel(); walk = null; }
   }
 
   function render(ds) {
@@ -94,10 +97,13 @@ export function createDotNumber(container, { reducedMotion, character = null } =
     });
   }
 
-  function runError(ds) {
+  const slotLeft = (i, W) => W - i * (DW + GAP) - DW;
+
+  /** Il palcoscenico: misure e attrezzi per una scenetta attorno al numero (null se non si vede). */
+  function makeStage() {
     const nr = container.getBoundingClientRect();
-    const dr = dotEl.getBoundingClientRect();
-    if (!nr.width || !dr.width) { render(ds); return 0; }   // non visibile: niente scenetta
+    const dr = dotEl ? dotEl.getBoundingClientRect() : { width: 0 };
+    if (!nr.width || !dr.width) return null;
     const W = nr.width;
     const s = {
       el: container, P: PITCH, size: SIZE, H, W, mid: H / 2,
@@ -107,28 +113,6 @@ export function createDotNumber(container, { reducedMotion, character = null } =
       A: 1.4,             // quanto si gonfia quando entra in scena
       old: [], zero: [],
     };
-    s.asz = s.sz * s.A;
-    const slotLeft = (i) => W - i * (DW + GAP) - DW;
-    slots.forEach((sl, i) => {
-      sl.dots.forEach((e, k) => {
-        const [c, r] = k.split(':').map(Number);
-        s.old.push({ e, x: slotLeft(i) + c * PITCH + SIZE / 2, y: r * PITCH + SIZE / 2 });
-      });
-      sl.dots = new Map();
-    });
-    const extra = [];
-    slots.forEach((sl, i) => {
-      if (i < ds.length) {
-        sl.digit = ds[i];
-        cellsOf(ds[i]).forEach(({ c, r }) => {
-          const e = ctx.add(sl, c, r);
-          sl.dots.set(`${c}:${r}`, e);
-          s.zero.push({ e, x: slotLeft(i) + c * PITCH + SIZE / 2, y: r * PITCH + SIZE / 2 });
-        });
-      } else { extra.push(sl); slots[i] = null; }
-    });
-    slots = slots.filter(Boolean);
-
     // Il corpo: posizione (px dentro il numero), rotazione e schiacciamento.
     // Senza faccia la rotazione si vede solo quando il pallino è allungato (sx ≠ sy).
     s.body = (steps, D) => {
@@ -142,7 +126,7 @@ export function createDotNumber(container, { reducedMotion, character = null } =
         return f;
       });
       if (frames[frames.length - 1].offset < 1) frames.push({ offset: 1, transform: 'translate(0px, 0px) rotate(0deg) scale(1, 1)' });
-      dotEl.animate(frames, { duration: D });
+      walk = dotEl.animate(frames, { duration: D });
     };
     s.anim = (e, frames, delay, dur, { easing = 'linear', kill = false } = {}) => {
       const a = e.animate(frames, { duration: dur, delay, easing, fill: kill ? 'both' : 'backwards' });
@@ -156,28 +140,61 @@ export function createDotNumber(container, { reducedMotion, character = null } =
         { transform: `translate(${amp * 0.5}px, 0)` }, { transform: `translate(${-amp * 0.25}px, 0)` }, { transform: 'translate(0,0)' },
       ], { duration: 260, delay: t });
     };
-    // Una parola che esce dal pallino, sale e svanisce.
-    s.say = (x, y, t, text, tilt = 0, dur = 640) => {
-      const w = document.createElement('span');
-      w.className = 'say';
-      w.textContent = text;
-      w.style.left = `${x}px`;
-      w.style.top = `${y}px`;
-      container.appendChild(w);
-      s.anim(w, [
-        { transform: `translate(-50%, 0) rotate(${tilt}deg) scale(.4)`, opacity: 0 },
-        { offset: 0.2, transform: `translate(-50%, ${-s.asz * 0.25}px) rotate(${tilt}deg) scale(1.15)`, opacity: 1 },
-        { offset: 0.7, transform: `translate(-50%, ${-s.asz * 0.5}px) rotate(${tilt}deg) scale(1)`, opacity: 1 },
-        { transform: `translate(-50%, ${-s.asz * 0.75}px) rotate(${tilt}deg) scale(.9)`, opacity: 0 },
-      ], t, dur, { easing: 'ease-out', kill: true });
-    };
+    // Una parola detta dal punto (x, y) del numero: la mette Giallo, sempre dentro lo schermo.
+    s.say = (x, y, delay, text, dur = 1100) => { if (say) say(text, { at: { x: nr.left + x, y: nr.top + y }, delay, dur }); };
+    return s;
+  }
 
-    const D = nextScene()(s);
+  function runError(ds) {
+    const s = makeStage();
+    if (!s) { render(ds); return 0; }   // non visibile: niente scenetta
+    slots.forEach((sl, i) => {
+      sl.dots.forEach((e, k) => {
+        const [c, r] = k.split(':').map(Number);
+        s.old.push({ e, x: slotLeft(i, s.W) + c * PITCH + SIZE / 2, y: r * PITCH + SIZE / 2 });
+      });
+      sl.dots = new Map();
+    });
+    const extra = [];
+    slots.forEach((sl, i) => {
+      if (i < ds.length) {
+        sl.digit = ds[i];
+        cellsOf(ds[i]).forEach(({ c, r }) => {
+          const e = ctx.add(sl, c, r);
+          sl.dots.set(`${c}:${r}`, e);
+          s.zero.push({ e, x: slotLeft(i, s.W) + c * PITCH + SIZE / 2, y: r * PITCH + SIZE / 2 });
+        });
+      } else { extra.push(sl); slots[i] = null; }
+    });
+    slots = slots.filter(Boolean);
+    const D = nextOf(SCENES, SCENE_KEY)(s);
     later(D, () => {
       extra.forEach((sl) => sl.el.remove());
-      container.style.width = widthFor(ds.length);
+      container.style.width = widthFor(ds.length);   // Giallo segue la larghezza che cambia piano (CSS)
     });
     return D;
+  }
+
+  function runSuccess(ds) {
+    const w0 = container.getBoundingClientRect().width;
+    // Se si aggiunge una cifra casa si sposta: qui subito, e Giallo parte da dov'era (shift).
+    container.style.transition = 'none';
+    container.style.width = widthFor(ds.length);
+    void container.offsetWidth;
+    if (onLayout) onLayout();
+    const s = makeStage();
+    container.style.transition = '';
+    if (!s) { render(ds); return 0; }
+    s.shift = s.W - w0;
+    s.ctx = ctx;
+    s.changes = [];
+    ds.forEach((d, i) => {
+      if (!slots[i]) slots[i] = makeSlot(i);
+      if (slots[i].digit === d) return;
+      s.changes.push({ slot: slots[i], to: d, left: slotLeft(i, s.W), order: s.changes.length });
+      slots[i].digit = d;
+    });
+    return nextOf(SUCCESSES, SUCCESS_KEY)(s);
   }
 
   /** Cambia il numero; la promessa si risolve quando l'animazione è finita. */
@@ -195,17 +212,8 @@ export function createDotNumber(container, { reducedMotion, character = null } =
       const D = runError(ds);
       return new Promise((resolve) => later(D, resolve));
     }
-    container.style.width = widthFor(ds.length);
-    let last = 0;
-    ds.forEach((d, i) => {
-      if (!slots[i]) slots[i] = makeSlot(i);
-      const s = slots[i];
-      if (s.digit === d) return;
-      rollSlats(ctx, s, d, i * 110);   // il riporto sulle decine parte un attimo dopo
-      last = Math.max(last, i * 110 + 600 + (ROWS - 1) * 42);
-      s.digit = d;
-    });
-    return new Promise((resolve) => later(last, resolve));
+    const D = runSuccess(ds);
+    return new Promise((resolve) => later(D, resolve));
   }
 
   return { set, finish: settle };
@@ -256,211 +264,263 @@ function rollSlats(ctx, slot, to, base) {
   slot.dots = next;
 }
 
+/* ------------------------------------------------------------------ risposta giusta: Giallo fa salire il numero */
+
+const lastOrder = (s) => s.changes.length - 1;
+
+/** Tappe comuni: parte da dov'era (il numero può essersi allargato) e si carica. */
+const ready = (s, t = 110) => [
+  { t: 0, x: s.hx + s.shift },
+  { t, sx: 1.25, sy: 0.76, easing: 'ease-out' },
+];
+
+/** Scambia i pallini di una cifra: dà vecchi e nuovi con la loro posizione nel numero. */
+function swapDots(s, { slot, to, left }) {
+  const at = (c, r) => ({ c, r, x: left + c * s.P + s.size / 2, y: r * s.P + s.size / 2 });
+  const old = [...slot.dots].map(([k, e]) => ({ e, ...at(...k.split(':').map(Number)) }));
+  slot.dots = new Map();
+  const fresh = cellsOf(to).map(({ c, r }) => {
+    const e = s.ctx.add(slot, c, r);
+    slot.dots.set(`${c}:${r}`, e);
+    return { e, ...at(c, r) };
+  });
+  return { old, fresh };
+}
+
+/** Spintarella: un colpetto di fianco e le righe della cifra girano su sé stesse (Lamelle). */
+function winNudge(s) {
+  const { hx, hy, sz } = s;
+  const hit = 280;
+  const touch = -sz * 0.36;
+  s.body([
+    { t: 0, x: hx + s.shift },
+    { t: 150, x: hx - sz * 0.45, sx: 0.82, sy: 1.18, easing: 'cubic-bezier(.6,0,.9,.5)' },
+    { t: hit, x: touch, sx: 0.62, sy: 1.35, easing: 'ease-out' },
+    { t: 430, x: hx - sz * 0.15, y: hy - sz * 0.75, rot: -180, sx: 0.88, sy: 1.14, easing: 'ease-in' },
+    { t: 580, x: hx, rot: -360, sx: 1.2, sy: 0.82, easing: 'ease-out' },
+    { t: 680, x: hx, rot: -360, sx: 0.95, sy: 1.05 },
+    { t: 760, rot: -360 },
+  ], 760);
+  s.shake(hit, s.P * 0.35);
+  s.changes.forEach((c) => { rollSlats(s.ctx, c.slot, c.to, hit + c.order * 110); });
+  return hit + lastOrder(s) * 110 + 600 + (ROWS - 1) * 42;
+}
+
+/** Salto sul numero: lo schiaccia col suo peso e la cifra nuova, scattando su, lo rilancia a casa. */
+function winJump(s) {
+  const { hx, hy, sz, H } = s;
+  const land = 400, press = 510, spring = 600;
+  const cx = s.W - ((COLS - 1) * s.P + s.size) / 2;      // sopra le unità
+  const top = -sz * 0.42;
+  s.body([
+    ...ready(s),
+    { t: 260, x: (hx + cx) / 2, y: top - sz * 0.5, rot: 20, sx: 0.86, sy: 1.16, easing: 'ease-in' },
+    { t: land, x: cx, y: top, sx: 1.15, sy: 0.85, easing: 'ease-out' },
+    { t: press, x: cx, y: H * 0.62, sx: 1.4, sy: 0.66 },
+    { t: spring, x: cx, y: H * 0.62, sx: 1.4, sy: 0.66, easing: 'cubic-bezier(.2,.7,.4,1)' },
+    { t: 780, x: cx - (cx - hx) * 0.45, y: top - sz * 0.45, rot: -180, sx: 0.84, sy: 1.18, easing: 'ease-in' },
+    { t: 960, x: hx, y: hy, rot: -360, sx: 1.25, sy: 0.78, easing: 'ease-out' },
+    { t: 1060, rot: -360, sx: 0.95, sy: 1.05 },
+    { t: 1140, rot: -360 },
+  ], 1140);
+  s.changes.forEach((c) => {
+    const { old, fresh } = swapDots(s, c);
+    old.forEach((d) => s.anim(d.e, s.at([
+      { t: 0, transform: 'none', opacity: 1 },
+      { t: land, transform: 'none', opacity: 1, easing: 'ease-in' },
+      { t: press, transform: `translateY(${(H - d.y) * 0.82}px) scale(1.15, .6)`, opacity: 1 },
+      { t: spring, transform: `translateY(${(H - d.y) * 0.82}px) scale(1.15, .6)`, opacity: 0.9 },
+      { t: spring + 40, transform: `translateY(${(H - d.y) * 0.82}px) scale(1.15, .6)`, opacity: 0 },
+    ], spring + 40), 0, spring + 40, { kill: true }));
+    fresh.forEach((d) => s.anim(d.e, [
+      { transform: `translateY(${(H - d.y) * 0.82}px) scale(1.15, .6)`, opacity: 0 },
+      { offset: 0.08, opacity: 1 },
+      { offset: 0.5, transform: `translateY(${-(H - d.y) * 0.16}px) scale(.96, 1.06)`, opacity: 1 },
+      { offset: 0.78, transform: `translateY(${(H - d.y) * 0.05}px) scale(1)`, opacity: 1 },
+      { transform: 'none', opacity: 1 },
+    ], spring, 520, { easing: 'ease-out' }));
+  });
+  return 1140;
+}
+
+/** Passata: attraversa la cifra e, dietro di lui, i pallini si riordinano nel numero nuovo. */
+function winSweep(s) {
+  const { hx, hy, sz, mid } = s;
+  const t0 = 130, t1 = 470;
+  const end = s.W - sz * 0.3;
+  const when = (x) => t0 + ((t1 - t0) * (x - hx)) / (end - hx);
+  s.body([
+    ...ready(s, t0),
+    { t: t0 + 60, x: hx + (end - hx) * (60 / (t1 - t0)), y: mid, sx: 1.4, sy: 0.74 },
+    { t: t1, x: end, y: mid, sx: 1.4, sy: 0.74, easing: 'ease-out' },
+    { t: t1 + 90, x: end, y: mid, sx: 0.8, sy: 1.2, easing: 'ease-out' },
+    { t: 760, x: (hx + end) / 2, y: -sz * 0.8, rot: -180, sx: 0.88, sy: 1.14, easing: 'ease-in' },
+    { t: 950, x: hx, y: hy, rot: -360, sx: 1.25, sy: 0.78, easing: 'ease-out' },
+    { t: 1050, rot: -360, sx: 0.95, sy: 1.05 },
+    { t: 1130, rot: -360 },
+  ], 1130);
+  s.changes.forEach((c) => {
+    const { old, fresh } = swapDots(s, c);
+    old.forEach((d) => {
+      const t = when(d.x);
+      s.anim(d.e, s.at([
+        { t: 0, transform: 'none', opacity: 1 }, { t, transform: 'none', opacity: 1, easing: 'ease-out' },
+        { t: t + 130, transform: `translate(${s.P * 1.6}px, ${(d.y - mid) * 0.35}px) scale(.3)`, opacity: 0 },
+      ], t + 130), 0, t + 130, { kill: true });
+    });
+    fresh.forEach((d) => s.anim(d.e, [
+      { transform: `translate(${s.P * 1.4}px, 0) scale(.2)`, opacity: 0 },
+      { offset: 0.55, transform: 'translate(-.6px, 0) scale(1.35)', opacity: 1 },
+      { transform: 'none', opacity: 1 },
+    ], when(d.x) + 90, 300, { easing: 'ease-out' }));
+  });
+  return 1130;
+}
+
+const SUCCESSES = [winNudge, winJump, winSweep];
+
 /* ------------------------------------------------------------------ errore: parti comuni */
+// Il tono: un maestro a cui dispiace. Movimenti lenti e pesanti, niente rincorse né risatine.
 
-const K = 0.12;                                        // quanto resta largo il numero schiacciato
-const squeezeX = (s, x, k) => s.W - (s.W - x) * k;
-const frontA = (s, k) => squeezeX(s, 0, k) - s.asz * 0.42;   // dove sta il pallino che spinge
-
-function squeezed(s, d, k) {
-  const dx = squeezeX(s, d.x, k) - d.x;
-  const dy = (d.y - s.mid) * 0.16 * (1 - k);
-  return `translate(${dx}px, ${dy}px) scale(${0.45 + 0.55 * k}, ${1 + 0.15 * (1 - k)})`;
-}
-
-/** Il numero si schiaccia a fisarmonica contro il bordo destro e lo zero ne esce a molla. */
-function crushNumber(s, tHit, tCrush, tRelease) {
-  s.old.forEach((d) => {
-    s.anim(d.e, s.at([
-      { t: 0, transform: 'translate(0,0) scale(1)', opacity: 1 },
-      { t: tHit - 20 + (d.x / s.W) * 40, transform: 'translate(0,0) scale(1)', opacity: 1 },
-      { t: tCrush, transform: squeezed(s, d, K), opacity: 1 },
-      { t: tRelease, transform: squeezed(s, d, K), opacity: 1 },
-      { t: tRelease + 100, transform: squeezed(s, d, 0.05), opacity: 0 },
-    ], tRelease + 100), 0, tRelease + 100, { kill: true });
-  });
-  s.shake(tCrush - 40, s.P * 0.5);
-  s.zero.forEach((z) => {
-    const dx = squeezeX(s, z.x, K) - z.x;
-    s.anim(z.e, [
-      { transform: `translate(${dx}px, 0) scale(.4, 1)`, opacity: 0 },
-      { offset: 0.1, opacity: 1 },
-      { offset: 0.55, transform: `translate(${-dx * 0.14}px, 0) scale(1.1, .94)`, opacity: 1 },
-      { offset: 0.8, transform: `translate(${dx * 0.04}px, 0) scale(.98, 1.02)`, opacity: 1 },
-      { transform: 'translate(0, 0) scale(1)', opacity: 1 },
-    ], tRelease, 560, { easing: 'ease-out' });
-  });
-}
-
-/** Lo scatto dalla posizione di carica e lo schianto contro il numero. */
-function dashAndCrush(s, b, tHit, tCrush, tRelease, rot = 0) {
-  const { A, mid } = s;
-  b.push(
-    { t: tHit, x: frontA(s, 1), y: mid, rot, sx: A * 1.8, sy: A * 0.6, easing: 'cubic-bezier(.2,.8,.3,1)' },
-    { t: tCrush, x: frontA(s, K), y: mid, rot, sx: A * 0.6, sy: A * 1.4 },
-    { t: tRelease - 50, x: frontA(s, K), y: mid, rot, sx: A * 0.6, sy: A * 1.4 },
-    { t: tRelease, x: frontA(s, K), y: mid, rot, sx: A * 0.65, sy: A * 1.35, easing: 'ease-out' },
-  );
-  crushNumber(s, tHit, tCrush, tRelease);
-}
-
-/** Un saltello da x0 a x1 che atterra al tempo t, alto h. */
-function hop(b, s, x0, x1, t, dur, h, { tilt = 0, rot = 0, y = s.hy, land = 1 } = {}) {
-  const { A } = s;
-  b.push(
-    { t: t - dur / 2, x: (x0 + x1) / 2, y: y - h, rot: rot + tilt, sx: A * 0.88, sy: A * 1.14, easing: 'ease-in' },
-    { t, x: x1, y, rot, sx: land * 1.18, sy: land * 0.84, easing: 'ease-out' },
-  );
-}
-
-/* ------------------------------------------------------------------ A. Muto: il gatto */
-// Si avvicina in punta di piedi e sbircia il numero. Due grandi balzi all'indietro, si acquatta
-// e scodinzola come un gatto prima del balzo, poi lo schianto. Dopo si raddrizza fiero, gonfia
-// il petto due volte, fa un inchino e torna a casa a passi lenti e soddisfatti.
-function sceneCat(s) {
-  const { hx, hy, sz, asz, A, mid } = s;
-  const tHit = 1490, tCrush = 1610, tRel = 1720;
-  const peek = hx + asz * 0.7;
-  const xr = hx - asz * 1.9;
-  const b = [
+/** Un sussulto, poi scuote piano la testa: «no…». Finisce al tempo 860. */
+function dismay(s, word) {
+  const { hx, hy, sz, A } = s;
+  s.say(hx, hy, 180, word, 1300);
+  return [
     { t: 0 },
-    { t: 110, sx: A * 1.2, sy: A * 0.85, easing: 'ease-out' },
-    { t: 190, sx: A * 0.92, sy: A * 1.08 },
-    { t: 250, sx: A, easing: 'ease-out' },
-    { t: 320, x: hx + asz * 0.22, y: hy - asz * 0.12, sx: A * 0.94, sy: A * 1.06, easing: 'ease-in' },
-    { t: 390, x: hx + asz * 0.4, y: hy, sx: A * 1.04, sy: A * 0.96, easing: 'ease-out' },
-    { t: 460, x: hx + asz * 0.58, y: hy - asz * 0.12, sx: A * 0.94, sy: A * 1.06, easing: 'ease-in' },
-    { t: 530, x: hx + asz * 0.66, y: hy, sx: A, easing: 'ease-in-out' },
-    { t: 620, x: peek, y: hy, rot: 28, sx: A * 0.84, sy: A * 1.2 },                                       // sbircia
-    { t: 760, x: peek, y: hy, rot: 28, sx: A * 0.84, sy: A * 1.2, easing: 'ease-out' },
+    { t: 100, y: hy - sz * 0.35, sx: 0.88, sy: 1.18, easing: 'ease-in' },
+    { t: 210, y: hy, sx: 1.22, sy: 0.8, easing: 'ease-out' },
+    { t: 320, sx: 1.05, sy: 0.96, easing: 'ease-in-out' },
+    { t: 450, x: hx - sz * 0.2, rot: -14, sx: 0.92, sy: 1.1, easing: 'ease-in-out' },      // scuote la testa
+    { t: 590, x: hx + sz * 0.2, rot: 14, sx: 0.92, sy: 1.1, easing: 'ease-in-out' },
+    { t: 730, x: hx - sz * 0.12, rot: -9, sx: 0.94, sy: 1.08, easing: 'ease-in-out' },
+    { t: 860, x: hx, rot: 0, sx: A * 0.74, sy: A * 0.7, easing: 'ease-in-out' },
   ];
-  hop(b, s, peek, hx - asz * 0.7, 960, 200, asz * 0.95, { tilt: -15, land: A });
-  hop(b, s, hx - asz * 0.7, xr, 1170, 200, asz * 0.75, { tilt: -12, land: A });
-  b.push(
-    { t: 1230, x: xr, y: hy + asz * 0.12, sx: A * 1.3, sy: A * 0.7 },                                    // si acquatta
-    { t: 1270, x: xr + sz * 0.18, y: hy + asz * 0.12, rot: 10, sx: A * 1.3, sy: A * 0.7 },                // scodinzola
-    { t: 1310, x: xr - sz * 0.18, y: hy + asz * 0.12, rot: -10, sx: A * 1.3, sy: A * 0.7 },
-    { t: 1350, x: xr + sz * 0.18, y: hy + asz * 0.12, rot: 10, sx: A * 1.3, sy: A * 0.7 },
-    { t: 1390, x: xr - sz * 0.1, y: hy + asz * 0.1, rot: 0, sx: A * 1.34, sy: A * 0.68, easing: 'cubic-bezier(.7,0,1,.6)' },
-  );
-  dashAndCrush(s, b, tHit, tCrush, tRel);
-  const back = frontA(s, K) - asz * 2.2;
-  b.push(
-    { t: 1880, x: back, y: mid, sx: A * 1.1, sy: A * 0.9, easing: 'ease-in-out' },
-    { t: 1990, x: back, y: mid - asz * 0.15, sx: A * 0.88, sy: A * 1.25, easing: 'ease-in-out' },          // fiero
-    { t: 2100, x: back, y: mid - asz * 0.1, sx: A * 1.25, sy: A * 1.25, easing: 'ease-in-out' },          // gonfia il petto
-    { t: 2200, x: back, y: mid, sx: A * 1.05, easing: 'ease-in-out' },
-    { t: 2300, x: back, y: mid - asz * 0.1, sx: A * 1.3, sy: A * 1.3, easing: 'ease-in-out' },
-    { t: 2420, x: back, y: mid, sx: A, easing: 'ease-in-out' },
-    { t: 2540, x: back + asz * 0.1, y: mid + asz * 0.08, rot: 25, sx: A * 0.82, sy: A * 1.14 },             // inchino
-    { t: 2680, x: back + asz * 0.1, y: mid + asz * 0.08, rot: 25, sx: A * 0.82, sy: A * 1.14, easing: 'ease-in-out' },
-    { t: 2760, x: back, y: mid, rot: 0, sx: A },
-  );
-  const n = 3, step = (hx - back) / n;
-  for (let i = 1; i <= n; i++) hop(b, s, back + step * (i - 1), back + step * i, 2760 + i * 190, 190, asz * 0.4, { land: i === n ? 1 : A });
-  const D = 2760 + n * 190 + 80;
-  b.push({ t: D, x: hx, y: hy, sx: 1 });
-  s.body(b, D);
-  return D;
 }
 
-/* ------------------------------------------------------------------ B. «Hi hi»: il saltellino */
-// Spunta con una giravolta e ride sotto i baffi («HI HI»), tremando. Torna indietro con tanti
-// saltellini veloci, fa una giravolta per caricarsi e schiaccia il numero. Rimbalza via con una
-// capriola all'indietro, fa due passi di balletto e torna a casa saltellando a zig zag.
-function sceneGiggle(s) {
-  const { hx, hy, sz, asz, A, mid } = s;
-  const tHit = 1440, tCrush = 1560, tRel = 1670;
-  const b = [
-    { t: 0 },
-    { t: 90, sx: A * 1.15, sy: A * 0.88, easing: 'ease-in' },
-    { t: 180, y: hy - asz * 0.3, rot: 180, sx: A * 0.8, sy: A * 1.22 },                                   // giravolta
-    { t: 270, y: hy, rot: 360, sx: A * 1.15, sy: A * 0.88, easing: 'ease-out' },
-    { t: 330, rot: 360, sx: A },
-  ];
-  for (let k = 0; k < 6; k++) {                                                                           // ride sotto i baffi
-    b.push({ t: 370 + k * 40, x: hx + (k % 2 ? -1 : 1) * sz * 0.09, rot: 360, sx: A * (k % 2 ? 0.95 : 1.06), sy: A * (k % 2 ? 1.05 : 0.94) });
-  }
-  b.push({ t: 620, x: hx, rot: 360, sx: A, easing: 'ease-out' });
-  s.say(hx, hy - asz * 1.7, 340, 'HI HI', -8, 760);
-  const st = asz * 0.45;
-  for (let i = 0; i < 5; i++) {                                                                          // saltellini veloci
-    hop(b, s, hx - i * st, hx - (i + 1) * st, 730 + i * 100, 100, asz * 0.38, { tilt: i % 2 ? 10 : -10, rot: 360, land: A });
-  }
-  const xr = hx - 5 * st;
-  b.push(
-    { t: 1230, x: xr, y: hy - asz * 0.3, rot: 540, sx: A * 0.8, sy: A * 1.22, easing: 'ease-in' },          // giravolta di carica
-    { t: 1320, x: xr, y: hy, rot: 720, sx: A * 1.3, sy: A * 0.72 },
-    { t: 1360, x: xr - sz * 0.1, y: hy, rot: 720, sx: A * 1.32, sy: A * 0.7, easing: 'cubic-bezier(.7,0,1,.6)' },
-  );
-  dashAndCrush(s, b, tHit, tCrush, tRel, 720);
-  const back = frontA(s, K) - asz * 2.6;
-  b.push(
-    { t: 1850, x: frontA(s, K) - asz * 1.5, y: mid - asz * 1.7, rot: 540, sx: A * 0.82, sy: A * 1.18, easing: 'ease-in' }, // capriola
-    { t: 2000, x: back, y: mid, rot: 360, sx: A * 1.25, sy: A * 0.8, easing: 'ease-out' },
-  );
-  hop(b, s, back, back - asz * 0.6, 2200, 200, asz * 0.5, { tilt: -18, rot: 360, y: mid, land: A });     // balletto
-  hop(b, s, back - asz * 0.6, back, 2400, 200, asz * 0.5, { tilt: 18, rot: 360, y: mid, land: A });
-  const n = 3, step = (hx - back) / n;                                                                    // zig zag verso casa
-  for (let i = 1; i <= n; i++) hop(b, s, back + step * (i - 1), back + step * i, 2400 + i * 150, 150, asz * (i % 2 ? 0.6 : 0.25), { tilt: i % 2 ? 12 : -12, rot: 360, land: i === n ? 1 : A });
-  const D = 2400 + n * 150 + 80;
-  b.push({ t: D, x: hx, y: hy, rot: 360, sx: 1 });
-  s.body(b, D);
-  return D;
-}
-
-/* ------------------------------------------------------------------ C. «Ops!»: il finto innocente */
-// Si guarda intorno per controllare che nessuno lo veda, poi indietreggia con tre passi lenti e
-// alti in punta di piedi. Schianto, ma resta stordito e barcolla. Si accorge del disastro, fa un
-// saltino («OPS!»), scappa a casa in punta di piedi e lì alza le spalle.
-function sceneOops(s) {
-  const { hx, hy, sz, asz, A, mid } = s;
-  const tHit = 1730, tCrush = 1850, tRel = 1960;
-  const b = [
-    { t: 0 },
-    { t: 110, sx: A * 1.2, sy: A * 0.85, easing: 'ease-out' },
-    { t: 190, sx: A * 0.92, sy: A * 1.08 },
-    { t: 250, sx: A, easing: 'ease-in-out' },
-    { t: 360, x: hx - sz * 0.15, rot: -22, sx: A * 0.86, sy: A * 1.16 },                                   // guarda a sinistra
-    { t: 480, x: hx - sz * 0.15, rot: -22, sx: A * 0.86, sy: A * 1.16, easing: 'ease-in-out' },
-    { t: 600, x: hx + sz * 0.15, rot: 22, sx: A * 0.86, sy: A * 1.16 },                                    // guarda a destra
-    { t: 720, x: hx + sz * 0.15, rot: 22, sx: A * 0.86, sy: A * 1.16, easing: 'ease-in-out' },
-    { t: 800, x: hx, rot: 0, sx: A, easing: 'ease-in-out' },
-  ];
-  const st = asz * 0.65;
-  for (let i = 0; i < 3; i++) {                                                                          // passi lenti in punta di piedi
-    const x0 = hx - i * st, x1 = hx - (i + 1) * st, t0 = 800 + i * 250;
+/** Passi piccoli e pesanti da un punto all'altro. */
+function plod(b, x0, x1, t0, n, each, y, h) {
+  for (let i = 1; i <= n; i++) {
+    const a = x0 + ((x1 - x0) * (i - 1)) / n;
+    const z = x0 + ((x1 - x0) * i) / n;
     b.push(
-      { t: t0 + 110, x: (x0 + x1) / 2, y: hy - asz * 0.45, sx: A * 0.84, sy: A * 1.22, easing: 'ease-in-out' },
-      { t: t0 + 210, x: x1, y: hy, sx: A * 1.04, sy: A * 0.96 },
-      { t: t0 + 250, x: x1, y: hy, sx: A, easing: 'ease-in-out' },
+      { t: t0 + (i - 0.5) * each, x: (a + z) / 2, y: y - h, sx: 0.95, sy: 1.06, easing: 'ease-in' },
+      { t: t0 + i * each, x: z, y, sx: 1.12, sy: 0.88, easing: 'ease-out' },
     );
   }
-  const xr = hx - 3 * st;
-  b.push({ t: 1620, x: xr - sz * 0.1, y: hy, sx: A * 1.3, sy: A * 0.72, easing: 'cubic-bezier(.7,0,1,.6)' });
-  dashAndCrush(s, b, tHit, tCrush, tRel);
-  const base = frontA(s, K) - asz * 0.9;
-  b.push({ t: 2080, x: base, y: mid, sx: A * 1.1, sy: A * 0.9, easing: 'ease-out' });
-  for (let k = 0; k < 6; k++) {                                                                          // stordito, barcolla
-    const a = (k * Math.PI) / 2;
-    b.push({ t: 2150 + k * 70, x: base + Math.cos(a) * asz * 0.15, y: mid - Math.abs(Math.sin(a)) * asz * 0.1, rot: k % 2 ? 14 : -14, sx: A * 0.9, sy: A * 1.1, easing: 'ease-in-out' });
-  }
-  b.push(
-    { t: 2580, x: base, y: mid, rot: 0, sx: A, easing: 'ease-in' },
-    { t: 2650, x: base, y: mid - asz * 0.4, sx: A * 0.85, sy: A * 1.22, easing: 'ease-in' },                // saltino: «OPS!»
-    { t: 2730, x: base, y: mid, sx: A * 1.08, sy: A * 0.92 },
-    { t: 2820, x: base, y: mid, sx: A, easing: 'ease-out' },
-  );
-  s.say(base, mid - asz * 1.6, 2610, 'OPS!', 0, 700);
-  const n = 5, step = (hx - base) / n;                                                                    // scappa in punta di piedi
-  for (let i = 1; i <= n; i++) hop(b, s, base + step * (i - 1), base + step * i, 2820 + i * 80, 80, asz * 0.15, { land: i === n ? 1 : A });
-  b.push(
-    { t: 3300, x: hx, y: hy - sz * 0.12, sx: 0.9, sy: 1.15, easing: 'ease-out' },                         // alza le spalle
-    { t: 3370, x: hx, y: hy, sx: 1.05, sy: 0.95 },
-    { t: 3430, x: hx, y: hy, sx: 1 },
-  );
-  s.body(b, 3430);
-  return 3430;
+  return t0 + n * each;
 }
 
-const SCENES = [sceneCat, sceneGiggle, sceneOops];
+/** Un piccolo cenno, a casa: «si riprova». */
+const nod = (s, t) => [
+  { t: t + 130, y: s.hy + 1.5, sx: 1.14, sy: 0.84, easing: 'ease-in-out' },
+  { t: t + 260, y: s.hy - 1, sx: 0.96, sy: 1.06, easing: 'ease-in-out' },
+  { t: t + 380, y: s.hy + 1, sx: 1.08, sy: 0.92, easing: 'ease-in-out' },
+  { t: t + 500 },
+];
+
+/* ------------------------------------------------------------------ A. La lavagna */
+// Scuote la testa, va al numero e lo cancella con calma, su e giù, come una lavagna. Tornando
+// indietro lascia dietro di sé lo zero.
+function sceneBlackboard(s) {
+  const { hx, hy, sz, H, W, mid } = s;
+  const b = dismay(s, 'OH NO');
+  const t0 = plod(b, hx, 0, 860, 1, 240, mid, sz * 0.3);
+  const passes = Math.max(4, Math.round(W / 5));
+  const each = Math.max(95, 130 - passes * 4);
+  const xOf = (i) => (W * i) / passes;
+  const tEnd = t0 + passes * each;
+  for (let i = 0; i <= passes; i++) {
+    b.push({ t: t0 + i * each + (i === 0 ? 1 : 0), x: xOf(i), y: i % 2 ? H - sz * 0.25 : sz * 0.25, rot: i % 2 ? 12 : -12, sx: 0.95, sy: 1.2, easing: 'ease-in-out' });
+  }
+  s.old.forEach((d) => {
+    const t = t0 + ((d.x + s.P * 0.5) / W) * (tEnd - t0);
+    s.anim(d.e, s.at([
+      { t: 0, transform: 'none', opacity: 1 }, { t, transform: 'none', opacity: 1, easing: 'ease-out' },
+      { t: t + 260, transform: `translate(${s.P * 0.5}px, ${s.P * 2}px) scale(.35)`, opacity: 0 },   // polvere di gesso
+    ], t + 260), 0, t + 260, { kill: true });
+  });
+  const back = tEnd + 120;
+  b.push({ t: back, x: W, y: mid, rot: 0, sx: 1.1, sy: 0.9, easing: 'ease-in-out' });
+  const home = back + 520;
+  b.push({ t: home, x: hx, y: hy, sx: 1.1, sy: 0.92, easing: 'ease-out' });
+  s.zero.forEach((z) => s.anim(z.e, [
+    { transform: 'scale(.2)', opacity: 0 }, { offset: 0.6, transform: 'scale(1.3)', opacity: 1 }, { transform: 'none', opacity: 1 },
+  ], back + 60 + (1 - z.x / W) * 380, 260, { easing: 'ease-out' }));
+  b.push(...nod(s, home));
+  s.body(b, home + 500);
+  return home + 500;
+}
+
+/* ------------------------------------------------------------------ B. Sconsolato */
+// Va ad appoggiarsi al numero con un sospiro; il numero cede piano sotto il suo peso. Lui se ne
+// accorge, si scosta e lo zero si rialza.
+const K = 0.14;                                          // quanto resta largo il numero ceduto
+function sceneLean(s) {
+  const { hx, hy, sz, W, mid } = s;
+  const b = dismay(s, 'PECCATO');
+  const touch = -sz * 0.42;
+  const t0 = plod(b, hx, touch, 860, 2, 190, mid, sz * 0.2);
+  const front = W * (1 - K) - sz * 0.42;
+  const give = t0 + 260, down = give + 520, free = down + 260;
+  b.push(
+    { t: t0 + 200, x: touch, y: mid, rot: 14, sx: 0.9, sy: 1.12, easing: 'ease-in-out' },   // si appoggia
+    { t: give, x: touch, y: mid + 0.5, rot: 14, sx: 0.98, sy: 1.02, easing: 'cubic-bezier(.5,0,.6,1)' },
+    { t: down, x: front, y: mid + 1.5, rot: 14, sx: 0.98, sy: 1.02, easing: 'ease-out' },
+    { t: down + 140, x: front, y: mid + 1.5, rot: 0, sx: 1.08, sy: 0.9, easing: 'ease-in-out' },
+    { t: free, x: front - sz * 0.5, y: mid - sz * 0.2, sx: 0.92, sy: 1.12, easing: 'ease-in-out' },
+  );
+  s.old.forEach((d) => {
+    const to = `translate(${W - (W - d.x) * K - d.x}px, ${(d.y - mid) * 0.1}px) scale(.5, 1.1)`;
+    s.anim(d.e, s.at([
+      { t: 0, transform: 'none', opacity: 1 }, { t: give, transform: 'none', opacity: 1, easing: 'cubic-bezier(.5,0,.6,1)' },
+      { t: down, transform: to, opacity: 1 }, { t: free, transform: to, opacity: 1 }, { t: free + 120, transform: to, opacity: 0 },
+    ], free + 120), 0, free + 120, { kill: true });
+  });
+  s.zero.forEach((z) => {
+    const dx = W - (W - z.x) * K - z.x;
+    s.anim(z.e, [
+      { transform: `translate(${dx}px, 0) scale(.5, 1.1)`, opacity: 0 }, { offset: 0.15, opacity: 1 },
+      { offset: 0.75, transform: `translate(${-dx * 0.05}px, 0) scale(1.03, 1)`, opacity: 1 }, { transform: 'none', opacity: 1 },
+    ], free, 620, { easing: 'ease-in-out' });
+  });
+  const home = plod(b, front - sz * 0.5, hx, free, 3, 200, hy, sz * 0.25);
+  b.push(...nod(s, home));
+  s.body(b, home + 500);
+  return home + 500;
+}
+
+/* ------------------------------------------------------------------ C. Il sospiro */
+// Si affloscia con un sospiro e i pallini del numero cadono uno a uno; li guarda andare, poi si
+// raddrizza, dà un colpetto di incoraggiamento e lo zero sale.
+function sceneSigh(s) {
+  const { hx, hy, sz, H, W } = s;
+  const b = dismay(s, 'OH NO');
+  b.push(
+    { t: 1080, y: hy - sz * 0.12, sx: 0.96, sy: 1.12, easing: 'ease-in-out' },     // prende fiato
+    { t: 1480, y: hy + sz * 0.2, sx: 1.3, sy: 0.66, easing: 'ease-in-out' },       // e si affloscia
+    { t: 1620, x: hx + sz * 0.1, y: hy + sz * 0.2, sx: 1.3, sy: 0.66, easing: 'ease-in-out' },
+    { t: 2100, x: hx + sz * 0.1, y: hy + sz * 0.2, rot: 8, sx: 1.26, sy: 0.7, easing: 'ease-in-out' },
+  );
+  s.old.forEach((d) => {
+    const t = 1300 + (1 - d.y / H) * 260 + Math.random() * 300;
+    s.anim(d.e, s.at([
+      { t: 0, transform: 'none', opacity: 1 }, { t, transform: 'none', opacity: 1, easing: 'cubic-bezier(.5,0,1,.7)' },
+      { t: t + 420, transform: `translate(${(Math.random() - 0.5) * 5}px, ${H * 0.9 + (H - d.y)}px)`, opacity: 0 },
+    ], t + 420), 0, t + 420, { kill: true });
+  });
+  b.push(
+    { t: 2300, x: hx, y: hy, rot: 0, sx: 0.92, sy: 1.1, easing: 'ease-in-out' },
+    { t: 2430, x: hx + sz * 0.35, sx: 1.12, sy: 0.92, easing: 'ease-out' },        // colpetto
+    { t: 2600, x: hx, sx: 1 },
+  );
+  s.zero.forEach((z) => s.anim(z.e, [
+    { transform: `translateY(${H - z.y}px) scale(.6)`, opacity: 0 }, { offset: 0.2, opacity: 0.8 },
+    { offset: 0.75, transform: 'translateY(-1px) scale(1.05)', opacity: 1 }, { transform: 'none', opacity: 1 },
+  ], 2420 + (z.x / W) * 90, 460, { easing: 'ease-out' }));
+  b.push(...nod(s, 2640));
+  s.body(b, 3140);
+  return 3140;
+}
+
+const SCENES = [sceneBlackboard, sceneLean, sceneSigh];

@@ -230,16 +230,6 @@ function switchRow(name, note, value, onToggle) {
   return row;
 }
 
-/** Nome (e nota) sopra, scelte a tutta larghezza sotto. */
-function choiceRow(name, note, seg) {
-  const row = el('div', 'set-row set-row-stack');
-  const text = el('span');
-  text.appendChild(el('span', 'set-name', name));
-  if (note) text.appendChild(el('span', 'set-note', note));
-  row.append(text, seg);
-  return row;
-}
-
 /**
  * onChange(chiave) dopo ogni modifica (già salvata in state.settings);
  * onReset() dopo che i progressi sono stati azzerati (con doppia conferma).
@@ -250,8 +240,15 @@ export function renderSettings(root, catalog, state, { onChange, onReset, versio
   const scroll = el('div', 'page-scroll');
   scroll.appendChild(el('h1', 'page-title', 'Impostazioni'));
 
+  // Aspetto
+  scroll.appendChild(el('p', 'label', 'Aspetto'));
+  scroll.appendChild(choices(
+    [['auto', 'Automatico'], ['dark', 'Scuro'], ['light', 'Chiaro']],
+    state.settings.theme || 'auto', (v) => set('theme', v), 'theme-choice',
+  ));
+
   // Testo
-  scroll.appendChild(el('p', 'label', 'Dimensione del testo'));
+  scroll.appendChild(el('p', 'label label-section', 'Dimensione del testo'));
   scroll.appendChild(choices(
     [['s', 'A', 'Piccolo'], ['m', 'A', 'Normale'], ['l', 'A', 'Grande'], ['xl', 'A', 'Molto grande']],
     state.settings.textSize, (v) => set('textSize', v), 'text-size',
@@ -264,14 +261,6 @@ export function renderSettings(root, catalog, state, { onChange, onReset, versio
   g1.appendChild(switchRow('Suoni', 'Dopo ogni risposta', state.settings.sound !== false, (on) => set('sound', on)));
   g1.appendChild(switchRow('Vibrazione', 'Quando sbagli', state.settings.vibration !== false, (on) => set('vibration', on)));
   scroll.appendChild(g1);
-
-  // Gioco
-  scroll.appendChild(el('p', 'label label-section', 'Giallo'));
-  const g2 = el('div', 'set-group');
-  g2.appendChild(choiceRow('Scenette di Giallo', 'Quando non tocchi lo schermo', choices(
-    [['all', 'Spesso'], ['few', 'Di rado'], ['off', 'Mai']], state.settings.scenes || 'all', (v) => set('scenes', v),
-  )));
-  scroll.appendChild(g2);
 
   // Altro
   scroll.appendChild(el('p', 'label label-section', 'Altro'));
@@ -289,7 +278,7 @@ export function renderSettings(root, catalog, state, { onChange, onReset, versio
   }
   const sources = Object.entries(bySource).sort((a, b) => b[1] - a[1]).map(([s, n]) => `${s} (${n})`).join(', ');
   credits.append(
-    el('p', 'prose', `Quiz Arte · ${catalog.works.length} dipinti di ${catalog.artists.length} artisti, ${catalog.movements.length} movimenti.`),
+    el('p', 'prose', `GialloArt · ${catalog.works.length} dipinti di ${catalog.artists.length} artisti, ${catalog.movements.length} movimenti.`),
     el('p', 'prose', `Immagini da: ${sources}. Le opere ancora protette non sono incluse nell’app: il telefono le scarica e le tiene solo per uso personale.`),
     el('p', 'prose', 'I progressi restano solo su questo telefono.'),
   );

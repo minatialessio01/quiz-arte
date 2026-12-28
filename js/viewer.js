@@ -1,5 +1,6 @@
 // Vista a tutto schermo del dipinto: zoom a due dita, doppio tocco, trascinamento.
 // Un tocco singolo, la X o il gesto «indietro» chiudono.
+// Giallo scende dal suo posto e si spalma attorno alla cornice, come un filo giallo (pallino.spread).
 
 import { setSource } from './frame.js';
 
@@ -11,19 +12,21 @@ const FRAME_PAD = 12;      // passe-partout della cornice (px)
 
 const ICON_CLOSE = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="square"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>';
 
-export function createViewer() {
+export function createViewer({ pallino } = {}) {
   const root = document.createElement('div');
   root.className = 'viewer';
   root.hidden = true;
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-label', 'Dipinto a tutto schermo');
-  root.innerHTML = `<div class="viewer-frame"><div class="frame-line"></div><img class="viewer-img" alt="" draggable="false"></div><button class="viewer-close" type="button" aria-label="Chiudi">${ICON_CLOSE}</button>`;
+  root.innerHTML = `<div class="viewer-frame"><div class="frame-line"></div><img class="viewer-img" alt="" draggable="false"><svg class="viewer-gold" aria-hidden="true"><path pathLength="1"/><path pathLength="1"/></svg></div><button class="viewer-close" type="button" aria-label="Chiudi">${ICON_CLOSE}</button>`;
   document.body.appendChild(root);
 
   const img = root.querySelector('.viewer-img');
   const frame = root.querySelector('.viewer-frame');
+  const gold = [...root.querySelectorAll('.viewer-gold path')];
   const closeBtn = root.querySelector('.viewer-close');
 
+  let gather = null;         // richiama Giallo dalla cornice
   let open = false;
   let pushed = false;
   let base = { x: 0, y: 0, w: 0, h: 0 };  // rettangolo della cornice intera (scala 1)
@@ -52,6 +55,10 @@ export function createViewer() {
     frame.style.top = `${base.y}px`;
     frame.style.width = `${w}px`;
     frame.style.height = `${h}px`;
+    // le due metà del filo giallo, appena fuori dalla cornice: dal centro in alto a quello in basso
+    const o = 1.5;
+    gold[0].setAttribute('d', `M${w / 2} ${-o}H${w + o}V${h + o}H${w / 2 - o}`);
+    gold[1].setAttribute('d', `M${w / 2} ${-o}H${-o}V${h + o}H${w / 2 + o}`);
   }
 
   /** Tiene l'immagine dentro lo schermo: centrata se più piccola, senza bordi vuoti se più grande. */
@@ -189,6 +196,7 @@ export function createViewer() {
   function show(src) {
     if (open) return;
     open = true;
+    root.style.pointerEvents = '';
     pointers.clear();
     gesture = null;
     s = 1; tx = 0; ty = 0;
@@ -196,7 +204,7 @@ export function createViewer() {
     frame.style.visibility = 'hidden';
     setSource(img, src);
     root.hidden = false;
-    const ready = () => { fitBase(); apply(false); frame.style.visibility = ''; };
+    const ready = () => { fitBase(); apply(false); frame.style.visibility = ''; if (open && pallino) gather = pallino.spread(frame, gold); };
     if (img.complete && img.naturalWidth) ready(); else img.addEventListener('load', ready, { once: true });
     requestAnimationFrame(() => root.classList.add('is-open'));
     // Una voce nella cronologia: il gesto «indietro» chiude la vista invece di uscire.
@@ -208,8 +216,16 @@ export function createViewer() {
     if (!open) return;
     open = false;
     clearTimeout(tapTimer);
-    root.classList.remove('is-open');
-    setTimeout(() => { if (!open) root.hidden = true; }, 250);
+    if (s > 1) reset(true);
+    // prima Giallo si raccoglie, poi la vista svanisce mentre lui torna a casa
+    const gone = gather ? Promise.race([gather(), new Promise((r) => setTimeout(r, 320))]) : Promise.resolve();
+    gather = null;
+    root.style.pointerEvents = 'none';
+    gone.then(() => {
+      if (open) return;
+      root.classList.remove('is-open');
+      setTimeout(() => { if (!open) root.hidden = true; }, 250);
+    });
     if (pushed) { pushed = false; history.back(); }
   }
 
