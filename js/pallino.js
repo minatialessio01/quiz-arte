@@ -715,6 +715,8 @@ export function createPallino({ home, number, reducedMotion }) {
 
   const api = {
     el,
+    layer,
+    where: visualPos,
     lively: () => !reduced(),
     settle,
     onSettle(fn) { settleHooks.push(fn); },
@@ -737,12 +739,50 @@ export function createPallino({ home, number, reducedMotion }) {
     /** Resta attaccato all'elemento su cui è posato mentre questo si muove, finché la promessa non si risolve. */
     follow(promise) { return run((tok) => guard(tok, promise.catch(() => {})), 2); },
 
+    /** Porta Giallo davanti anche ai riquadri modali (che stanno sopra a tutta la pagina), e poi lo rimette a posto. */
+    raise(on) {
+      if (!layer.showPopover) return;
+      if (on) { layer.popover = 'manual'; layer.showPopover(); } else layer.removeAttribute('popover');
+      sync();
+    },
+
+    /**
+     * Uno spettacolo diretto da fuori (js/party.js): script riceve i movimenti di Giallo.
+     * Gli spot sono { el, pt }. Si risolve con false se viene interrotto o con «riduci movimento».
+     */
+    perform(script) {
+      if (reduced()) return Promise.resolve(false);
+      return run((tok) => script({
+        to: ({ el: target, pt }, { stay = false, ...how }) => travel(tok, { kind: stay ? 'perch' : 'visit', el: target, pt }, how),
+        /** Segue at(u) per `dur` ms; onStep(u) aggiorna la scena insieme a lui. */
+        glide(dur, at, onStep) {
+          let u = 0;
+          mode = { kind: 'visit', el: document.documentElement, pt: () => at(u) };
+          const t0 = performance.now();
+          return guard(tok, new Promise((resolve) => {
+            const step = (now) => {
+              if (tok.cancelled) return;
+              u = Math.min(1, Math.max(0, (now - t0) / dur));
+              onStep(u);
+              sync();
+              if (u < 1) requestAnimationFrame(step); else resolve();
+            };
+            requestAnimationFrame(step);
+          }));
+        },
+        body: (steps, D) => done(tok, body(steps, D)),
+        hops: (n, h, each) => done(tok, hopInPlace(n, h, each)),
+        sleep: (ms) => sleep(tok, ms),
+      }), NAV, { force: true });
+    },
+
     /**
      * Risposta data: il pallino vola sul riquadro e diventa ✓ o ✗, poi torna a casa e lì
      * aggiorna lo streak (onHome) e, se serve, festeggia (after).
+     * onDone: ha finito tutto, reazione compresa (o è stato interrotto).
      * La promessa restituita si risolve quando atterra: vale true se il segno lo fa lui.
      */
-    answer(box, ok, { quasi = false, onHome, onLeave = null, onMarked = null, after = null }) {
+    answer(box, ok, { quasi = false, onHome, onLeave = null, onMarked = null, onDone = () => {}, after = null }) {
       let calledHome = false;
       let calledLeave = false;
       const leaving = (dur) => {
@@ -759,6 +799,7 @@ export function createPallino({ home, number, reducedMotion }) {
         goneHome(true);
         if (after && after.kind === 'word') say(after.text);
         if (after && after.kind === 'record') say('RECORD!');
+        onDone();
         return Promise.resolve(false);
       }
       let landed;
@@ -794,7 +835,7 @@ export function createPallino({ home, number, reducedMotion }) {
         await travel(tok, HOME, back);
         await guard(tok, goneHome(true));
         if (after && reactions[after.kind]) await reactions[after.kind](tok, after.text);
-      }, act && act.priority === NAV ? NAV : 3).then(finish);
+      }, act && act.priority === NAV ? NAV : 3).then(finish).then(onDone);
       return landedP;
     },
 

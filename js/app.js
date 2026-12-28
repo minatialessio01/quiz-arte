@@ -12,8 +12,10 @@ import { applyTheme, themeStatusBar } from './theme.js';
 import { isMix, mixName } from './famous.js';
 import { watchKeyboard } from './keyboard.js';
 import { syncPrizes, stageOf } from './prizes.js';
-import { pictureSvg } from './emblems.js';
 import { ask } from './dialog.js';
+import { party } from './party.js';
+import { warmFrames } from './emblems.js';
+import { demoSession } from './demo.js';
 import { guardExit } from './exit.js';
 import { reviewWorks } from './stats.js';
 import { createKnownBar, knownIn, selectionKey } from './known.js';
@@ -73,12 +75,10 @@ function createHeader(state, catalog, reducedMotion, reviewing) {
   const bar = createKnownBar($('#knownBar'), $('#knownCount'), reducedMotion);
   return (animate = false) => {
     const review = reviewing();
-    // Nel ripasso lo streak non c'è: al suo posto, accanto a Giallo, si legge «Esci»
-    $('.app').classList.toggle('reviewing', Boolean(review));
-    $('#streak').setAttribute('aria-label', review ? 'Esci dal ripasso' : 'Streak');
     if (review) {
-      $('#modeLabel').textContent = 'Ripasso';
-      $('#modeBlock').setAttribute('aria-label', `Ripasso: ${review.done} quadri su ${review.total}. Cambia modalità`);
+      const title = review.kind === 'demo' ? 'Prova' : 'Ripasso';
+      $('#modeLabel').textContent = title;
+      $('#modeBlock').setAttribute('aria-label', `${title}: ${review.done} quadri su ${review.total}. Cambia modalità`);
       bar.set(review.done, review.total, { animate });
       return;
     }
@@ -151,6 +151,7 @@ async function main() {
     return;
   }
 
+  setTimeout(warmFrames, 2500);
   migrateToCatalog(state, catalog);
   syncPrizes(catalog, state);
   applyUrlSettings(state, catalog);
@@ -171,39 +172,51 @@ async function main() {
   // Lo streak si chiude a fine giro: non è una serie persa, il record è già salvato.
   const closeStreak = () => { resetStreak(state); els.streak.set(0, { animate: false }); };
   let router = null;
-  async function onLapEnd({ perfect, fresh }) {
-    const { movement, mode } = state.settings;
-    const { total } = knownIn(catalog, state, movement);
-    const won = state.prizes[selectionKey(movement, mode)];
-    // Il quadro della collezione, se questo giro lo ha fatto avanzare
-    const art = document.createElement('div');
-    art.className = 'ask-art';
-    if (fresh.length) art.appendChild(pictureSvg(movement, stageOf(won), mode));
-    const news = fresh.includes('first') ? ' Il suo quadro è nella collezione, a colori.'
-      : fresh.includes('known') ? ' Il suo disegno è nella collezione.' : '';
-    const next = won.first ? '' : ' Senza errori in un solo giro prende i colori.';
-    const again = await ask({
-      title: `${catalog.movementById[movement].name}: giro ${perfect ? 'perfetto' : 'completo'}`,
-      text: (perfect ? `Tutti e ${total} i quadri al primo colpo.` : `Hai indovinato tutti e ${total} i quadri.`) + news + next,
-      yes: 'Un altro giro',
-      no: 'Cambia stile',
-      art: fresh.length ? art : null,
-    });
+  async function onLapEnd({ perfect, fresh, demo, seen }) {
+    const { movement } = state.settings;
+    const mode = demo ? demo.mode : state.settings.mode;
+    const total = demo ? demo.total : knownIn(catalog, state, movement).total;
+    const won = demo ? demo.won : state.prizes[selectionKey(movement, mode)];
+    const name = demo ? 'Prova' : catalog.movementById[movement].name;
+    const round = perfect ? 'Giro perfetto' : 'Giro completo';
+    const all = perfect ? `Tutti e ${total} i quadri al primo colpo` : `Hai indovinato tutti e ${total} i quadri`;
+    const next = won.first ? '' : ' Un giro senza errori gli darà i colori.';
+    const no = demo ? 'Esci' : 'Cambia stile';
+    let again;
+    if (fresh.length) {        // un premio nuovo: si festeggia
+      again = await party({
+        id: demo ? demo.style : movement,
+        mode,
+        from: fresh.includes('known') ? 0 : 1,
+        to: stageOf(won),
+        eyebrow: round,
+        title: name,
+        text: `${all}: ${fresh.length === 2 ? 'disegno e colori insieme.' : fresh[0] === 'first' ? 'il quadro prende i colori.' : `il disegno è tuo.${next}`}`,
+        yes: 'Un altro giro', no, pallino, seen,
+      });
+    } else {
+      again = await ask({ title: `${name}: ${round.toLowerCase()}`, text: `${all}.${next}`, yes: 'Un altro giro', no });
+    }
+    if (demo) {
+      if (again) again = demoSession(quiz.showable(catalog.works), mode, demo);
+      if (again === false) router.leaveReview();
+      return again;
+    }
     if (again !== null) closeStreak();
     if (again === false) router.go('train');
     return again;
   }
-  async function onReviewEnd({ total, clean, mode }) {
+  async function onReviewEnd({ total, mode }) {
     const again = await ask({
       title: 'Ripasso finito',
-      text: `${total === 1 ? 'Un quadro rivisto' : `${total} quadri rivisti`}, ${clean} al primo colpo.`,
+      text: total === 1 ? 'Un quadro rivisto.' : `${total} quadri rivisti.`,
       body: reviewSizePicker(state, reviewWorks(catalog, state).length),
       yes: 'Un altro giro',
       no: 'Esci',
     });
     if (again === null) return null;
     const works = again ? quiz.showable(reviewWorks(catalog, state, state.settings.reviewSize)) : [];
-    if (works.length) return { works, mode };
+    if (works.length) return { kind: 'review', works, mode };
     router.leaveReview();
     return false;
   }
@@ -227,8 +240,8 @@ async function main() {
   });
   guardExit({ isQuiz: () => router.route() === 'quiz', toast });
 
-  // Gesti a riposo solo nel quiz, con la vista a tutto schermo chiusa.
-  pallino.startIdle(() => router.route() === 'quiz' && !viewer.isOpen());
+  // Gesti a riposo solo nel quiz, con la vista a tutto schermo e i riquadri chiusi.
+  pallino.startIdle(() => router.route() === 'quiz' && !viewer.isOpen() && !document.querySelector('dialog[open]'));
   intro.done.then(() => greet(state, pallino));
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { state.lastVisit = Date.now(); save(state); } else greet(state, pallino);
@@ -302,7 +315,7 @@ function setupRouter({ catalog, state, els, quiz, pallino, intro, header }) {
   let currentRoute = null;
   let pushedFromQuiz = false;
   let pendingRestart = false;   // alla prossima apertura del quiz si riparte…
-  let pendingReview = null;     // …con questi quadri da ripassare
+  let pendingReview = null;     // …con questo ripasso, o con la prova
   let version = null;
 
   const tabbar = createTabbar($('#tabbar'), { reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)'), onSelect: (r) => go(r) });
@@ -364,7 +377,7 @@ function setupRouter({ catalog, state, els, quiz, pallino, intro, header }) {
   }
 
   function showTrain() {
-    renderTrain(screens.train, catalog, state, { onStart, onReview, pallino, reviewing: Boolean(quiz.reviewing()) });
+    renderTrain(screens.train, catalog, state, { onStart, onReview, onDemo, pallino, reviewing: (quiz.reviewing() || {}).kind });
   }
 
   function onStart({ mode, movement }) {
@@ -386,7 +399,15 @@ function setupRouter({ catalog, state, els, quiz, pallino, intro, header }) {
   function onReview(mode) {
     const works = quiz.showable(reviewWorks(catalog, state, state.settings.reviewSize));
     if (works.length === 0) return false;
-    pendingReview = { works, mode };
+    return openSession({ kind: 'review', works, mode });
+  }
+
+  /** Tre quadri finti per vedere cosa succede a fine giro (js/demo.js). */
+  const onDemo = (mode) => openSession(demoSession(quiz.showable(catalog.works), mode));
+
+  function openSession(session) {
+    if (!session) return false;
+    pendingReview = session;
     pendingRestart = true;
     go('quiz');
     return true;
@@ -410,14 +431,13 @@ function setupRouter({ catalog, state, els, quiz, pallino, intro, header }) {
   function onReset() {
     resetProgress(state);
     quiz.stopReview();
-    els.streak.set(0, { animate: false });
     pendingRestart = true;
     header();
   }
 
   // scorciatoie in alto: lo stile apre MODALITÀ, lo streak la COLLEZIONE
   $('#modeBlock').addEventListener('click', () => go('train'));
-  $('#streak').addEventListener('click', () => (quiz.reviewing() ? leaveReview() : go('stats')));
+  $('#streak').addEventListener('click', () => go('stats'));
   window.addEventListener('hashchange', render);
 
   render();

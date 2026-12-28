@@ -158,18 +158,6 @@ a { color: inherit; }
   justify-content: flex-end;
 }
 
-/* Nel ripasso lo streak non conta: al posto del numero c'è l'uscita */
-.streak-exit {
-  display: none;
-  font-family: var(--f-mono);
-  font-size: calc(11px * var(--fs));
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-2);
-}
-.reviewing .streak-exit { display: block; }
-.reviewing .streak-num { display: none; }
-
 /* Casa di Giallo (il pallino): un posto vuoto da 11 px accanto al numero (il pallino vero è in .pallino-layer). */
 .streak-home {
   width: 11px;
@@ -184,7 +172,16 @@ a { color: inherit; }
   z-index: 40;            /* sopra l'app, sotto la vista a tutto schermo (50) */
   overflow: hidden;
   pointer-events: none;
+  /* come popover (Giallo davanti ai riquadri) il browser gli darebbe bordo, sfondo e misure sue */
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
 }
+.confetti { position: absolute; inset: 0; width: 100%; height: 100%; }
 .pallino {
   position: absolute;
   left: -99px;
@@ -853,7 +850,21 @@ a { color: inherit; }
 }
 .size-choice button { min-height: 44px; font-family: var(--f-text); font-size: calc(15px * var(--fs)); letter-spacing: 0.02em; }
 .ask .size-pick { margin: 18px 0 4px; padding: 0; }
-.mix-list { border-top: 0.5px solid var(--rule); }
+/* «Confondi spesso», a tendina sotto i quadri sbagliati */
+.fold-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 4px 0 14px;
+  text-align: left;
+  border-bottom: 0.5px solid var(--rule);
+}
+.fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 260ms var(--ease-out); }
+[aria-expanded="true"] + .fold { grid-template-rows: 1fr; }
+.mix-list { min-height: 0; overflow: hidden; padding-left: 14px; }
+.mix-times { flex: none; }
 .mix-row {
   display: flex;
   align-items: center;
@@ -1092,6 +1103,44 @@ a { color: inherit; }
   transition: opacity 200ms ease, transform 200ms var(--ease-out);
 }
 .toast.in { opacity: 1; transform: translate(-50%, 0); }
+
+/* La festa per un quadro conquistato (js/party.js): un faretto lo illumina, Giallo lo completa. */
+.party {
+  width: min(360px, calc(100vw - 32px));
+  padding: 22px 24px 24px;
+  overflow: hidden auto;      /* il cono di luce non deve far scorrere di lato */
+  text-align: center;
+  background:
+    radial-gradient(90% 46% at 50% 34%, rgba(242, 169, 59, 0.24), rgba(242, 169, 59, 0) 70%),
+    var(--bar-bg);
+  border-color: rgba(242, 169, 59, 0.45);
+  animation: party-in 420ms var(--ease-out);
+}
+.party::backdrop { background: rgba(3, 8, 18, 0.78); }
+@keyframes party-in { from { opacity: 0; transform: translateY(24px) scale(0.94); } }
+/* il cono di luce che scende dall'alto */
+.party-art { position: relative; }
+.party-art::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -22px;
+  bottom: 0;
+  width: 300px;
+  margin-left: -150px;
+  clip-path: polygon(43% 0, 57% 0, 100% 100%, 0 100%);
+  background: linear-gradient(rgba(242, 169, 59, 0.3), rgba(242, 169, 59, 0.02) 92%);
+  animation: lamp-on 700ms ease 160ms backwards;
+}
+@keyframes lamp-on { 0%, 22% { opacity: 0; } 30% { opacity: 1; } 42% { opacity: 0.25; } 60% { opacity: 1; } }
+.party-eyebrow { position: relative; margin: 0 0 30px; color: var(--amber-ink); letter-spacing: 0.2em; }
+.party .picture { position: relative; width: min(236px, 62vw, 34dvh); margin: 0 auto 10px; }
+.party .ask-title { margin: 0 0 8px; font-size: calc(24px * var(--fs)); line-height: 1.2; }
+.party .prose { margin: 0; }
+/* i bottoni restano in penombra finché la scena non è finita */
+.party .btn { opacity: 0.22; transition: opacity 320ms ease; }
+.party.is-done .btn { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .party, .party-art::before { animation: none; } }
 
 @media (max-width: 350px) { .tab { font-size: 9px; letter-spacing: 0; } }
 

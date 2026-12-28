@@ -20,6 +20,7 @@
     import { FAMOUS } from '../js/famous.js';
     import { awardPrizes, isLapOver, lapDone, newLap, prizesFor } from '../js/prizes.js';
     import { reviewWorks, topConfusions } from '../js/stats.js';
+    import { demoSession, demoOptions, DEMO_YES } from '../js/demo.js';
     import { STYLES, pictureSvg } from '../js/emblems.js';
     import { GLYPHS } from '../js/dots.js';
     import { isKnown, knownIn } from '../js/known.js';
@@ -243,6 +244,11 @@
     const last = reviewWorks(catalog, many, 10).map((w) => w.id);
     check(many.mistakes.length === 50 && last.length === 10 && last[0] === catalog.works[20].id && last[1] === catalog.works[59].id && !many.mistakes.includes(catalog.works[9].id), 'ripasso: gli ultimi 50 sbagliati senza doppioni, i più recenti davanti, gli indovinati restano');
     ks.confusions = { 'monet>manet': 2, 'manet>monet': 1, 'giotto>monet': 1 };
+    const d1 = demoSession(catalog.works, 'options');
+    check(d1.works.length === 3 && new Set(d1.works.map((w) => w.image.src)).size === 3 && d1.works.every((w) => w.demo && !/^http/.test(w.image.src)) && STYLES.includes(d1.style), 'prova: tre quadri diversi, già sul telefono');
+    check(demoOptions().filter((a) => a.name === 'No').length === 3 && demoOptions().filter((a) => a === DEMO_YES).length === 1, 'prova: tre No e un Sì');
+    check(judge('si', DEMO_YES, catalog).ok && judge('Sì', DEMO_YES, catalog).ok && !judge('no', DEMO_YES, catalog).ok, 'prova: con la scritta vale «si» con o senza accento');
+    check(demoSession(catalog.works, 'options', { ...d1, won: { known: 1 } }).style === d1.style && !demoSession(catalog.works, 'options', { ...d1, won: { known: 1, first: 1 } }).won.known, 'prova: il quadro va avanti e poi ricomincia');
     check(topConfusions(catalog, ks).length === 1 && topConfusions(catalog, ks)[0].times === 3, 'pittori confusi: i due versi si sommano, quelli isolati non contano');
     const drawn = catalog.movements.every((m) => STYLES.includes(m.id) && [1, 2].every((k) => pictureSvg(m.id, k, 'written').querySelectorAll('g[clip-path] path').length > 8));
     check(drawn && !document.createElement('div').appendChild(pictureSvg('gotico', 0, 'options')).querySelector('g[clip-path] path'), 'ogni stile ha il suo quadro, a due toni e a colori; la cornice vuota è vuota');

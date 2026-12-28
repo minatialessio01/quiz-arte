@@ -55,7 +55,7 @@ function animateBars(root) {
 
 // ---------------------------------------------------------------- MODALITÀ (prima «Allenati»)
 
-export function renderTrain(root, catalog, state, { onStart, onReview, pallino, reviewing }) {
+export function renderTrain(root, catalog, state, { onStart, onReview, onDemo, pallino, reviewing }) {
   let movement = state.settings.movement;
   let mode = state.settings.mode;
 
@@ -84,18 +84,31 @@ export function renderTrain(root, catalog, state, { onStart, onReview, pallino, 
   if (wrong) reviewBox.appendChild(sizeChoice(state, () => { movement = REVIEW; refresh(); }));
   scroll.appendChild(reviewBox);
 
-  // Confondi spesso
+  // Confondi spesso: una sottosezione del ripasso, che si apre con un tocco
   const pairs = topConfusions(catalog, state);
   if (pairs.length) {
-    const mixHead = el('div', 'label-row');
-    mixHead.append(el('p', 'label', 'Confondi spesso'), el('p', 'label', 'Volte'));
+    const head = el('button', 'fold-head');
+    head.type = 'button';
+    head.setAttribute('aria-expanded', 'false');
+    head.append(el('span', 'row-name', 'Confondi spesso'), el('span', 'chev', '›'));
+    const fold = el('div', 'fold');
     const mix = el('div', 'mix-list');
+    mix.inert = true;
     for (const { names, times } of pairs) {
       const r = el('div', 'mix-row');
-      r.append(el('span', 'mix-names', names.join(' e ')), numberEl(times));
+      const count = el('span', 'row-text mix-times', times === 1 ? '1 volta' : `${times} volte`);
+      r.append(el('span', 'mix-names', names.join(' e ')), count);
       mix.appendChild(r);
     }
-    scroll.append(mixHead, mix);
+    fold.appendChild(mix);
+    head.addEventListener('click', () => {
+      const open = head.getAttribute('aria-expanded') !== 'true';
+      head.setAttribute('aria-expanded', String(open));
+      mix.inert = !open;
+      // le righe sotto si spostano: se Giallo è posato su una di loro la segue
+      if (pallino) pallino.follow(new Promise((r) => setTimeout(r, reducedMotion.matches ? 60 : 320)));
+    });
+    scroll.append(head, fold);
   }
 
   // Stile
@@ -132,6 +145,20 @@ export function renderTrain(root, catalog, state, { onStart, onReview, pallino, 
     list.appendChild(li);
     rows.push([id, b, count]);
   };
+  // La prova: tre quadri finti, senza conteggi
+  const DEMO = 'demo';
+  const demoRow = el('button', 'style-row');
+  demoRow.type = 'button';
+  const demoNote = el('span', 'row-note', '3 quadri finti, non contano');
+  const demoHead = el('div', 'row-head');
+  demoHead.append(el('span', 'row-name', 'Prova'));
+  demoRow.append(demoHead, demoNote);
+  demoRow.addEventListener('click', () => { movement = DEMO; refresh(); });
+  const demoItem = el('li');
+  demoItem.appendChild(demoRow);
+  list.appendChild(demoItem);
+  rows.push([DEMO, demoRow, () => {}]);
+
   addRow('famous', 'Celebri', `${FAMOUS.size} artisti`);
   addRow('all', 'Tutti gli stili', `${catalog.artists.length} artisti`);
   for (const m of catalog.movements.slice().sort((a, b) => a.order - b.order)) addRow(m.id, m.name);
@@ -145,6 +172,10 @@ export function renderTrain(root, catalog, state, { onStart, onReview, pallino, 
   start.addEventListener('click', async () => {
     if (movement === REVIEW) {
       if (!onReview(mode)) reviewNote.textContent = 'Senza rete questi quadri non si possono mostrare: riprova quando sei online.';
+      return;
+    }
+    if (movement === DEMO) {
+      if (!onDemo(mode)) demoNote.textContent = 'Senza rete non si può';
       return;
     }
     const changed = mode !== state.settings.mode || movement !== state.settings.movement;
@@ -179,7 +210,8 @@ export function renderTrain(root, catalog, state, { onStart, onReview, pallino, 
       });
     }
   }
-  if (reviewing && wrong) movement = REVIEW;
+  if (reviewing === 'review' && wrong) movement = REVIEW;
+  if (reviewing === 'demo') movement = DEMO;
   refresh();
   animateBars(root);
 }

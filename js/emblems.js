@@ -1,8 +1,8 @@
 // I quadri della Collezione: un disegno originale per ogni stile, che ne richiama il linguaggio.
 // Si completa in tre passi: cornice vuota, disegno a due toni (tutti i quadri), colori (al primo colpo).
 // Ogni forma ha un colore e un tono: 1 luce, 0 ombra, null = in quella versione non c'è.
-// La cornice dice con che modo si è vinto: avorio liscia per le opzioni, dorata e intagliata,
-// con la targhetta, per la scritta.
+// La cornice dice con che modo si è vinto: avorio liscia per le opzioni, barocca
+// e tutta d'oro per la scritta.
 
 const f1 = (n) => Math.round(n * 10) / 10;
 function rng(seed) { let a = seed; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; }
@@ -305,7 +305,6 @@ function shapes(id, two) {
 
 const attr = (o) => Object.entries(o).map(([k, v]) => `${k}="${v}"`).join(' ');
 const rect = (x, y, w, h, o) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" ${attr(o)}/>`;
-const dot = (x, y, r, fill) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" fill="${fill}"/>`;
 
 function plainFrame() {
   return rect(-9, -9, 78, 90, { class: 'frame-edge', fill: LIGHT })
@@ -313,27 +312,53 @@ function plainFrame() {
     + rect(-6.4, -6.4, 72.8, 84.8, { fill: 'none', stroke: '#B9B3A2', 'stroke-width': 0.7 });
 }
 
-function goldFrame() {
-  const G = '#D99A2B', HI = '#FBE08A', LO = '#8A5512';
-  let s = rect(-9, -9, 78, 90, { class: 'frame-edge', fill: G });
-  // luce in alto a sinistra, ombra in basso a destra
-  s += `<path d="M-9 81V-9H69L66 -6H-6V78Z" fill="${HI}"/><path d="M69 -9V81H-9L-6 78H66V-6Z" fill="${LO}"/>`;
-  s += rect(-3, -3, 66, 78, { fill: 'none', stroke: LO, 'stroke-width': 1 }) + rect(-1.7, -1.7, 63.4, 75.4, { fill: 'none', stroke: HI, 'stroke-width': 1 });
-  // perline lungo i lati
-  for (let i = 0; i < 13; i++) for (const y of [-4.6, 76.6]) s += dot(6 + i * 4, y, 1.15, HI);
-  for (let i = 0; i < 16; i++) for (const x of [-4.6, 64.6]) s += dot(x, 6 + i * 4, 1.15, HI);
-  // angoli intagliati: un ventaglio di foglie che esce dal bordo
-  for (const [x, y, a] of [[-5, -5, 0], [65, -5, 90], [65, 77, 180], [-5, 77, 270]]) {
-    s += `<g transform="translate(${x} ${y}) rotate(${a})">`;
-    for (const r of [-58, -22, 14, 50, 86, 122, 158]) s += `<ellipse cx="0" cy="-5" rx="2.5" ry="4.8" transform="rotate(${r - 95})" fill="${G}" stroke="${LO}" stroke-width=".6"/>`;
-    s += `</g>${dot(x, y, 3.4, HI)}${dot(x, y, 1.9, LO)}`;
+// La cornice barocca: gola d'oro, giro di perle, volute e foglie d'acanto in rilievo.
+// Si disegna una volta sola e diventa un'immagine: nella parete compare 23 volte.
+function baroqueFrame() {
+  const SHINE = '#FFF6D2', HI = '#F8DC86', G = '#DFAC43', LO = '#8F5E18', DK = '#55340A';
+  const n = (v) => Math.round(v * 100) / 100;
+  const grad = (id, dir, stops) => `<linearGradient id="${id}" x1="0" y1="0" x2="${dir[0]}" y2="${dir[1]}">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+  // riflessi della foglia d'oro: chiari sopra e a sinistra, più bruni a destra e sotto
+  const defs = grad('au', [1, 1], [[0, '#FFF2BC'], [0.35, '#F0C559'], [0.7, '#C98C2B'], [1, '#8F5C17']])
+    + grad('hT', [1, 0], [[0, '#E9BB52'], [0.18, '#FFEDAE'], [0.36, '#E3B04A'], [0.58, '#FFF4C8'], [0.8, '#DDA741'], [1, '#F6D77C']])
+    + grad('hL', [0, 1], [[0, '#F9DF90'], [0.25, '#DBA541'], [0.5, '#F7D883'], [0.78, '#CC9334'], [1, '#EBC058']])
+    + grad('hR', [0, 1], [[0, '#C48A2D'], [0.3, '#9A651C'], [0.55, '#D09A3A'], [0.8, '#8E5B17'], [1, '#B57D27']])
+    + grad('hB', [1, 0], [[0, '#B9812A'], [0.25, '#8C5916'], [0.5, '#CB9436'], [0.75, '#8F5C18'], [1, '#AE7624']]);
+  const LIT = ['hT', 'hL', 'hR', 'hB'], SHADE = ['hB', 'hR', 'hL', 'hT'];     // sporge / rientra
+  const sides = (o, i, [t, l, r, b]) => `<path d="M${-o} ${-o}H${60 + o}L${60 + i} ${-i}H${-i}Z" fill="url(#${t})"/><path d="M${-o} ${-o}V${72 + o}L${-i} ${72 + i}V${-i}Z" fill="url(#${l})"/><path d="M${60 + o} ${-o}V${72 + o}L${60 + i} ${72 + i}V${-i}Z" fill="url(#${r})"/><path d="M${-o} ${72 + o}H${60 + o}L${60 + i} ${72 + i}H${-i}Z" fill="url(#${b})"/>`;
+  const ring = (d, c, w, o = 1) => rect(-d, -d, 60 + 2 * d, 72 + 2 * d, { fill: 'none', stroke: c, 'stroke-width': w, opacity: o });
+  const at = (x, y, a, s) => `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(a)})">${s}</g>`;
+  const relief = (d, light) => `<path d="${d}" transform="translate(.5 .7)" fill="${DK}" opacity=".6"/><path d="${d}" fill="url(#au)" stroke="${LO}" stroke-width=".35"/><path d="${light}" fill="none" stroke="${SHINE}" stroke-width=".5" stroke-linecap="round" opacity=".9"/>`;
+  const cord = (d, c, w, extra = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${n(w)}" stroke-linecap="round" ${extra}/>`;
+  const scroll = (d, w) => cord(d, DK, w + 0.5, 'transform="translate(.4 .6)" opacity=".6"') + cord(d, LO, w + 0.6) + cord(d, G, w) + cord(d, SHINE, w * 0.32, 'transform="translate(-.2 -.3)" opacity=".9"');
+  const pearl = (x, y, r) => `<circle cx="${n(x + r * 0.25)}" cy="${n(y + r * 0.35)}" r="${n(r * 1.12)}" fill="${DK}" opacity=".65"/><circle cx="${n(x)}" cy="${n(y)}" r="${r}" fill="${G}"/><circle cx="${n(x - r * 0.3)}" cy="${n(y - r * 0.32)}" r="${n(r * 0.45)}" fill="${SHINE}"/>`;
+  const leaf = (h, w) => relief(`M0 0C${n(-w * 0.9)} ${n(-h * 0.08)} ${n(-w * 1.15)} ${n(-h * 0.36)} ${n(-w * 0.62)} ${n(-h * 0.44)}C${n(-w * 1.05)} ${n(-h * 0.6)} ${n(-w * 0.7)} ${n(-h * 0.84)} 0 ${-h}C${n(w * 0.7)} ${n(-h * 0.84)} ${n(w * 1.05)} ${n(-h * 0.6)} ${n(w * 0.62)} ${n(-h * 0.44)}C${n(w * 1.15)} ${n(-h * 0.36)} ${n(w * 0.9)} ${n(-h * 0.08)} 0 0Z`, `M0 ${n(-h * 0.15)}V${n(-h * 0.82)}`);
+
+  let s = sides(11, 9.6, LIT) + sides(9.6, 4.6, SHADE) + sides(4.6, 3, LIT) + sides(3, 1, SHADE)
+    + ring(9.6, DK, 0.4, 0.6) + ring(4.6, SHINE, 0.4, 0.8) + ring(1.2, HI, 0.7);
+  for (let i = 0; i < 25; i++) for (const y of [-3, 75]) s += pearl(-3 + (i + 0.5) * 2.64, y, 0.8);
+  for (let i = 0; i < 30; i++) for (const x of [-3, 63]) s += pearl(x, -3 + (i + 0.5) * 2.6, 0.8);
+  // al centro dei lati: due volute, tre foglie e una perla
+  for (const [x, y, a] of [[30, 0, 0], [60, 36, 90], [30, 72, 180], [0, 36, 270]]) {
+    s += at(x, y, a, scroll('M-2 -6C-6 -4 -10 -5 -10.5 -8C-10.8 -10 -8 -10.6 -7.6 -8.6', 1.7) + scroll('M2 -6C6 -4 10 -5 10.5 -8C10.8 -10 8 -10.6 7.6 -8.6', 1.7)
+      + at(-1.4, -5, -38, leaf(7.5, 2.2)) + at(1.4, -5, 38, leaf(7.5, 2.2)) + at(0, -4, 0, leaf(10.5, 2.9)) + pearl(0, -5, 1.7));
   }
-  // conchiglia in alto, targhetta in basso
-  for (const r of [-64, -32, 0, 32, 64]) s += `<ellipse cx="30" cy="-10.6" rx="2.3" ry="4.6" transform="rotate(${r} 30 -5.4)" fill="${r ? G : HI}" stroke="${LO}" stroke-width=".6"/>`;
-  s += dot(30, -5.4, 2.6, HI);
-  s += rect(17, 74.4, 26, 7.4, { rx: 1.2, fill: HI, stroke: LO, 'stroke-width': 0.8 }) + `<path d="M22 78.1H38" stroke="${LO}" stroke-width="1.1" stroke-dasharray="1 1.4"/>`;
-  return s;
+  // agli angoli: due volute lungo i lati e un ciuffo d'acanto
+  for (const [x, y, a] of [[0, 0, 0], [60, 0, 90], [60, 72, 180], [0, 72, 270]]) {
+    s += at(x, y, a, scroll('M-4 -7.4C3 -4.6 10 -5.4 13.6 -8C16 -10 13.6 -12 12 -10.2C11 -9 12.2 -7.8 13.2 -8.6', 2) + scroll('M-7.4 -4C-4.6 3 -5.4 10 -8 13.6C-10 16 -12 13.6 -10.2 12C-9 11 -7.8 12.2 -8.6 13.2', 2)
+      + at(-4, -6, 58, leaf(10, 2.4)) + at(-6, -4, -148, leaf(10, 2.4)) + at(-5, -5, 8, leaf(8.5, 2.6)) + at(-5, -5, -98, leaf(8.5, 2.6)) + at(-4.4, -4.4, -45, leaf(12.5, 3.6)) + pearl(-5, -5, 2.2));
+  }
+  // grande, così resta nitida anche nel riquadro della festa
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -16 90 104" width="900" height="1040"><defs>${defs}</defs>${s}</svg>`;
 }
+
+let goldUrl = null;
+function goldFrame() {
+  if (!goldUrl) goldUrl = URL.createObjectURL(new Blob([baroqueFrame()], { type: 'image/svg+xml' }));
+  return `<image href="${goldUrl}" x="-15" y="-16" width="90" height="104"/>`;
+}
+/** Prepara in anticipo l'immagine della cornice d'oro, così non compare in ritardo. */
+export function warmFrames() { goldFrame(); const i = new Image(); i.src = goldUrl; }
 
 const cache = new Map();
 let uid = 0;
@@ -348,4 +373,59 @@ export function pictureSvg(id, stage, mode) {
     ${mode === 'written' ? goldFrame() : plainFrame()}${rect(-1, -1, 62, 74, { class: 'frame-back' })}
     <g clip-path="url(#${clip})">${stage ? cache.get(key) : ''}</g></svg>`;
   return t.content.firstChild;
+}
+
+// ------------------------------------------------------------ il quadro che si completa (js/party.js)
+
+// Il giro del pennello: un va e vieni largo quanto la tela, che la copre tutta.
+const BRUSH = Array.from({ length: 11 }, (_, i) => [i % 2 ? 65 : -5, -1 + i * 7.6]);
+// La macchia di colore: un tondo dal bordo irregolare, di raggio 1.
+const SPLASH = Array.from({ length: 48 }, (_, i) => {
+  const a = (i / 48) * Math.PI * 2;
+  const r = 1 + 0.07 * Math.sin(a * 5 + 1) + 0.05 * Math.sin(a * 9);
+  return [r * Math.cos(a), r * Math.sin(a)].map((n) => n.toFixed(3)).join(' ');
+});
+const DRAWING_BITS = [LIGHT, '#F2A93B', '#8FA3CC', LIGHT, '#5C76B0'];
+
+/**
+ * Il quadro da festeggiare, da `from` a `to`. paint(u) scopre il disegno sotto il pennello, brush(u) dice
+ * dov'è il pennello (in unità del disegno), splash(u) allarga la macchia di colore; finish() mostra tutto.
+ */
+export function partyPicture(id, mode, from, to) {
+  const svg = pictureSvg(id, from, mode);
+  svg.classList.remove('is-empty');
+  if (from === 0) svg.classList.add('is-empty');
+  const n = uid += 1;
+  const canvas = svg.querySelector('g[clip-path]');
+  const t = document.createElement('template');
+  t.innerHTML = `<svg><g><mask id="pennello${n}" maskUnits="userSpaceOnUse" x="0" y="0" width="60" height="72">
+      <path d="M${BRUSH.map((p) => p.join(' ')).join('L')}" fill="none" stroke="#fff" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/></mask>
+    <clipPath id="macchia${n}"><path d="M${SPLASH.join('L')}Z" transform="translate(30 36) scale(0)"/></clipPath>
+    ${from < 1 ? `<g mask="url(#pennello${n})">${shapes(id, true)}</g>` : ''}
+    ${to > 1 ? `<g clip-path="url(#macchia${n})">${shapes(id, false)}</g>` : ''}</g></svg>`;
+  const layers = t.content.firstChild.firstChild;
+  canvas.appendChild(layers);
+  const stroke = layers.querySelector('mask path');
+  const blob = layers.querySelector('clipPath path');
+  const len = BRUSH.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - BRUSH[i][0], p[1] - BRUSH[i][1]), 0);
+  stroke.style.strokeDasharray = `${len} ${len + 40}`;
+  const paint = (u) => { stroke.style.strokeDashoffset = String(u >= 1 ? 0 : len * (1 - u) + (u <= 0 ? 20 : 0)); };
+  const splash = (u) => blob.setAttribute('transform', `translate(30 36) scale(${(u * 56).toFixed(2)})`);
+  const brush = (u) => {
+    const at = Math.max(0, Math.min(1, u)) * (BRUSH.length - 1);
+    const i = Math.min(BRUSH.length - 2, Math.floor(at));
+    const [a, b] = [BRUSH[i], BRUSH[i + 1]];
+    return { x: a[0] + (b[0] - a[0]) * (at - i), y: a[1] + (b[1] - a[1]) * (at - i) };
+  };
+  paint(0);
+  splash(0);
+  // I coriandoli hanno i colori del dipinto, tolti quelli troppo scuri per vedersi.
+  const bright = (h) => parseInt(h.slice(1, 3), 16) * 0.3 + parseInt(h.slice(3, 5), 16) * 0.59 + parseInt(h.slice(5, 7), 16) * 0.11 > 72;
+  const own = [...new Set(art[id]().map((s) => s.col))].filter((c) => /^#[0-9A-F]{6}$/i.test(c || '') && bright(c));
+  const full = own.length > 7 ? own.filter((_, i) => i % Math.ceil(own.length / 7) === 0) : own;
+  return {
+    svg, paint, splash, brush,
+    colors: { drawing: DRAWING_BITS, full: [...full, '#F2A93B', LIGHT] },
+    finish() { paint(1); splash(1); },
+  };
 }

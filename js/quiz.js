@@ -5,7 +5,8 @@ import { createFrame, sizeFrame, fitFrame, smallFrame, preload, PAD_LARGE } from
 import { playCorrect, playWrong, vibrateWrong } from './feedback.js';
 import { recordAnswer, markShown } from './store.js';
 import { judge } from './match.js';
-import { lapDone, isLapOver, isPerfect, awardPrizes, newLap } from './prizes.js';
+import { PRIZES, lapDone, isLapOver, isPerfect, awardPrizes, newLap } from './prizes.js';
+import { DEMO_YES, demoOptions } from './demo.js';
 
 const ICON_OK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="square"><path d="M3 8.6l3.2 3.1L13 4.6"/></svg>';
 const ICON_KO = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="square"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
@@ -20,10 +21,16 @@ export function createQuiz({ catalog, state, els, viewer, pallino, intro, onScor
   let frameEl = null;
   let answered = false;
   let busy = false;
-  // Ripasso: gli ultimi quadri sbagliati, mescolati; quelli che si sbagliano ancora tornano in coda.
-  // Non tocca lo streak né i conteggi e ha il suo modo di rispondere. null = quiz normale.
-  let training = null;       // { queue, done, total, mode, missed }
-  const newTraining = ({ works, mode }) => ({ queue: shuffle(works.slice()), done: 0, total: works.length, mode, missed: new Set() });
+  // Fuori dal quiz normale: il ripasso degli ultimi sbagliati (kind 'review') o la prova (kind 'demo', js/demo.js).
+  // I quadri sono mescolati e quelli che si sbagliano tornano in coda. Ha il suo modo di rispondere e il suo
+  // streak, che parte da 0 e non conta; quello vero resta dov'è. null = quiz normale.
+  let training = null;       // { kind, works, mode, queue, done, total, streak, missed }
+  function setTraining(session) {
+    training = session && { ...session, queue: shuffle(session.works.slice()), done: 0, total: session.works.length, streak: 0, missed: new Set() };
+    upcoming = null;
+    els.streak.set(streak(), { animate: false });
+  }
+  const streak = () => (training ? training.streak : state.streak);
 
   // ------------------------------------------------------------ offline
   // Senza rete si scelgono solo i dipinti con l'immagine già salvata dal service worker.
@@ -133,7 +140,7 @@ export function createQuiz({ catalog, state, els, viewer, pallino, intro, onScor
 
   function showQuestion() {
     // le immagini del ripasso non si caricano (rete caduta): si torna al quiz normale
-    if (training && training.queue.length === 0) { training = null; upcoming = null; onScore(false); }
+    if (training && training.queue.length === 0) { setTraining(null); onScore(false); }
     if (!training && isLapOver(catalog, state)) {    // giro nuovo: si riparte da zero, anche con lo streak
       newLap(state);
       upcoming = null;
@@ -141,14 +148,13 @@ export function createQuiz({ catalog, state, els, viewer, pallino, intro, onScor
     }
     const work = upcoming || nextWork();
     upcoming = null;
-    const artist = catalog.artistById[work.artist];
+    const artist = work.demo ? DEMO_YES : catalog.artistById[work.artist];
     const written = isWritten();
-    const options = written
-      ? []
+    const options = written ? [] : work.demo ? demoOptions()
       : shuffle([artist.id, ...pickDistractors(catalog, artist, state, training ? 'all' : movement())]).map((id) => catalog.artistById[id]);
     current = { work, artist, options, chosen: null, ok: null, written };
     answered = false;
-    markShown(state, work);
+    if (!work.demo) markShown(state, work);
 
     // Ritorno alla disposizione del quiz.
     els.screen.classList.remove('is-card');
@@ -200,24 +206,32 @@ export function createQuiz({ catalog, state, els, viewer, pallino, intro, onScor
   let recordCelebrated = false;   // il «RECORD!» si dice una volta per serie
   let hadError = false;
   let wasZero = false;            // lo streak era già a zero prima di questa risposta
-  let lap = null;                 // questa risposta ha finito il giro: { perfect, fresh: premi nuovi }
+  let lap = null;                 // questa risposta ha finito il giro: { perfect, fresh: premi nuovi, demo, seen }
+  let giallo = null;              // si risolve quando Giallo ha finito di reagire alla risposta
   let sorryTurn = 0;
   const SORRY = ['OH NO', 'PECCATO', 'CORAGGIO'];
 
   /** Registra la risposta e sceglie subito la prossima opera, così l'immagine si scarica mentre si legge la scheda. */
   function commit(ok, chosenId) {
     const prevRecord = state.records[state.settings.mode];
-    wasZero = state.streak === 0 || Boolean(training);     // nel ripasso il numero resta dov'è
+    wasZero = streak() === 0;
     current.ok = ok;
     current.chosen = chosenId ? catalog.artistById[chosenId] : null;
-    recordAnswer(state, current.work, chosenId, ok, { training: Boolean(training) });
-    lap = !training && ok && isLapOver(catalog, state)
-      ? { perfect: isPerfect(state), fresh: awardPrizes(state) }
-      : null;
+    if (!current.work.demo) recordAnswer(state, current.work, chosenId, ok, { training: Boolean(training) });
+    lap = null;
     if (training) {
+      training.streak = ok ? training.streak + 1 : 0;
       training.queue = training.queue.filter((w) => w !== current.work);
       if (ok) training.done += 1;
       else { training.queue.push(current.work); training.missed.add(current.work.id); }
+      if (training.kind === 'demo' && training.queue.length === 0) {     // i premi della prova valgono solo lì
+        const perfect = training.missed.size === 0;
+        const fresh = PRIZES.filter((p) => !training.won[p] && (p === 'known' || perfect));
+        fresh.forEach((p) => { training.won[p] = Date.now(); });
+        lap = { perfect, fresh, demo: training };
+      }
+    } else if (ok && isLapOver(catalog, state)) {
+      lap = { perfect: isPerfect(state), fresh: awardPrizes(state) };
     }
     upcoming = lap ? null : nextWork();
     if (upcoming) preload(upcoming);
@@ -229,9 +243,9 @@ export function createQuiz({ catalog, state, els, viewer, pallino, intro, onScor
 
   /** Cosa fa il pallino dopo essere tornato a casa con una risposta giusta. */
   function reactionFor(n, prevRecord) {
-    if (training) return training.queue.length === 0 ? { kind: 'word', text: 'FATTO!' } : null;
+    if (training && !lap && training.queue.length === 0) return { kind: 'word', text: training.missed.size ? 'FATTO!' : 'PERFETTO!' };
     if (lap) return { kind: 'word', text: lap.perfect ? 'PERFETTO!' : 'COMPLETO!' };
-    if (n > prevRecord && n >= 5 && !recordCelebrated) {
+    if (!training && n > prevRecord && n >= 5 && !recordCelebrated) {
       recordCelebrated = true;
       return { kind: 'record' };
     }
@@ -247,14 +261,17 @@ export function createQuiz({ catalog, state, els, viewer, pallino, intro, onScor
    * Si risolve quando atterra sul riquadro: true se il segno lo disegna lui.
    */
   function react(box, ok, prevRecord, quasi = false, onLeave = null, onMarked = null) {
-    const n = state.streak;
-    if (!ok && !training) { hadError = true; recordCelebrated = false; }
+    const n = streak();
+    const finished = signal();
+    giallo = finished.wait(6000);
+    if (!ok) { hadError = true; if (!training) recordCelebrated = false; }
     return pallino.answer(box, ok, {
       quasi,
       // Se il numero era già a zero non c'è scenetta: a Giallo dispiace lo stesso.
       after: ok ? reactionFor(n, prevRecord) : (wasZero ? { kind: 'sorry', text: SORRY[sorryTurn++ % SORRY.length] } : null),
       onLeave,
       onMarked,
+      onDone: finished.fire,
       onHome: (animate) => { onScore(animate); return els.streak.set(n, { animate }); },
     });
   }
@@ -359,11 +376,11 @@ export function createQuiz({ catalog, state, els, viewer, pallino, intro, onScor
     return { fire, wait: () => Promise.race([p, wait(4000).then(() => null)]) };
   }
 
-  /** Giallo ha finito di disegnare il segno sulla risposta. */
+  /** Un avviso da aspettare, ma non all'infinito (segno finito, reazione finita). */
   function signal() {
     let fire;
     const p = new Promise((r) => { fire = r; });
-    return { fire: () => fire(), wait: () => Promise.race([p, wait(3000)]) };
+    return { fire: () => fire(), wait: (max = 3000) => Promise.race([p, wait(max)]) };
   }
 
   // ------------------------------------------------------------ scheda
@@ -401,6 +418,16 @@ export function createQuiz({ catalog, state, els, viewer, pallino, intro, onScor
     if (!reducedMotion.matches && !dur) await wait(120);
     els.card.classList.add('in');
     els.footer.classList.add('in');
+    if (lap) lapEndSoon();
+  }
+
+  /** Giro finito: appena la scheda è salita e Giallo ha esultato, il riquadro si apre da solo. */
+  async function lapEndSoon() {
+    const own = lap;
+    await Promise.all([giallo, wait(reducedMotion.matches ? 1400 : 700)]);
+    while (viewer && viewer.isOpen()) await wait(300);       // si sta guardando il quadro da vicino
+    if (lap !== own || own.seen || els.screen.hidden) return;   // in un'altra sezione: quando si torna (onShow)
+    onContinue();
   }
 
   function renderCard() {
@@ -430,18 +457,18 @@ export function createQuiz({ catalog, state, els, viewer, pallino, intro, onScor
     if (busy || !answered) return;
     busy = true;
     if (lap) {
-      // giro finito: un altro giro, un altro stile, oppure (chiudendo) si resta sulla scheda
-      const again = await onLapEnd(lap);
-      if (again !== true) { busy = false; return; }
+      // giro finito: un altro giro (true, o la prossima prova), altrove (false) o, chiudendo, si resta sulla scheda (null)
+      const own = lap;
+      const again = await onLapEnd(own);
+      own.seen = true;
+      if (!again) { busy = false; return; }
       lap = null;
-    }
-    if (training && training.queue.length === 0) {
+      if (own.demo) { setTraining(again); onScore(false); }
+    } else if (training && training.queue.length === 0) {
       // ripasso finito: un altro giro ({ works, mode }), fuori (false) o, chiudendo, si resta sulla scheda (null)
-      const next = await onReviewEnd({ total: training.total, clean: training.total - training.missed.size, mode: training.mode });
-      if (next === null) { busy = false; return; }
-      upcoming = null;
-      training = next && newTraining(next);
-      if (!training) { training = null; busy = false; return; }
+      const next = await onReviewEnd(training);
+      if (!next) { busy = false; return; }
+      setTraining(next);
       onScore(false);
     }
     // Su iPhone la tastiera si apre solo se il focus arriva durante il tocco: per questo il campo
@@ -493,11 +520,10 @@ export function createQuiz({ catalog, state, els, viewer, pallino, intro, onScor
       showQuestion();
     },
     /** Nuove impostazioni da ALLENATI: si riparte con un dipinto della nuova selezione. */
-    restart(review = null) {   // review: { works, mode } per il ripasso
+    restart(session = null) {   // session: { kind, works, mode } per il ripasso o la prova
       lap = null;
-      training = review && newTraining(review);
+      setTraining(session);
       started = true;
-      upcoming = null;
       busy = false;
       recordCelebrated = false;
       hadError = false;
@@ -506,15 +532,16 @@ export function createQuiz({ catalog, state, els, viewer, pallino, intro, onScor
     /** Di questi quadri, quelli che adesso si possono mostrare (offline: solo i già scaricati). */
     showable: (works) => works.filter(canShow),
     /** Fuori dal ripasso a metà: chi chiama fa ripartire il quiz con restart(). */
-    stopReview() { training = null; upcoming = null; },
-    /** null oppure { done, total }: a che punto è il ripasso. */
-    reviewing: () => training && { done: training.done, total: training.total },
+    stopReview() { setTraining(null); lap = null; },
+    /** null oppure { kind, done, total }: a che punto è il ripasso (o la prova). */
+    reviewing: () => training && { kind: training.kind, done: training.done, total: training.total },
     /** Lo spazio sotto il quadro è cambiato (tastiera aperta o chiusa). */
     relayout,
     /** La schermata torna visibile: si ricalcola la cornice. */
     onShow() {
       if (!started) { this.start(); return; }
       relayout();
+      if (lap && !lap.seen && els.screen.classList.contains('is-card')) lapEndSoon();
     },
     /** Solo per la pagina di prova: risponde da solo, giusto, sbagliato o con una svista. */
     debugAnswer(kind) {
